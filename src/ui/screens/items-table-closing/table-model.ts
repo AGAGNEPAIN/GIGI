@@ -1,4 +1,5 @@
 import {
+  addMonths,
   datesInPeriod,
   periodOf,
   monthlyTable,
@@ -91,9 +92,9 @@ const encode = (id: string) => encodeURIComponent(id);
  * the engine's `monthlyTable` (items, actual amounts, closed months): nothing is computed from the raw items here
  * except labels and sorting.
  */
-export function buildTableView(data: BudgetData, today: Day, count = 12): TableView {
+export function buildTableView(data: BudgetData, today: Day, count = 12, start?: Month): TableView {
   const startDay = data.budget.periodStartDay;
-  const from = periodOf(today, startDay);
+  const from = start ?? periodOf(today, startDay);
   const table = monthlyTable(data, from, count);
   const items = new Map(data.items.map((i) => [i.id, i]));
   const incomes = new Map(data.incomes.map((i) => [i.id, i]));
@@ -174,7 +175,7 @@ export function buildTableView(data: BudgetData, today: Day, count = 12): TableV
       month: m.month,
       status: m.status,
       cellStatus: cellStatusOf(m.status),
-      isToday: m.month === from,
+      isToday: m.month === periodOf(today, startDay),
     })),
     blocks,
     unlisted: data.items
@@ -186,4 +187,80 @@ export function buildTableView(data: BudgetData, today: Day, count = 12): TableV
     ),
     rests: table.months.map((m) => m.summary.leftToLive),
   };
+}
+
+/** Number of months shown, and how far the arrows move the window. */
+export const WINDOW_MONTHS = 12;
+export const WINDOW_STEP = 6;
+/** The window may start at most this many months after the current month. */
+export const WINDOW_MAX_AHEAD = 12;
+
+/** A `?from=` value when it is a real month ("2026-11"), otherwise undefined. */
+export function parseFromParam(value: string | undefined): Month | undefined {
+  return value !== undefined && /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+    ? (value as Month)
+    : undefined;
+}
+
+/** Earliest and latest first month of the window: the budget's first month, and the current month plus a year. */
+export function windowBounds(
+  startMonth: Month,
+  today: Day,
+  periodStartDay = 1,
+): { min: Month; max: Month } {
+  const upper = addMonths(periodOf(today, periodStartDay), WINDOW_MAX_AHEAD);
+  return { min: startMonth, max: upper < startMonth ? startMonth : upper };
+}
+
+export function clampWindowStart(
+  requested: Month,
+  startMonth: Month,
+  today: Day,
+  periodStartDay = 1,
+): Month {
+  const { min, max } = windowBounds(startMonth, today, periodStartDay);
+  return requested < min ? min : requested > max ? max : requested;
+}
+
+/** First month of the window: the current month without a valid `?from=`, otherwise the clamped value. */
+export function windowStart(
+  param: string | undefined,
+  startMonth: Month,
+  today: Day,
+  periodStartDay = 1,
+): Month {
+  const requested = parseFromParam(param);
+  return requested === undefined
+    ? periodOf(today, periodStartDay)
+    : clampWindowStart(requested, startMonth, today, periodStartDay);
+}
+
+/** The window moved by `months` (negative: earlier), kept inside the bounds. */
+export function shiftWindowStart(
+  from: Month,
+  months: number,
+  startMonth: Month,
+  today: Day,
+  periodStartDay = 1,
+): Month {
+  return clampWindowStart(addMonths(from, months), startMonth, today, periodStartDay);
+}
+
+export interface YearBand {
+  year: string;
+  /** Index of its first column and number of columns. */
+  from: number;
+  span: number;
+}
+
+/** Runs of columns of the same year: the first column starts a band, and so does every January. */
+export function yearBands(months: Month[]): YearBand[] {
+  const bands: YearBand[] = [];
+  months.forEach((m, i) => {
+    const year = m.slice(0, 4);
+    const last = bands[bands.length - 1];
+    if (last && last.year === year) last.span += 1;
+    else bands.push({ year, from: i, span: 1 });
+  });
+  return bands;
 }
