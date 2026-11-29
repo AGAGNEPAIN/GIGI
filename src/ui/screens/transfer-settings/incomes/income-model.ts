@@ -2,11 +2,12 @@ import {
   addMonths,
   amountAt,
   dayOfMonthOf,
-  endOfMonth,
   median,
   monthOf,
-  occurrencesBetween,
-  startOfMonth,
+  occurrencesIn,
+  periodEnd,
+  periodOf,
+  periodStart,
   type AmountVersion,
   type BudgetData,
   type Day,
@@ -32,18 +33,23 @@ export const MIN_HISTORY = 2;
  * started). A monthly income gives one amount per month. For other periodicities (a yearly bonus, a one-off) the
  * months say nothing, so the amounts of its versions are used instead.
  */
-export function incomeHistory(income: Income, today: Day, months = HISTORY_MONTHS): number[] {
+export function incomeHistory(
+  income: Income,
+  today: Day,
+  months = HISTORY_MONTHS,
+  periodStartDay = 1,
+): number[] {
   if (income.periodicity !== 'monthly')
     return [...income.versions]
       .sort((a, b) => (a.effectiveFrom < b.effectiveFrom ? -1 : 1))
       .map((v) => v.amount);
-  const thisMonth = monthOf(today);
-  const first = monthOf(income.start);
+  const thisMonth = periodOf(today, periodStartDay);
+  const first = periodOf(income.start, periodStartDay);
   const out: number[] = [];
   for (let i = months; i >= 1; i--) {
     const month = addMonths(thisMonth, -i);
     if (month < first) continue;
-    out.push(amountAt(income.versions, startOfMonth(month)));
+    out.push(amountAt(income.versions, periodStart(month, periodStartDay)));
   }
   return out;
 }
@@ -115,8 +121,9 @@ export function cadenceOf(income: Income): Cadence {
 
 /** The incomes screen: this month's expected total, the recurring incomes and the one-offs still to come. */
 export function incomeList(data: BudgetData, today: Day): IncomeList {
-  const month = monthOf(today);
-  const occurrences = occurrencesBetween(data, startOfMonth(month), endOfMonth(month)).filter(
+  const p = data.budget.periodStartDay;
+  const month = periodOf(today, p);
+  const occurrences = occurrencesIn(data, periodStart(month, p), periodEnd(month, p)).filter(
     (o) => o.nature === 'income',
   );
   const oneOff = new Set(data.incomes.filter((r) => r.periodicity === 'one-off').map((r) => r.id));
@@ -228,6 +235,7 @@ export function buildIncome(
   existing: Income | undefined,
   today: Day,
   takenIds: string[],
+  periodStartDay = 1,
 ): Income {
   const amount = form.amount ?? 0;
   const oneOff = form.periodicity === 'one-off';
@@ -246,7 +254,7 @@ export function buildIncome(
       ...schedule,
       versions: [{ effectiveFrom: form.start, amount }],
     };
-  const versions = nextVersions(existing, form.start, amount, today);
+  const versions = nextVersions(existing, form.start, amount, today, false, periodStartDay);
   return { id: existing.id, ...schedule, versions };
 }
 
@@ -284,11 +292,12 @@ export function nextVersions(
   amount: number,
   today: Day,
   replaceFuture = false,
+  periodStartDay = 1,
 ): AmountVersion[] {
   const moved = moveStart(existing.versions, start);
   const current = amountAt(moved, today > start ? today : start);
   if (current === amount) return moved;
-  const thisMonth = startOfMonth(monthOf(today));
+  const thisMonth = periodStart(periodOf(today, periodStartDay), periodStartDay);
   const from = thisMonth > start ? thisMonth : start;
   return [
     ...moved.filter((v) => v.effectiveFrom < from),

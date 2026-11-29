@@ -6,6 +6,10 @@ import {
   endOfMonth,
   monthOf,
   occurrencesBetween,
+  occurrencesIn,
+  periodEnd,
+  periodOf,
+  periodStart,
   shiftMonths,
   startOfMonth,
   validateBudgetData,
@@ -493,9 +497,10 @@ export function deleteItem(data: BudgetData, id: string): BudgetData {
   };
 }
 
-/** Planned amount of an item in a month (what the engine expects before any real amount). */
+/** Planned amount of an item in a budget period (what the engine expects before any real amount). */
 export function plannedForMonth(data: BudgetData, itemId: string, month: Month): number {
-  return occurrencesBetween(data, startOfMonth(month), endOfMonth(month))
+  const p = data.budget.periodStartDay;
+  return occurrencesIn(data, periodStart(month, p), periodEnd(month, p))
     .filter((o) => o.itemId === itemId && (o.nature === 'expense' || o.nature === 'savings'))
     .reduce((sum, o) => sum + o.amount, 0);
 }
@@ -506,9 +511,9 @@ export const actualFor = (data: BudgetData, itemId: string, month: Month): numbe
 export const isMonthClosed = (data: BudgetData, month: Month): boolean =>
   data.closedMonths.some((m) => m.month === month);
 
-/** What was really spent on an item the month before `today`: the closed month's line or an entered real amount. */
+/** What was really spent on an item in the budget period before the one containing `today`: the closed month's line or an entered real amount. */
 export function lastMonthReal(data: BudgetData, itemId: string, today: Day): number | undefined {
-  const month = addMonths(monthOf(today), -1);
+  const month = addMonths(periodOf(today, data.budget.periodStartDay), -1);
   const closed = data.closedMonths.find((m) => m.month === month);
   if (closed) return closed.lines.find((l) => l.id === itemId)?.amount;
   return actualFor(data, itemId, month);
@@ -574,7 +579,7 @@ export function savingsPlan(
     count++;
     if (o.date !== undefined && o.date <= today) saved += o.amount;
     if (total >= goal) {
-      reached = o.month;
+      reached = o.date === undefined ? o.month : periodOf(o.date, data.budget.periodStartDay);
       break;
     }
   }

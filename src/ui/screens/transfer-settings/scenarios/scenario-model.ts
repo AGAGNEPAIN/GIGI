@@ -3,8 +3,8 @@ import {
   applyScenario,
   compareScenarios,
   curve,
-  endOfMonth,
-  monthOf,
+  periodEnd,
+  periodOf,
   type BudgetData,
   type Day,
   type Item,
@@ -76,12 +76,15 @@ export interface CompareCurves {
 
 /**
  * Balance curves of the current budget and of a scenario over the same dates (for the comparison chart): the
- * first day, then the balance at the end of each month, which keeps the picture readable (the daily curve is
+ * first day, then the balance at the end of each budget period, which keeps the picture readable (the daily curve is
  * jagged with every payment). Low points are not read from here: they come from the engine on the daily curve.
  */
 export function compareCurves(data: BudgetData, s: Scenario, months = 12): CompareCurves {
+  const start = data.budget.periodStartDay;
   const sample = (days: { date: Day; balance: number }[]) =>
-    days.filter((p, i) => i === 0 || p.date === endOfMonth(monthOf(p.date))).map((p) => p.balance);
+    days
+      .filter((p, i) => i === 0 || p.date === periodEnd(periodOf(p.date, start), start))
+      .map((p) => p.balance);
   return {
     base: sample(curve(data, months)),
     variant: sample(curve(applyScenario(data, s), months)),

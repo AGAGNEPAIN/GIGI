@@ -1,11 +1,11 @@
 import {
   addMonths,
   closeMonth,
-  dayOfMonthOf,
-  daysInMonth,
-  endOfMonth,
+  daysInPeriod,
+  diffDays,
   latestCheckpoint,
-  monthOf,
+  periodEnd,
+  periodOf,
   monthSummary,
   reopenMonth,
   type BudgetData,
@@ -17,8 +17,9 @@ import {
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 export const isValidMonth = (m: string | undefined): m is Month => m !== undefined && MONTH.test(m);
 
-/** The month offered for closing by default: the one before the current month. */
-export const defaultClosingMonth = (today: Day): Month => addMonths(monthOf(today), -1);
+/** The budget period offered for closing by default: the one before the period that contains today. */
+export const defaultClosingMonth = (today: Day, periodStartDay = 1): Month =>
+  addMonths(periodOf(today, periodStartDay), -1);
 
 export const isClosed = (data: BudgetData, month: Month): boolean =>
   data.closedMonths.some((m) => m.month === month);
@@ -45,14 +46,16 @@ export interface ClosingView {
 }
 
 /**
- * Days of the month that carry an untracked-spending estimate: the whole month, or the days after the checkpoint
+ * Days of the budget period that carry an untracked-spending estimate: the whole month, or the days after the checkpoint
  * when the latest checkpoint of the month lies inside it (before it, the balance is rebuilt backwards, without estimate).
  */
 export function estimatedDays(data: BudgetData, month: Month): number {
-  const total = daysInMonth(Number(month.slice(0, 4)), Number(month.slice(5, 7)));
-  const anchor = latestCheckpoint(data, endOfMonth(month));
+  const p = data.budget.periodStartDay;
+  const total = daysInPeriod(month, p);
+  const end = periodEnd(month, p);
+  const anchor = latestCheckpoint(data, end);
   if (!anchor) return 0;
-  return monthOf(anchor.date) === month ? Math.max(0, total - dayOfMonthOf(anchor.date)) : total;
+  return periodOf(anchor.date, p) === month ? Math.max(0, diffDays(anchor.date, end)) : total;
 }
 
 /** Untracked spending of the month per estimated day, in minor units ("33 € par jour"). */
@@ -119,9 +122,9 @@ export type ClosingBlock =
  */
 export function closingBlock(data: BudgetData, month: Month, today: Day): ClosingBlock | undefined {
   if (month < data.budget.startMonth) return { reason: 'beforeStart' };
-  if (month > defaultClosingMonth(today)) return { reason: 'tooEarly' };
+  if (month > defaultClosingMonth(today, data.budget.periodStartDay)) return { reason: 'tooEarly' };
   // The chain of closings starts with the first month that has data: the budget's start, or its first checkpoint.
-  const first = data.checkpoints.map((c) => monthOf(c.date)).sort()[0];
+  const first = data.checkpoints.map((c) => periodOf(c.date, data.budget.periodStartDay)).sort()[0];
   const chainStart =
     first !== undefined && first > data.budget.startMonth ? first : data.budget.startMonth;
   const previous = addMonths(month, -1);

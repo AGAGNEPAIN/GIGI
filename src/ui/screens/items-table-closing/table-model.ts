@@ -1,5 +1,6 @@
 import {
-  monthOf,
+  datesInPeriod,
+  periodOf,
   monthlyTable,
   type BudgetData,
   type Day,
@@ -91,13 +92,13 @@ const encode = (id: string) => encodeURIComponent(id);
  * except labels and sorting.
  */
 export function buildTableView(data: BudgetData, today: Day, count = 12): TableView {
-  const from = monthOf(today);
+  const startDay = data.budget.periodStartDay;
+  const from = periodOf(today, startDay);
   const table = monthlyTable(data, from, count);
   const items = new Map(data.items.map((i) => [i.id, i]));
   const incomes = new Map(data.incomes.map((i) => [i.id, i]));
 
   const hasActual = new Set(data.actuals.map((a) => `${a.itemId}|${a.month}`));
-  const pad = (n: number) => String(n).padStart(2, '0');
   // How each amount is drawn. A closed or future month is drawn as such. In the other months an amount is real once
   // its day has passed; a variable item and the untracked estimate stay planned until a real amount replaces them.
   const statusesOf = (sub: RowSub, id: string, special?: 'untracked' | 'reimbursement') =>
@@ -107,7 +108,9 @@ export function buildTableView(data: BudgetData, today: Day, count = 12): TableV
       if (special === 'untracked') return 'planned';
       if (sub.kind === 'variable') return hasActual.has(`${id}|${m.month}`) ? 'actual' : 'planned';
       if (m.status === 'current' && sub.kind === 'day')
-        return `${m.month}-${pad(sub.day)}` < today ? 'actual' : 'planned';
+        return datesInPeriod(m.month, sub.day, startDay).every((x) => x < today)
+          ? 'actual'
+          : 'planned';
       if (sub.kind === 'date') return sub.date < today ? 'actual' : 'planned';
       return 'actual';
     });

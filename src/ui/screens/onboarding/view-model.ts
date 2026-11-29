@@ -1,14 +1,15 @@
 import {
   Money,
-  addDays,
   addMonths,
-  clampedDay,
   curve,
   dailyRate,
   diffDays,
   endOfMonth,
   lowPoint,
   monthOf,
+  periodEnd,
+  periodOf,
+  periodStart,
   riskyMonths,
   type BudgetData,
   type Currency,
@@ -95,16 +96,9 @@ export interface PeriodExample {
 }
 
 export function periodExample(startDay: number, today: Day): PeriodExample {
-  const thisMonth = monthOf(today);
-  const startThis = clampedDay(thisMonth, startDay);
-  const from =
-    startDay <= 1 || today >= startThis
-      ? startThis
-      : clampedDay(addMonths(thisMonth, -1), startDay);
-  const to =
-    startDay <= 1
-      ? endOfMonth(monthOf(from))
-      : addDays(clampedDay(addMonths(monthOf(from), 1), startDay), -1);
+  const label = periodOf(today, startDay);
+  const from = periodStart(label, startDay);
+  const to = periodEnd(label, startDay);
   const length = diffDays(from, to) + 1;
   return {
     from,
@@ -269,7 +263,7 @@ export function reviewSummary(
     ...(rate.active ? { untrackedPerDay: Math.round(rate.rate) } : {}),
     checks: checkBudget(data),
     risky: {
-      count: riskyMonths(points, data.budget.minBalance).length,
+      count: riskyMonths(points, data.budget.minBalance, data.budget.periodStartDay).length,
       low,
     },
   };

@@ -1,4 +1,5 @@
-import { addDays, diffDays, endOfMonth, monthOf, type Day } from './dates';
+import { addDays, diffDays, type Day } from './dates';
+import { periodEnd, periodOf } from './periods';
 import { dailyRate } from './untracked';
 import { balanceAt, curve, latestCheckpoint, lowPoint, type CurvePoint } from './projection';
 import { occurrencesBetween } from './recurrence';
@@ -14,6 +15,7 @@ export interface Upcoming {
 }
 
 export interface TodayView {
+  /** Balance on the last day of the budget period containing today (the day before the next period starts). */
   endOfMonth: CurvePoint;
   /** Low point between now and the next income. */
   lowPoint: CurvePoint;
@@ -51,7 +53,8 @@ export function todayView(d: BudgetData, requested: Day, count = 5): TodayView |
       label: labels.get(o.itemId) ?? o.itemId,
       amount: -o.amount,
     }));
-  const end = endOfMonth(monthOf(date));
+  const p = d.budget.periodStartDay;
+  const end = periodEnd(periodOf(date, p), p);
   return {
     endOfMonth: { date: end, balance: balanceAt(d, end) },
     lowPoint: low,

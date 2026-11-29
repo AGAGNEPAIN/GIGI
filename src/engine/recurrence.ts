@@ -117,7 +117,7 @@ function raw({ schedule, spread, variable }: Source, from: Day, to: Day): Raw[] 
   return out;
 }
 
-/** All occurrences (items, incomes, reimbursements) within [from, to]. Variable items yield one occurrence per month. */
+/** All occurrences (items, incomes, reimbursements) within [from, to]. Variable items yield one occurrence per calendar month touched by the window (whole month amounts). */
 export function occurrencesBetween(d: BudgetData, from: Day, to: Day): Occurrence[] {
   const out: Occurrence[] = [];
   for (const p of effectiveItems(d)) {
@@ -241,4 +241,40 @@ export function flowBetween(d: BudgetData, after: Day, until: Day): Flow {
     f.net += e.amount;
   }
   return f;
+}
+
+/**
+ * Like `occurrencesBetween`, but a variable occurrence (spread over the days of its calendar month) is clipped to the
+ * days inside [from, to]: its amount is the sum of the daily parts of those days. Used to total a budget period,
+ * which can start or end in the middle of a calendar month. A window covering the whole month changes nothing.
+ */
+export function occurrencesIn(d: BudgetData, from: Day, to: Day): Occurrence[] {
+  const out: Occurrence[] = [];
+  for (const o of occurrencesBetween(d, from, to)) {
+    if (o.date !== undefined) {
+      out.push(o);
+      continue;
+    }
+    const monthStart = startOfMonth(o.month);
+    const monthEnd = endOfMonth(o.month);
+    const n = dayOfMonthOf(monthEnd);
+    const fromDay = o.fromDay ?? 1;
+    const toDay = o.toDay ?? n;
+    const lo = Math.max(from > monthStart ? dayOfMonthOf(from) : 1, fromDay);
+    const hi = Math.min(to < monthEnd ? dayOfMonthOf(to) : n, toDay);
+    if (from > monthEnd || to < monthStart || lo > hi) continue;
+    if (lo === fromDay && hi === toDay) {
+      out.push(o);
+      continue;
+    }
+    const envelope = o.envelope ?? o.amount;
+    out.push({
+      ...o,
+      amount: sumParts(split(envelope, n), lo, hi),
+      envelope,
+      fromDay: lo,
+      toDay: hi,
+    });
+  }
+  return out;
 }

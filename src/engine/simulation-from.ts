@@ -1,22 +1,21 @@
-import {
-  addDays,
-  addMonths,
-  clampedDay,
-  dayOfMonthOf,
-  endOfMonth,
-  monthOf,
-  type Day,
-} from './dates';
+import { addDays, addMonths, clampedDay, dayOfMonthOf, monthOf, type Day } from './dates';
 import { Money } from './money';
 import { dailyRate } from './untracked';
-import { curve, latestCheckpoint, lowPoint, type Addition, type CurvePoint } from './projection';
+import {
+  curve,
+  lastPeriodEnd,
+  latestCheckpoint,
+  lowPoint,
+  type Addition,
+  type CurvePoint,
+} from './projection';
 import type { Purchase, Simulation, Verdict } from './simulation';
 import type { BudgetData } from './types';
 
-/** Last day of the curve that `simulate` works on (the end of the `months`-th month from the last balance). */
+/** Last day of the curve that `simulate` works on (the end of the `months`-th budget period from the last balance). */
 export function simulationEnd(d: BudgetData, months = 12): Day | undefined {
   const anchor = latestCheckpoint(d);
-  return anchor ? endOfMonth(addMonths(monthOf(anchor.date), months - 1)) : undefined;
+  return anchor ? lastPeriodEnd(d, anchor.date, months) : undefined;
 }
 
 /** The day the purchase is really counted on: a date on or before the last balance moves to the next day. */

@@ -352,14 +352,16 @@ describe('buildBudget', () => {
       { id: 'cp-start', date: TODAY, amount: -5000 },
       { id: 'cp-earlier', date: '2026-10-01', amount: 90000 },
     ]);
+    // The month starts on the 28th: the earlier balance (1 Oct) is in the period labelled 2026-10 (29 Sep to 27 Oct).
     expect(d.budget.startMonth).toBe('2026-10');
-    expect(d.items.every((i) => i.start === '2026-10-01')).toBe(true);
+    expect(d.items.every((i) => i.start === '2026-09-28')).toBe(true);
   });
   it('ignores an earlier balance that is too recent', () => {
     const s = { ...briefState(), earlier: { amount: 90000, date: '2026-11-20' } };
     const d = buildBudget(s, TODAY);
     expect(d.checkpoints).toHaveLength(1);
-    expect(d.budget.startMonth).toBe('2026-11');
+    // Today (28 Nov) opens the period labelled 2026-12 when the month starts on the 28th.
+    expect(d.budget.startMonth).toBe('2026-12');
   });
   it('starts the month on the salary day when asked', () => {
     const s = { ...briefState(), monthStart: { mode: 'salary' as const, day: 28 } };
@@ -426,7 +428,7 @@ describe('buildBudget', () => {
     expect(d.items.find((i) => i.id === 'rent')!.sharing).toEqual({
       person: 'Alex',
       rateBp: 5000,
-      start: '2026-11-01',
+      start: '2026-11-28',
     });
     expect(d.items.find((i) => i.id === 'groceries')!.sharing!.rateBp).toBe(6000);
     expect(d.items.find((i) => i.id === 'power')!.sharing).toBeUndefined();

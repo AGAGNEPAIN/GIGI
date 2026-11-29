@@ -1,8 +1,10 @@
 export * from './dates';
 export * from './types';
 export * from './money';
+export * from './periods';
 export {
   occurrencesBetween,
+  occurrencesIn,
   flowBetween,
   dailyFlows,
   amountAt,
@@ -28,6 +30,7 @@ export {
   lowPoint,
   riskyMonths,
   latestCheckpoint,
+  lastPeriodEnd,
   type CurvePoint,
   type RiskyMonth,
   type Addition,

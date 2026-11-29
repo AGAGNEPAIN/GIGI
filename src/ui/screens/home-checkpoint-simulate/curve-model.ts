@@ -39,11 +39,13 @@ export function curveModel(d: BudgetData, today: Day, months: Period): CurveMode
   const lastBalance = latestCheckpoint(d);
   const points = horizonCurve(d, today, months);
   if (!lastBalance || points.length === 0) return undefined;
-  const risky = riskyMonths(points, d.budget.minBalance).map((r): RiskRow => ({
-    month: r.month,
-    lowPoint: r.lowPoint,
-    kind: r.lowPoint.balance < 0 ? 'zero' : 'threshold',
-  }));
+  const risky = riskyMonths(points, d.budget.minBalance, d.budget.periodStartDay).map(
+    (r): RiskRow => ({
+      month: r.month,
+      lowPoint: r.lowPoint,
+      kind: r.lowPoint.balance < 0 ? 'zero' : 'threshold',
+    }),
+  );
   const low = lowPoint(points);
   return {
     months,

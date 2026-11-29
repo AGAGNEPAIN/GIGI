@@ -1,16 +1,23 @@
-import { addMonths, endOfMonth, monthIndex, monthOf, startOfMonth, type Month } from './dates';
+import { addMonths, monthIndex, type Day, type Month } from './dates';
+import { periodEnd, periodOf, periodStart } from './periods';
 import { balanceAt, latestCheckpoint } from './projection';
-import { occurrencesBetween } from './recurrence';
+import { occurrencesIn } from './recurrence';
 import type { BudgetData, MonthLine, MonthSummary, Occurrence } from './types';
 import { effectiveItems } from './variants';
 
 export type MonthStatus = 'closed' | 'actual' | 'current' | 'planned';
 
+/** First and last day of the budget period labelled `month`. */
+function window(d: BudgetData, month: Month): [Day, Day] {
+  const p = d.budget.periodStartDay;
+  return [periodStart(month, p), periodEnd(month, p)];
+}
+
 function monthLines(d: BudgetData, month: Month): MonthLine[] {
   const items = new Map(effectiveItems(d).map((p) => [p.id, p]));
   const incomes = new Map(d.incomes.map((r) => [r.id, r]));
   const acc = new Map<string, MonthLine>();
-  for (const o of occurrencesBetween(d, startOfMonth(month), endOfMonth(month))) {
+  for (const o of occurrencesIn(d, ...window(d, month))) {
     const income = o.nature === 'income';
     const reimbursement = o.nature === 'reimbursement';
     const id = reimbursement ? `reimbursement:${o.itemId}` : o.itemId;
@@ -58,9 +65,9 @@ function totals(occ: Occurrence[], types: Map<string, string>) {
 
 function planned(d: BudgetData, month: Month): MonthSummary {
   const types = new Map(effectiveItems(d).map((p) => [p.id, p.type as string]));
-  const t = totals(occurrencesBetween(d, startOfMonth(month), endOfMonth(month)), types);
-  const opening = balanceAt(d, endOfMonth(addMonths(month, -1)));
-  const closingBalance = balanceAt(d, endOfMonth(month));
+  const t = totals(occurrencesIn(d, ...window(d, month)), types);
+  const opening = balanceAt(d, periodEnd(addMonths(month, -1), d.budget.periodStartDay));
+  const closingBalance = balanceAt(d, periodEnd(month, d.budget.periodStartDay));
   const untracked =
     opening + t.income - t.fixedCharges - t.variableSpending - t.savings - closingBalance;
   return {
@@ -83,7 +90,7 @@ export function monthSummary(
   const p = planned(d, month);
   const types = new Map(effectiveItems(d).map((x) => [x.id, x.type as string]));
   const plannedByItem = new Map<string, number>();
-  for (const o of occurrencesBetween(d, startOfMonth(month), endOfMonth(month))) {
+  for (const o of occurrencesIn(d, ...window(d, month))) {
     if (o.nature === 'expense' || o.nature === 'savings')
       plannedByItem.set(o.itemId, (plannedByItem.get(o.itemId) ?? 0) + o.amount);
   }
@@ -139,7 +146,7 @@ export interface MonthlyTable {
 /** Monthly table: items as rows, months as columns; status planned / current / actual / closed. */
 export function monthlyTable(d: BudgetData, from: Month, count: number): MonthlyTable {
   const anchor = latestCheckpoint(d);
-  const anchorMonth = anchor ? monthOf(anchor.date) : undefined;
+  const anchorMonth = anchor ? periodOf(anchor.date, d.budget.periodStartDay) : undefined;
   const months: MonthlyTable['months'] = [];
   const byKey = new Map<string, TableLine>();
   for (let i = 0; i < count; i++) {
