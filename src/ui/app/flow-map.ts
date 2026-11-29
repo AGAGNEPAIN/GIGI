@@ -41,6 +41,13 @@ const done = (screen: string, path: string, seed: string): FlowScreen => ({
   implemented: true,
 });
 
+const built = (screen: string, path: string, seed = 'fiction'): FlowScreen => ({
+  screen,
+  path,
+  seed,
+  implemented: true,
+});
+
 /** One entry per node id of flows.html. A screen group replaces its entries with `implemented: true` ones. */
 export const FLOW_MAP: Record<string, FlowScreen> = {
   // Group 1 — first launch / onboarding (src/ui/screens/onboarding)
@@ -64,19 +71,43 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   OnboardingVerification: done('OnboardingReview', '/onboarding/review', 'draft'),
 
   // Group 2 — import, restore, settings, income, events, scenarios (src/ui/screens/transfer-settings)
-  ImportFichier: todo('ImportFile', '/import/file', 'none'),
-  ImportColonnes: todo('ImportColumns', '/import/columns', 'none'),
-  ImportAnomalies: todo('ImportAnomalies', '/import/anomalies', 'none'),
-  ImportTermine: todo('ImportDone', '/import/done', 'none'),
-  RestaurerFichier: todo('RestoreFile', '/restore', 'none'),
-  RestaurerErreur: todo('RestoreError', '/restore?demo=incompatible', 'none'),
-  ViveReglages: todo('Settings', '/settings'),
-  ViveRevenus: todo('Incomes', '/settings/incomes'),
-  ViveFicheRevenu: todo('IncomeForm', '/settings/incomes/salary'),
-  ViveEvenements: todo('Events', '/settings/events'),
-  ViveEvenementNouveau: todo('EventForm', '/settings/events/new'),
-  ViveScenarios: todo('Scenarios', '/settings/scenarios'),
-  ViveScenarioNouveau: todo('ScenarioForm', '/settings/scenarios/new'),
+  // `?demo=` is a test hook (VITE_TEST_HOOKS=1 only): it loads a built-in sample file (see demo-files.ts there).
+  ImportFichier: built('ImportFile', '/import/file?demo=sample', 'none'),
+  ImportColonnes: built('ImportColumns', '/import/columns?demo=sample', 'none'),
+  ImportAnomalies: {
+    ...built('ImportAnomalies', '/import/anomalies?demo=sample', 'none'),
+    // With no budget yet the items wait in the onboarding draft; with one they can be opened in their form.
+    edgeOverrides: { 'Corriger les anomalies d’abord→ViveFichePoste': { seed: 'fiction' } },
+  },
+  ImportTermine: built('ImportDone', '/import/done?demo=sample', 'none'),
+  RestaurerFichier: {
+    ...built('RestoreFile', '/restore?demo=valid', 'none'),
+    edgeOverrides: {
+      'Restaurer (version incompatible)→RestaurerErreur': { path: '/restore?demo=incompatible' },
+    },
+  },
+  RestaurerErreur: built('RestoreError', '/restore?demo=incompatible-error', 'none'),
+  // The tests of the foundation only know the built-in seeds, so the map uses `fiction`; the two edges that need
+  // events and scenarios open the screen with the group's own seed `transfer-settings` (see seeds.ts there).
+  ViveReglages: built('Settings', '/settings'),
+  ViveRevenus: built('Incomes', '/settings/incomes'),
+  ViveFicheRevenu: built('IncomeForm', '/settings/incomes/salary'),
+  ViveEvenements: {
+    ...built('Events', '/settings/events'),
+    edgeOverrides: { 'Déménagement→ViveEvenementNouveau': { seed: 'transfer-settings' } },
+  },
+  ViveEvenementNouveau: built(
+    'EventForm',
+    `/settings/events/new?name=${encodeURIComponent('Déménagement')}&date=2027-03-01&items=rent`,
+  ),
+  ViveScenarios: {
+    ...built('Scenarios', '/settings/scenarios'),
+    edgeOverrides: { 'Sans voiture→ViveSimulerNon': { seed: 'transfer-settings' } },
+  },
+  ViveScenarioNouveau: built(
+    'ScenarioForm',
+    `/settings/scenarios/new?name=${encodeURIComponent('Sans voiture')}&remove=car,fuel`,
+  ),
 
   // Group 3 — home, checkpoint, simulate, curve (src/ui/screens/home-checkpoint-simulate)
   PisteVive: todo('Home', '/home'),

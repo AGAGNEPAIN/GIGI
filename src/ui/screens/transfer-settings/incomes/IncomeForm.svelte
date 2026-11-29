@@ -1,0 +1,344 @@
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import { EUR } from '../../../../engine';
+  import { parseAmount } from '../../../../import-export';
+  import { getApp } from '../../../app/app.svelte';
+  import { router } from '../../../app/router.svelte';
+  import ScreenFrame from '../ui/Frame.svelte';
+  import ScreenHeader from '../ui/Header.svelte';
+  import {
+    Button,
+    Card,
+    DateSheet,
+    DayGrid,
+    Field,
+    MoneyField,
+    OptionSheet,
+    PickerField,
+    Segmented,
+    Sheet,
+  } from '../../../components';
+  import { formatAmount } from '../../../format';
+  import { formatDayWithYear, formatMonthShort } from '../../../format-date';
+  import { LOCALE, m } from '../msg';
+  import Footer from '../ui/Footer.svelte';
+  import Note from '../ui/Note.svelte';
+  import { amountToText, currencySymbol } from '../ui/amount-text';
+  import {
+    buildIncome,
+    historyLines,
+    incomeAmountAlert,
+    incomeFormValues,
+    incomeHistory,
+    validateIncomeForm,
+    withPeriodicity,
+    withType,
+    type IncomePeriodicity,
+    type IncomeType,
+  } from './income-model';
+
+  const app = getApp();
+  const isNew = $derived(router.path === '/settings/incomes/new');
+  // The last segment, not `router.params`: the flow map's concrete path is listed as an exact route (see index.ts).
+  const incomeId = $derived(router.path.split('/').at(-1));
+  const existing = $derived(isNew ? undefined : app.data?.incomes.find((r) => r.id === incomeId));
+  $effect(() => {
+    if (app.status !== 'ready') return;
+    if (!app.data) router.replace('/start');
+    else if (!isNew && !existing) router.replace('/settings/incomes');
+  });
+
+  const currency = $derived(app.data?.budget.currency ?? EUR);
+  // The form starts from the stored income (or empty) and is edited locally until "Enregistrer".
+  let form = $state(untrack(() => incomeFormValues(existing, app.today)));
+  let amountText = $state(
+    untrack(() => (form.amount === undefined ? '' : amountToText(form.amount, currency.exponent))),
+  );
+  type SheetName = 'periodicity' | 'day' | 'start' | 'end' | 'delete';
+  let sheet = $state<SheetName | undefined>(undefined);
+  let failed = $state(false);
+
+  const amount = $derived(parseAmount(amountText, currency.exponent));
+  const values = $derived({ ...form, amount });
+  const errors = $derived(validateIncomeForm(values));
+  const history = $derived(existing ? incomeHistory(existing, app.today) : []);
+  const alert = $derived(incomeAmountAlert(history, amount));
+  const lines = $derived(existing ? historyLines(existing) : []);
+  const oneOff = $derived(form.periodicity === 'one-off');
+
+  const typeOptions = $derived([
+    { value: 'base' as const, label: m('incomes.type.base') },
+    { value: 'bonus' as const, label: m('incomes.type.bonus') },
+    { value: 'one-off' as const, label: m('incomes.type.oneOff') },
+  ]);
+  const periodicityOptions = $derived(
+    (['monthly', 'quarterly', 'yearly', 'one-off'] as const).map((p) => ({
+      value: p,
+      label: m(`incomes.periodicity.${p}`),
+    })),
+  );
+  const periodicityLabel = $derived(
+    form.periodicity === 'every-n-months'
+      ? m('incomes.periodicity.every', { n: form.n ?? 1 })
+      : m(`incomes.periodicity.${form.periodicity}`),
+  );
+  const monthText = (month: string) => `${formatMonthShort(month, LOCALE)} ${month.slice(0, 4)}`;
+  const close = () => (sheet = undefined);
+
+  async function save(): Promise<void> {
+    if (errors.length > 0) return;
+    failed = false;
+    try {
+      await app.update((d) => {
+        const built = buildIncome(
+          values,
+          existing,
+          app.today,
+          d.incomes.map((r) => r.id),
+        );
+        return {
+          ...d,
+          incomes: existing
+            ? d.incomes.map((r) => (r.id === existing.id ? built : r))
+            : [...d.incomes, built],
+        };
+      });
+      router.go('/settings/incomes');
+    } catch {
+      failed = true;
+    }
+  }
+
+  async function remove(): Promise<void> {
+    if (!existing) return;
+    await app.update((d) => ({ ...d, incomes: d.incomes.filter((r) => r.id !== existing.id) }));
+    close();
+    router.go('/settings/incomes');
+  }
+</script>
+
+<ScreenFrame screen="IncomeForm" state={isNew ? 'new' : 'edit'}>
+  <ScreenHeader
+    backLabel={m('common.cancel')}
+    onback={() => router.go('/settings/incomes')}
+    title={isNew ? m('incomes.form.new') : m('incomes.form.edit')}
+  />
+
+  <Field size="lg" label={m('incomes.form.label')} bind:value={form.label} />
+  <Segmented
+    label={m('incomes.form.typeGroup')}
+    options={typeOptions}
+    value={form.type}
+    onchange={(type: IncomeType) => (form = withType(form, type))}
+  />
+  <div class="pair">
+    <MoneyField
+      label={m('incomes.form.amount')}
+      variant="compact"
+      currencySymbol={currencySymbol(currency)}
+      bind:value={amountText}
+    />
+    <PickerField
+      label={m('incomes.form.periodicity')}
+      value={periodicityLabel}
+      onclick={() => (sheet = 'periodicity')}
+    />
+  </div>
+  <div class="pair">
+    {#if !oneOff}
+      <PickerField
+        label={m('incomes.form.day')}
+        value={m('incomes.form.dayValue', { day: form.day })}
+        onclick={() => (sheet = 'day')}
+      />
+    {/if}
+    <PickerField
+      label={oneOff ? m('incomes.form.date') : m('incomes.form.start')}
+      value={formatDayWithYear(form.start, LOCALE)}
+      onclick={() => (sheet = 'start')}
+    />
+  </div>
+  {#if !oneOff}
+    <PickerField
+      label={m('incomes.form.end')}
+      value={form.end ? formatDayWithYear(form.end, LOCALE) : m('incomes.form.noEnd')}
+      empty={form.end === undefined}
+      onclick={() => (sheet = 'end')}
+    />
+  {/if}
+
+  {#if alert}
+    <div class="alert" role="status" data-testid="amount-alert" data-direction={alert.direction}>
+      {m(`incomes.alert.${alert.direction}`, {
+        median: formatAmount(alert.median, currency, LOCALE),
+      })}
+    </div>
+  {:else}
+    <Note>{m('incomes.form.hint')}</Note>
+  {/if}
+  {#if errors.includes('end')}<Note role="alert">{m('incomes.error.end')}</Note>{/if}
+  {#if failed}<Note role="alert">{m('incomes.error.save')}</Note>{/if}
+
+  {#if lines.length > 1}
+    <Card radius={20} shadow={0} padding="0.625rem 1rem">
+      <h2 class="history-title">{m('incomes.history')}</h2>
+      {#each lines as line (line.from)}
+        <div class="line">
+          <span class="line-amount">{formatAmount(line.amount, currency, LOCALE)}</span>
+          <span class="line-range">
+            {#if line.to === undefined}
+              {m('incomes.history.since', { from: monthText(line.from) })}
+            {:else if line.to === line.from}
+              {m('incomes.history.in', { from: monthText(line.from) })}
+            {:else}
+              {m('incomes.history.between', { from: monthText(line.from), to: monthText(line.to) })}
+            {/if}
+          </span>
+        </div>
+      {/each}
+    </Card>
+  {/if}
+
+  {#snippet footer()}
+    <Footer bare>
+      <Button disabled={errors.length > 0} onclick={save}>{m('common.save')}</Button>
+      {#if existing}
+        <Button variant="secondary" size="md" onclick={() => (sheet = 'delete')}>
+          {m('incomes.delete')}
+        </Button>
+      {/if}
+    </Footer>
+  {/snippet}
+</ScreenFrame>
+
+<OptionSheet
+  open={sheet === 'periodicity'}
+  title={m('incomes.form.periodicity')}
+  closeLabel={m('common.close')}
+  options={periodicityOptions}
+  value={form.periodicity === 'every-n-months' ? undefined : form.periodicity}
+  onselect={(p: IncomePeriodicity) => {
+    form = withPeriodicity(form, p);
+    close();
+  }}
+  onclose={close}
+/>
+
+<Sheet
+  open={sheet === 'day'}
+  title={m('incomes.form.day')}
+  closeLabel={m('common.close')}
+  onclose={close}
+>
+  <DayGrid
+    label={m('incomes.form.day')}
+    value={form.day}
+    onchange={(day) => {
+      form.day = day;
+      close();
+    }}
+  />
+</Sheet>
+
+<DateSheet
+  open={sheet === 'start'}
+  title={oneOff ? m('incomes.form.date') : m('incomes.form.start')}
+  closeLabel={m('common.close')}
+  previousMonthLabel={m('incomes.date.previous')}
+  nextMonthLabel={m('incomes.date.next')}
+  value={form.start}
+  onselect={(day) => {
+    form.start = day;
+    close();
+  }}
+  onclose={close}
+/>
+<DateSheet
+  open={sheet === 'end'}
+  title={m('incomes.form.end')}
+  closeLabel={m('common.close')}
+  previousMonthLabel={m('incomes.date.previous')}
+  nextMonthLabel={m('incomes.date.next')}
+  clearLabel={m('incomes.form.noEnd')}
+  value={form.end ?? form.start}
+  onselect={(day) => {
+    form.end = day;
+    close();
+  }}
+  onclear={() => {
+    form.end = undefined;
+    close();
+  }}
+  onclose={close}
+/>
+
+<Sheet
+  open={sheet === 'delete'}
+  title={m('incomes.delete.title')}
+  closeLabel={m('common.close')}
+  onclose={close}
+>
+  <p class="hint">{m('incomes.delete.body')}</p>
+  <button type="button" class="confirm" onclick={remove}>{m('incomes.delete.confirm')}</button>
+  <Button variant="link" onclick={close}>{m('common.cancel')}</Button>
+</Sheet>
+
+<style>
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 0.625rem;
+  }
+  .hint {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+  .alert {
+    border: 2px dashed var(--border-color);
+    border-radius: 0.875rem;
+    background: var(--yellow);
+    color: var(--on-accent);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .history-title {
+    margin: 0 0 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .line {
+    min-height: 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .line-amount {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .line-range {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-align: right;
+  }
+  .confirm {
+    min-height: 3.375rem;
+    border: var(--border);
+    border-radius: 1rem;
+    background: var(--coral);
+    color: var(--on-accent);
+    box-shadow: var(--shadow-4);
+    font-family: inherit;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
