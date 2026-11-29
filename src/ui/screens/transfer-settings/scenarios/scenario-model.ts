@@ -11,7 +11,9 @@ import {
   type Periodicity,
   type Scenario,
 } from '../../../../engine';
-import { CURRENT_ID } from '../extras';
+
+/** Id of the reference budget in the scenario comparison: reserved, no stored scenario may use it. */
+export const CURRENT_ID = 'current';
 import { uniqueId } from '../ids';
 
 export type ScenarioChange = Scenario['changes'][number];

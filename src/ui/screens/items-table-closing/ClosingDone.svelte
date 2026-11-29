@@ -7,11 +7,9 @@
   import { formatAmount } from '../../format';
   import { formatMonthYear } from '../../format-date';
   import {
-    closedDaysUpdate,
     closingView,
     defaultClosingMonth,
     isValidMonth,
-    readClosedDays,
     reopenBlock,
     reopenMonthOf,
   } from './closing-model';
@@ -26,13 +24,7 @@
     isValidMonth(secondSegment()) ? secondSegment() : defaultClosingMonth(app.today),
   );
   const view = $derived(
-    app.data
-      ? closingView(
-          $state.snapshot(app.data) as BudgetData,
-          month,
-          readClosedDays(app.settings)[month],
-        )
-      : undefined,
+    app.data ? closingView($state.snapshot(app.data) as BudgetData, month) : undefined,
   );
   const currency = $derived(app.data?.budget.currency ?? { code: 'EUR', exponent: 2 });
   const laterClosed = $derived(
@@ -53,7 +45,6 @@
     failed = false;
     try {
       await app.update((d) => reopenMonthOf(d, target));
-      await app.updateSettings(closedDaysUpdate(app.settings, target, undefined) as never);
       router.go(`/closing/${target}`);
     } catch {
       failed = true;

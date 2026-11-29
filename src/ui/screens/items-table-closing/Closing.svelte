@@ -8,8 +8,6 @@
   import { formatMonthYear } from '../../format-date';
   import {
     closeMonthOf,
-    closedDaysUpdate,
-    estimatedDays,
     closingBlock,
     closingView,
     defaultClosingMonth,
@@ -61,9 +59,6 @@
     leaving = true;
     failed = false;
     try {
-      // Keep the days that carry the estimate now: the per-day figure of the closed month must never move.
-      const days = estimatedDays($state.snapshot(app.data!) as BudgetData, target);
-      await app.updateSettings(closedDaysUpdate(app.settings, target, days) as never);
       await app.update((d) => closeMonthOf(d, target, app.today));
       router.go(`/closing/${target}/done`);
     } catch {

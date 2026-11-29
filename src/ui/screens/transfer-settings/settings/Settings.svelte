@@ -17,7 +17,6 @@
   import AmountSheet from '../ui/AmountSheet.svelte';
   import Note from '../ui/Note.svelte';
   import { wizard } from '../import/import-store.svelte';
-  import { readExtras } from '../extras';
   import {
     backupMessage,
     backupStatus,
@@ -28,6 +27,7 @@
 
   const app = getApp();
   const data = $derived(app.data);
+  const activeEvents = $derived(data?.events.filter((e) => e.enabled !== false).length ?? 0);
   $effect(() => {
     if (app.status === 'ready' && !app.data) router.replace('/start');
   });
@@ -46,7 +46,6 @@
     const msg = backupMessage(status);
     return m(msg.key, { count: msg.count, days: msg.count });
   });
-  const extras = $derived(readExtras(app.settings));
   const money = (units: number) => (data ? formatAmount(units, data.budget.currency, LOCALE) : '');
 
   /** Message key of the last failed action, shown on the page and in the sheet that started it. */
@@ -165,17 +164,17 @@
           <button type="button" onclick={() => router.go('/settings/events')}>
             <span class="tile-title">{m('settings.events')}</span>
             <span class="tile-sub">
-              {data.events.length === 0
+              {activeEvents === 0
                 ? m('settings.events.none')
-                : mp('settings.events.count', data.events.length)}
+                : mp('settings.events.count', activeEvents)}
             </span>
           </button>
           <button type="button" onclick={() => router.go('/settings/scenarios')}>
             <span class="tile-title">{m('settings.scenarios')}</span>
             <span class="tile-sub">
-              {extras.scenarios.length === 0
+              {(app.data?.scenarios.length ?? 0) === 0
                 ? m('settings.scenarios.none')
-                : mp('settings.scenarios.count', extras.scenarios.length)}
+                : mp('settings.scenarios.count', app.data?.scenarios.length ?? 0)}
             </span>
           </button>
         </div>
@@ -234,7 +233,6 @@
           {m('settings.backup.restore')}
         </Button>
       </div>
-      <Note>{m('settings.backup.notIncluded')}</Note>
     </section>
 
     <section>

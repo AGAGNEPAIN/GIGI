@@ -459,7 +459,7 @@ export function upsertItem(data: BudgetData, item: StoredItem, actual?: ActualCh
   return { ...data, items, actuals };
 }
 
-/** Deletes an item and everything that points to it (real amounts, events). Closed months keep their frozen lines. */
+/** Deletes an item and everything that points to it (real amounts, events, scenarios). Closed months keep their frozen lines. */
 export function deleteItem(data: BudgetData, id: string): BudgetData {
   return {
     ...data,
@@ -474,27 +474,15 @@ export function deleteItem(data: BudgetData, id: string): BudgetData {
         ? []
         : [{ ...e, activates, stops }];
     }),
+    // A scenario keeps its other changes; only the references to this item go.
+    scenarios: data.scenarios.map((s) => {
+      const remove = s.remove.filter((x) => x !== id);
+      const changes = s.changes.filter((c) => c.itemId !== id);
+      return remove.length === s.remove.length && changes.length === s.changes.length
+        ? s
+        : { ...s, remove, changes };
+    }),
   };
-}
-
-/** Saved scenarios (stored in the settings extras) without the references to a deleted item; undefined if unchanged. */
-export function pruneScenarios<S extends { remove?: string[]; changes?: { itemId: string }[] }>(
-  scenarios: S[],
-  id: string,
-): S[] | undefined {
-  let touched = false;
-  const next = scenarios.map((s) => {
-    const remove = s.remove?.filter((x) => x !== id);
-    const changes = s.changes?.filter((c) => c.itemId !== id);
-    if (remove?.length === s.remove?.length && changes?.length === s.changes?.length) return s;
-    touched = true;
-    return {
-      ...s,
-      ...(remove ? { remove } : {}),
-      ...(changes ? { changes } : {}),
-    };
-  });
-  return touched ? next : undefined;
 }
 
 /** Planned amount of an item in a month (what the engine expects before any real amount). */

@@ -43,61 +43,36 @@ export interface EventRow {
   enabled: boolean;
 }
 
-/** The events of the budget (switched on) and the parked ones (switched off), by date then name. */
-export function eventRows(data: BudgetData, parked: BudgetEvent[], today: Day): EventRow[] {
-  const row = (e: BudgetEvent, enabled: boolean): EventRow => ({
-    id: e.id,
-    name: e.name,
-    date: e.date,
-    when: eventWhen(e, today),
-    linked: linkedCount(e),
-    enabled,
-  });
-  return [...data.events.map((e) => row(e, true)), ...parked.map((e) => row(e, false))].sort(
-    (a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name),
-  );
-}
-
-export interface EventToggle {
-  data: BudgetData;
-  parked: BudgetEvent[];
-  /** Set when switching on is refused: every item the event touched has been deleted since it was parked. */
-  refused?: 'no-items';
+/** The events of the budget, switched on or off, by date then name. */
+export function eventRows(data: BudgetData, today: Day): EventRow[] {
+  return data.events
+    .map((e): EventRow => ({
+      id: e.id,
+      name: e.name,
+      date: e.date,
+      when: eventWhen(e, today),
+      linked: linkedCount(e),
+      enabled: e.enabled !== false,
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
 }
 
 /**
- * Switches an event on or off. The engine applies every event of `data.events`, so a switched-off event is
- * moved to `parked` (kept unchanged) and moved back when switched on. When switching on, item ids that no longer
- * exist are dropped (the engine rejects an event that points at a deleted item); an event left with no item at
- * all is refused. The event is never left in both lists, nor in neither.
+ * Switches an event on or off. A switched-off event stays in `data.events` with `enabled: false` (the engine
+ * ignores it); switching it on removes the flag. Returns the same data when nothing changes.
  */
-export function setEventEnabled(
-  data: BudgetData,
-  parked: BudgetEvent[],
-  id: string,
-  enabled: boolean,
-): EventToggle {
-  if (enabled) {
-    const event = parked.find((e) => e.id === id);
-    if (!event) return { data, parked };
-    const known = new Set(data.items.map((p) => p.id));
-    const cleaned: BudgetEvent = {
-      ...event,
-      activates: event.activates.filter((i) => known.has(i)),
-      stops: event.stops.filter((i) => known.has(i)),
-    };
-    if (cleaned.activates.length + cleaned.stops.length === 0)
-      return { data, parked, refused: 'no-items' };
-    return {
-      data: { ...data, events: [...data.events.filter((e) => e.id !== id), cleaned] },
-      parked: parked.filter((e) => e.id !== id),
-    };
-  }
+export function setEventEnabled(data: BudgetData, id: string, enabled: boolean): BudgetData {
   const event = data.events.find((e) => e.id === id);
-  if (!event) return { data, parked };
+  if (!event || (event.enabled !== false) === enabled) return data;
   return {
-    data: { ...data, events: data.events.filter((e) => e.id !== id) },
-    parked: [...parked.filter((e) => e.id !== id), event],
+    ...data,
+    events: data.events.map((e) => {
+      if (e.id !== id) return e;
+      if (!enabled) return { ...e, enabled: false };
+      const rest = { ...e };
+      delete rest.enabled;
+      return rest;
+    }),
   };
 }
 
@@ -197,6 +172,7 @@ export function buildEvent(
     ...(f.end !== undefined ? { end: f.end } : {}),
     activates,
     stops,
+    ...(existing?.enabled === false ? { enabled: false } : {}),
   };
 }
 

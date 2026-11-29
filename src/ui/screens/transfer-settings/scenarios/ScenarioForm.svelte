@@ -20,7 +20,6 @@
   } from '../../../components';
   import { formatAmount } from '../../../format';
   import { formatDayWithYear } from '../../../format-date';
-  import { extrasUpdate, readExtras } from '../extras';
   import { LOCALE, m } from '../msg';
   import Footer from '../ui/Footer.svelte';
   import Note from '../ui/Note.svelte';
@@ -39,7 +38,7 @@
 
   const app = getApp();
   const isNew = $derived(router.path === '/settings/scenarios/new');
-  const scenarios = $derived(readExtras(app.settings).scenarios);
+  const scenarios = $derived(app.data?.scenarios ?? []);
   const stored = $derived(isNew ? undefined : scenarios.find((s) => s.id === router.params.id));
   $effect(() => {
     if (app.status !== 'ready') return;
@@ -102,13 +101,12 @@
       scenarios.map((s) => s.id),
     );
     try {
-      await app.updateSettings(
-        extrasUpdate({
-          scenarios: stored
-            ? scenarios.map((s) => (s.id === built.id ? built : s))
-            : [...scenarios, built],
-        }),
-      );
+      await app.update((d) => ({
+        ...d,
+        scenarios: stored
+          ? d.scenarios.map((s) => (s.id === built.id ? built : s))
+          : [...d.scenarios, built],
+      }));
       router.go('/settings/scenarios');
     } catch {
       failed = true;
@@ -117,9 +115,7 @@
 
   async function remove(): Promise<void> {
     if (!stored) return;
-    await app.updateSettings(
-      extrasUpdate({ scenarios: scenarios.filter((s) => s.id !== stored.id) }),
-    );
+    await app.update((d) => ({ ...d, scenarios: d.scenarios.filter((s) => s.id !== stored.id) }));
     close();
     router.go('/settings/scenarios');
   }

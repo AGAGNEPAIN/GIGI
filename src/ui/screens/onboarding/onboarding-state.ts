@@ -677,6 +677,11 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
       stops: ev.stops.filter((id) => itemIds.has(id)),
     })),
     actuals: (existing?.actuals ?? []).filter((a) => itemIds.has(a.itemId)),
+    scenarios: (existing?.scenarios ?? []).map((s) => ({
+      ...s,
+      remove: s.remove.filter((id) => itemIds.has(id)),
+      changes: s.changes.filter((c) => itemIds.has(c.itemId)),
+    })),
   };
 }
 

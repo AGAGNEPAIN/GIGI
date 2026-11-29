@@ -1,7 +1,6 @@
-import type { BudgetData, BudgetEvent, Income, Item, Scenario } from '../../../engine';
+import type { BudgetData, Income, Item, Scenario } from '../../../engine';
 import { fictionalBudget } from '../../../demo/fiction';
 import { registerSeed } from '../../app/seeds';
-import { extrasUpdate } from './extras';
 
 const monthly = (
   id: string,
@@ -98,18 +97,17 @@ export function transferSettingsSeed(): {
         activates: ['childcare', 'canteen'],
         stops: [],
       },
+      {
+        id: 'summer-trip',
+        name: 'Voyage d’été',
+        date: '2027-07-01',
+        end: '2027-07-31',
+        activates: ['trip-train', 'trip-hotel', 'trip-food'],
+        stops: [],
+        enabled: false,
+      },
     ],
   };
-  const parked: BudgetEvent[] = [
-    {
-      id: 'summer-trip',
-      name: 'Voyage d’été',
-      date: '2027-07-01',
-      end: '2027-07-31',
-      activates: ['trip-train', 'trip-hotel', 'trip-food'],
-      stops: [],
-    },
-  ];
   const scenarios: Scenario[] = [
     { id: 'no-car', name: 'Sans voiture', remove: ['car', 'fuel'], changes: [] },
     {
@@ -120,13 +118,9 @@ export function transferSettingsSeed(): {
     },
   ];
   return {
-    data,
+    data: { ...data, scenarios },
     today: '2026-11-28',
-    settings: {
-      lastBackupDay: '2026-10-25',
-      reminderDay: 1,
-      ...extrasUpdate({ scenarios, disabledEvents: parked }),
-    },
+    settings: { lastBackupDay: '2026-10-25', reminderDay: 1 },
   };
 }
 

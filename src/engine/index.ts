@@ -43,5 +43,5 @@ export {
   type MonthStatus,
 } from './closing';
 export { todayView, compareScenarios, type TodayView, type Upcoming } from './risk';
-export { applyScenario, effectiveItems, type Scenario } from './variants';
-export { validateBudgetData, isBudgetData } from './validation';
+export { applyScenario, effectiveItems } from './variants';
+export { validateBudgetData, isBudgetData, normalizeBudgetData } from './validation';

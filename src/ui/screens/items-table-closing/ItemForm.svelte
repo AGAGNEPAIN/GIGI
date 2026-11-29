@@ -1,6 +1,5 @@
 <script lang="ts">
   import { startOfMonth, type BudgetData, type ItemType, type Periodicity } from '../../../engine';
-  import type { AppSettings } from '../../../storage/repository';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
@@ -32,7 +31,6 @@
     checkData,
     deleteItem,
     effectiveVersions,
-    pruneScenarios,
     historyView,
     isMonthClosed,
     lastMonthReal,
@@ -228,13 +226,6 @@
     try {
       const id = original.id;
       await app.update((d) => deleteItem(d, id));
-      // Saved scenarios (kept in the settings) must not point to the deleted item.
-      const scenarios = (app.settings as AppSettings & { scenarios?: unknown }).scenarios;
-      if (Array.isArray(scenarios)) {
-        const pruned = pruneScenarios($state.snapshot(scenarios) as never[], id);
-        if (pruned)
-          await app.updateSettings({ scenarios: pruned } as unknown as Partial<AppSettings>);
-      }
       deleteOpen = false;
       router.go('/table');
     } catch {

@@ -100,7 +100,8 @@ export function monthSummary(
   return { planned: p, actual };
 }
 
-export function closeMonth(d: BudgetData, month: Month): BudgetData {
+/** Freezes a month. `closedDays` records how many days carried the untracked estimate at closing time. */
+export function closeMonth(d: BudgetData, month: Month, closedDays?: number): BudgetData {
   if (d.closedMonths.some((m) => m.month === month))
     throw new Error(`Month ${month} is already closed`);
   const s = monthSummary(d, month);
@@ -108,7 +109,13 @@ export function closeMonth(d: BudgetData, month: Month): BudgetData {
     ...d,
     closedMonths: [
       ...d.closedMonths,
-      { month, planned: s.planned, actual: s.actual, lines: actualLines(d, month) },
+      {
+        month,
+        planned: s.planned,
+        actual: s.actual,
+        lines: actualLines(d, month),
+        ...(closedDays === undefined ? {} : { closedDays }),
+      },
     ],
   };
 }

@@ -16,12 +16,9 @@ import {
   validateEventForm,
 } from '../../../../src/ui/screens/transfer-settings/events/event-model';
 import { transferSettingsSeed } from '../../../../src/ui/screens/transfer-settings/seeds';
-import { readExtras } from '../../../../src/ui/screens/transfer-settings/extras';
-import { DEFAULT_SETTINGS } from '../../../../src/storage/repository';
 
 const TODAY = '2026-11-28';
 const seed = transferSettingsSeed();
-const parked = readExtras({ ...DEFAULT_SETTINGS, ...seed.settings }).disabledEvents;
 
 describe('eventWhen', () => {
   it('has no end: "from" the date', () => {
@@ -49,7 +46,7 @@ describe('eventWhen', () => {
 });
 
 describe('eventRows', () => {
-  const rows = eventRows(seed.data, parked, TODAY);
+  const rows = eventRows(seed.data, TODAY);
   it('lists switched-on and switched-off events together by date, with how many items they link', () => {
     expect(rows.map((r) => [r.name, r.enabled, r.linked])).toEqual([
       ['Garde d’enfant', true, 2],
@@ -63,34 +60,38 @@ describe('eventRows', () => {
 });
 
 describe('setEventEnabled', () => {
-  it('parks an event when switched off and puts it back unchanged when switched on', () => {
-    const off = setEventEnabled(seed.data, [], 'moving', false);
-    expect(off.data.events.map((e) => e.id)).toEqual(['childcare-event']);
-    expect(off.parked.map((e) => e.id)).toEqual(['moving']);
-    const on = setEventEnabled(off.data, off.parked, 'moving', true);
-    expect(on.parked).toEqual([]);
-    expect(on.data.events.find((e) => e.id === 'moving')).toEqual(seed.data.events[0]);
+  it('switches an event off in place (flag, same list) and back on by removing the flag', () => {
+    const off = setEventEnabled(seed.data, 'moving', false);
+    expect(off.events.map((e) => e.id)).toEqual(seed.data.events.map((e) => e.id));
+    expect(off.events.find((e) => e.id === 'moving')?.enabled).toBe(false);
+    const on = setEventEnabled(off, 'moving', true);
+    expect(on.events.find((e) => e.id === 'moving')).toEqual(
+      seed.data.events.find((e) => e.id === 'moving'),
+    );
+    expect('enabled' in on.events.find((e) => e.id === 'moving')!).toBe(false);
   });
   it('really switches the engine effect: a stopped item ends the day before the event', () => {
     const withEvent = effectiveItems(seed.data).find((p) => p.id === 'rent')!;
     expect(withEvent.end).toBe('2027-02-28');
-    const off = setEventEnabled(seed.data, [], 'moving', false).data;
+    const off = setEventEnabled(seed.data, 'moving', false);
     expect(effectiveItems(off).find((p) => p.id === 'rent')!.end).toBeUndefined();
   });
-  it('ignores an unknown id', () => {
-    const r = setEventEnabled(seed.data, parked, 'nope', true);
-    expect(r.data).toBe(seed.data);
-    expect(r.parked).toBe(parked);
+  it('the seed has a switched-off event that the engine ignores', () => {
+    const trip = seed.data.events.find((e) => e.id === 'summer-trip')!;
+    expect(trip.enabled).toBe(false);
+    const on = setEventEnabled(seed.data, 'summer-trip', true);
+    expect(effectiveItems(on).find((p) => p.id === 'trip-train')!.start).toBe('2027-07-01');
+    expect(effectiveItems(seed.data).find((p) => p.id === 'trip-train')!.start).toBe('2027-07-05');
   });
-  it('property: switching off then on keeps the same set of events', () => {
+  it('ignores an unknown id and a no-op switch', () => {
+    expect(setEventEnabled(seed.data, 'nope', true)).toBe(seed.data);
+    expect(setEventEnabled(seed.data, 'moving', true)).toBe(seed.data);
+  });
+  it('property: switching off then on keeps the same events', () => {
     fc.assert(
       fc.property(fc.constantFrom('moving', 'childcare-event'), (id) => {
-        const off = setEventEnabled(seed.data, parked, id, false);
-        const on = setEventEnabled(off.data, off.parked, id, true);
-        expect(on.data.events.map((e) => e.id).sort()).toEqual(
-          seed.data.events.map((e) => e.id).sort(),
-        );
-        expect(on.parked).toEqual(parked);
+        const on = setEventEnabled(setEventEnabled(seed.data, id, false), id, true);
+        expect(on.events).toEqual(seed.data.events);
       }),
     );
   });

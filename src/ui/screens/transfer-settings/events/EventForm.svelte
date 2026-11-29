@@ -17,7 +17,6 @@
   } from '../../../components';
   import { formatAmount } from '../../../format';
   import { formatDayWithYear } from '../../../format-date';
-  import { extrasUpdate, readExtras } from '../extras';
   import { LOCALE, m, mp } from '../msg';
   import Footer from '../ui/Footer.svelte';
   import Note from '../ui/Note.svelte';
@@ -35,14 +34,9 @@
 
   const app = getApp();
   const isNew = $derived(router.path === '/settings/events/new');
-  const extras = $derived(readExtras(app.settings));
   const stored = $derived(
-    isNew
-      ? undefined
-      : (app.data?.events.find((e) => e.id === router.params.id) ??
-          extras.disabledEvents.find((e) => e.id === router.params.id)),
+    isNew ? undefined : app.data?.events.find((e) => e.id === router.params.id),
   );
-  const parked = $derived(!isNew && extras.disabledEvents.some((e) => e.id === router.params.id));
   $effect(() => {
     if (app.status !== 'ready') return;
     if (!app.data) router.replace('/start');
@@ -87,22 +81,14 @@
         form,
         stored,
         items.map((p) => p.id),
-        [...app.data.events, ...extras.disabledEvents].map((e) => e.id),
+        app.data.events.map((e) => e.id),
       );
-      if (parked) {
-        await app.updateSettings(
-          extrasUpdate({
-            disabledEvents: extras.disabledEvents.map((e) => (e.id === built.id ? built : e)),
-          }),
-        );
-      } else {
-        await app.update((d) => ({
-          ...d,
-          events: stored
-            ? d.events.map((e) => (e.id === built.id ? built : e))
-            : [...d.events, built],
-        }));
-      }
+      await app.update((d) => ({
+        ...d,
+        events: stored
+          ? d.events.map((e) => (e.id === built.id ? built : e))
+          : [...d.events, built],
+      }));
       router.go('/settings/events');
     } catch (e) {
       failed = e instanceof NoItemsError ? 'no-items' : 'write';
@@ -111,11 +97,7 @@
 
   async function remove(): Promise<void> {
     if (!stored) return;
-    if (parked)
-      await app.updateSettings(
-        extrasUpdate({ disabledEvents: extras.disabledEvents.filter((e) => e.id !== stored.id) }),
-      );
-    else await app.update((d) => ({ ...d, events: d.events.filter((e) => e.id !== stored.id) }));
+    await app.update((d) => ({ ...d, events: d.events.filter((e) => e.id !== stored.id) }));
     close();
     router.go('/settings/events');
   }

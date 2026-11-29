@@ -6,7 +6,7 @@ import {
   type Item,
 } from '../../../../src/engine';
 import { fictionalBudget } from '../../../../src/demo/fiction';
-import { DEFAULT_SETTINGS, type Draft } from '../../../../src/storage/repository';
+import type { Draft } from '../../../../src/storage/repository';
 import type { App } from '../../../../src/ui/app/app.svelte';
 import { frenchKeys, registerMessages } from '../../../../src/ui/i18n/index.svelte';
 import { demoImportCsv } from '../../../../src/ui/screens/transfer-settings/demo-files';
@@ -15,9 +15,7 @@ import {
   buildEvent,
   eventFormValues,
   isRealDay,
-  setEventEnabled,
 } from '../../../../src/ui/screens/transfer-settings/events/event-model';
-import { readExtras } from '../../../../src/ui/screens/transfer-settings/extras';
 import {
   budgetDuplicates,
   describeAnomaly,
@@ -32,43 +30,36 @@ import {
   nextVersions,
 } from '../../../../src/ui/screens/transfer-settings/incomes/income-model';
 import { transferSettingsFr } from '../../../../src/ui/screens/transfer-settings/messages';
-import { pruneExtras } from '../../../../src/ui/screens/transfer-settings/restore/restore-model';
 import { buildScenario } from '../../../../src/ui/screens/transfer-settings/scenarios/scenario-model';
 
 const TODAY = '2026-11-28';
 registerMessages('fr', transferSettingsFr);
 
-describe('re-enabling a parked event (review 2)', () => {
+describe('events (review 2)', () => {
   const base = fictionalBudget();
   const itemId = base.items[0]!.id;
-  const parkedEvent = {
-    id: 'trip',
-    name: 'Trip',
-    date: '2027-01-01',
-    activates: [itemId, 'deleted-item'],
-    stops: [],
-  };
-  it('drops the item ids that no longer exist, so the engine accepts the budget', () => {
-    const r = setEventEnabled(base, [parkedEvent], 'trip', true);
-    expect(r.refused).toBeUndefined();
-    expect(r.data.events.find((e) => e.id === 'trip')?.activates).toEqual([itemId]);
-    expect(r.parked).toEqual([]);
-    expect(validateBudgetData(r.data)).toEqual([]);
+  it('a switched-off event survives an edit switched off', () => {
+    const f = { ...eventFormValues(undefined, TODAY), name: 'X', activates: [itemId], stops: [] };
+    const built = buildEvent(
+      f,
+      { id: 'x', name: 'X', date: TODAY, activates: [], stops: [], enabled: false },
+      [itemId],
+      [],
+    );
+    expect(built.enabled).toBe(false);
+    expect(buildEvent(f, undefined, [itemId], []).enabled).toBeUndefined();
   });
-  it('refuses an event left with no item and leaves both lists as they were', () => {
-    const e = { ...parkedEvent, activates: ['gone'], stops: ['gone-too'] };
-    const r = setEventEnabled(base, [e], 'trip', true);
-    expect(r.refused).toBe('no-items');
-    expect(r.data).toBe(base);
-    expect(r.parked).toEqual([e]);
-  });
-  it('never leaves an event in both lists, even when it is already in the budget', () => {
-    const withEvent = { ...base, events: [{ ...parkedEvent, activates: [itemId] }] };
-    const r = setEventEnabled(withEvent, [parkedEvent], 'trip', true);
-    expect(r.data.events.filter((e) => e.id === 'trip')).toHaveLength(1);
-    expect(r.parked).toEqual([]);
-    const off = setEventEnabled(withEvent, [parkedEvent], 'trip', false);
-    expect(off.parked.filter((e) => e.id === 'trip')).toHaveLength(1);
+  it('a budget with a switched-off event is valid', () => {
+    const off = {
+      id: 'trip',
+      name: 'Trip',
+      date: '2027-01-01',
+      activates: [itemId],
+      stops: [],
+      enabled: false,
+    };
+    expect(validateBudgetData({ ...base, events: [off] })).toEqual([]);
+    expect(validateBudgetData({ ...base, events: [{ ...off, enabled: 'no' }] })).not.toEqual([]);
   });
   it('buildEvent refuses to build an event with no existing item', () => {
     const f = { ...eventFormValues(undefined, TODAY), name: 'X', activates: ['gone'], stops: [] };
@@ -141,47 +132,10 @@ describe('income versions (review 6)', () => {
   });
 });
 
-describe('extras and scenarios (review 7)', () => {
+describe('scenarios (review 7)', () => {
   it('a scenario named "Current" does not get the reserved id', () => {
     const f = { name: 'Current', remove: ['rent'], changes: [] };
     expect(buildScenario(f, undefined, ['rent'], []).id).toBe('current-2');
-  });
-  it('drops malformed scenarios and events instead of throwing', () => {
-    const good = { id: 'a', name: 'A', remove: [], changes: [{ itemId: 'rent', amount: 1 }] };
-    const settings = {
-      ...DEFAULT_SETTINGS,
-      scenarios: [good, { id: 'b', name: 'B' }, null, 3, { ...good, id: 'current' }, 'x'],
-      disabledEvents: [{ id: 'e', name: 'E' }, 7],
-    } as never;
-    expect(readExtras(settings)).toEqual({ scenarios: [good], disabledEvents: [] });
-  });
-});
-
-describe('restore prunes extras (review 9)', () => {
-  const data = fictionalBudget();
-  const known = data.items[0]!.id;
-  const extras = {
-    scenarios: [
-      { id: 'ok', name: 'ok', remove: [known], changes: [] },
-      { id: 'bad', name: 'bad', remove: ['gone'], changes: [] },
-      { id: 'bad2', name: 'bad2', remove: [], changes: [{ itemId: 'gone', amount: 1 }] },
-    ],
-    disabledEvents: [
-      { id: 'e1', name: 'e1', date: '2027-01-01', activates: [known], stops: [] },
-      { id: 'e2', name: 'e2', date: '2027-01-01', activates: [], stops: ['gone'] },
-    ],
-  };
-  it('keeps what points at items of the restored budget and drops the rest', () => {
-    const r = pruneExtras(extras, data);
-    expect(r.scenarios.map((s) => s.id)).toEqual(['ok']);
-    expect(r.disabledEvents.map((e) => e.id)).toEqual(['e1']);
-  });
-  it('returns the same object when nothing goes', () => {
-    const clean = {
-      scenarios: [extras.scenarios[0]!],
-      disabledEvents: [extras.disabledEvents[0]!],
-    };
-    expect(pruneExtras(clean, data)).toBe(clean);
   });
 });
 
@@ -194,8 +148,6 @@ describe('messages (review 8)', () => {
       'import.columns.roleValue',
       'import.done.dayNote',
       'import.anomaly.inBudget.badge',
-      'restore.file.notIncluded',
-      'settings.backup.notIncluded',
       'events.refused',
     ])
       expect(keys).toContain(`transferSettings.${k}`);

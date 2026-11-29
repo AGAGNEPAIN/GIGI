@@ -87,3 +87,10 @@ describe('monthly table (F7, rule §7.1: every line counts)', () => {
     );
   });
 });
+
+describe('closedDays', () => {
+  it('closeMonth records the days that carried the estimate, only when given', () => {
+    expect(closeMonth(datasetA(), '2026-11', 17).closedMonths[0]!.closedDays).toBe(17);
+    expect(closeMonth(datasetA(), '2026-11').closedMonths[0]).not.toHaveProperty('closedDays');
+  });
+});

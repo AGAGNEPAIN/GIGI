@@ -6,7 +6,6 @@
   import { Amount, Button, Card, CashCurve, Icon } from '../../../components';
   import { formatAmount } from '../../../format';
   import { formatDayWithYear } from '../../../format-date';
-  import { readExtras } from '../extras';
   import { LOCALE, m } from '../msg';
   import Hero from '../ui/Hero.svelte';
   import { compareCurves, scenarioCards, scenarioParts, type ScenarioPart } from './scenario-model';
@@ -18,7 +17,7 @@
 
   const data = $derived(app.data);
   const currency = $derived(data?.budget.currency ?? EUR);
-  const scenarios = $derived(readExtras(app.settings).scenarios);
+  const scenarios = $derived(app.data?.scenarios ?? []);
   const cards = $derived(data ? scenarioCards(data, scenarios) : []);
   let shownId = $state<string | undefined>(undefined);
   const shown = $derived(scenarios.find((s) => s.id === shownId) ?? scenarios[0]);

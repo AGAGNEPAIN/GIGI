@@ -55,33 +55,6 @@ export function estimatedDays(data: BudgetData, month: Month): number {
   return monthOf(anchor.date) === month ? Math.max(0, total - dayOfMonthOf(anchor.date)) : total;
 }
 
-/**
- * The days that carried the untracked estimate when each month was closed. The engine freezes the amounts of a closed
- * month but not this count, so it is kept next to the settings (under a key owned by this group; the repository keeps
- * unknown keys), written at closing and removed when the month is reopened.
- */
-export type ClosedDays = Record<Month, number>;
-
-export function readClosedDays(settings: object): ClosedDays {
-  const raw = (settings as { closedEstimatedDays?: unknown }).closedEstimatedDays;
-  if (typeof raw !== 'object' || raw === null) return {};
-  return Object.fromEntries(
-    Object.entries(raw).filter(([, v]) => Number.isInteger(v) && (v as number) >= 0),
-  ) as ClosedDays;
-}
-
-/** The partial settings update that records (or, with `days` undefined, forgets) the days of a month. */
-export function closedDaysUpdate(
-  settings: object,
-  month: Month,
-  days: number | undefined,
-): { closedEstimatedDays: ClosedDays } {
-  const next = { ...readClosedDays(settings) };
-  if (days === undefined) delete next[month];
-  else next[month] = days;
-  return { closedEstimatedDays: next };
-}
-
 /** Untracked spending of the month per estimated day, in minor units ("33 € par jour"). */
 export function untrackedPerDay(data: BudgetData, month: Month, untracked: number): number {
   const days = estimatedDays(data, month);
@@ -89,12 +62,7 @@ export function untrackedPerDay(data: BudgetData, month: Month, untracked: numbe
 }
 
 /** Planned versus actual figures of a month, from the engine's month summary (frozen when the month is closed). */
-export function closingView(
-  data: BudgetData,
-  month: Month,
-  /** The days that carried the estimate when the month was closed (see `ClosedDays`); live estimate without it. */
-  closedDays?: number,
-): ClosingView {
+export function closingView(data: BudgetData, month: Month): ClosingView {
   const { planned, actual } = monthSummary(data, month);
   const rows: ClosingRow[] = [
     { key: 'opening', kind: 'opening', planned: planned.opening, actual: actual.opening },
@@ -124,6 +92,8 @@ export function closingView(
     },
   );
   const closed = isClosed(data, month);
+  // A closed month keeps the days that carried the estimate when it was closed; older ones use the live estimate.
+  const closedDays = data.closedMonths.find((m) => m.month === month)?.closedDays;
   return {
     month,
     closed,
@@ -173,7 +143,7 @@ export function reopenBlock(data: BudgetData, month: Month): Month | undefined {
 export function closeMonthOf(data: BudgetData, month: Month, today?: Day): BudgetData {
   if (isClosed(data, month)) return data;
   if (today !== undefined && closingBlock(data, month, today)) return data;
-  return closeMonth(data, month);
+  return closeMonth(data, month, estimatedDays(data, month));
 }
 
 export function reopenMonthOf(data: BudgetData, month: Month): BudgetData {

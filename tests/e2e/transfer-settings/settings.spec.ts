@@ -220,7 +220,6 @@ test.describe('settings', () => {
     expect(await stored(page, 'budget')).toBeUndefined();
     expect(await stored(page, 'draft')).toBeUndefined();
     const settings = await stored(page, 'settings');
-    expect(settings?.scenarios).toBeUndefined();
     expect(settings?.lastBackupDay).toBeUndefined();
   });
 

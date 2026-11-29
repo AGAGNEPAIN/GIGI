@@ -1,11 +1,12 @@
 import { addDays } from './dates';
-import type { BudgetData, Item } from './types';
+import type { BudgetData, Item, Scenario } from './types';
 
 /** Items as modified by events (an event activates or stops items at a date). */
 export function effectiveItems(d: BudgetData): Item[] {
-  if (d.events.length === 0) return d.items;
+  const events = d.events.filter((e) => e.enabled !== false);
+  if (events.length === 0) return d.items;
   const items = d.items.map((p) => ({ ...p }));
-  for (const e of d.events) {
+  for (const e of events) {
     for (const p of items) {
       if (e.activates.includes(p.id)) {
         p.start = e.date;
@@ -18,20 +19,6 @@ export function effectiveItems(d: BudgetData): Item[] {
     }
   }
   return items;
-}
-
-export interface Scenario {
-  id: string;
-  name: string;
-  remove: string[];
-  changes: {
-    itemId: string;
-    amount?: number;
-    effectiveFrom?: string;
-    dayOfMonth?: number;
-    start?: string;
-    end?: string;
-  }[];
 }
 
 /**

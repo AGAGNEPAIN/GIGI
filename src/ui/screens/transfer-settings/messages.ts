@@ -113,11 +113,7 @@ const messages: Record<string, string> = {
   'restore.file.note':
     'Vous arriverez directement sur l’écran principal, sans refaire la configuration.',
   'restore.file.replaceOnce':
-    'Une seule copie est gardée : une nouvelle restauration remplacerait celle-ci. Exportez une sauvegarde avant de continuer.',
-  'restore.file.notIncluded':
-    'Les scénarios et les événements désactivés ne sont pas inclus dans les sauvegardes.',
-  'settings.backup.notIncluded':
-    'Les scénarios et les événements désactivés ne sont pas inclus dans les sauvegardes.',
+    'Les deux dernières copies sont gardées : une troisième restauration supprimerait la plus ancienne. Exportez une sauvegarde avant de continuer.',
   'restore.file.replace': 'Vos données actuelles seront remplacées. Une copie est conservée.',
   'restore.file.restore': 'Restaurer mes données',
   'restore.file.choose': 'Choisir un fichier',

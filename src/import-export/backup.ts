@@ -1,4 +1,4 @@
-import { validateBudgetData, type BudgetData, type Day } from '../engine';
+import { normalizeBudgetData, validateBudgetData, type BudgetData, type Day } from '../engine';
 import { CURRENT_SCHEMA_VERSION, MIGRATIONS, migrate, type Migrations } from '../storage/schema';
 import type { BudgetRepository } from '../storage/repository';
 
@@ -82,7 +82,8 @@ export function inspectBackup(
   const issues = validateBudgetData(migrated.data);
   if (issues.length > 0)
     return fail('invalid-data', { fileVersion: file.schemaVersion, details: issues });
-  const data = migrated.data as BudgetData;
+  // A backup written before scenarios existed has none; the format stays version-compatible (no schema bump).
+  const data = normalizeBudgetData(migrated.data as BudgetData);
   return {
     ok: true,
     data,

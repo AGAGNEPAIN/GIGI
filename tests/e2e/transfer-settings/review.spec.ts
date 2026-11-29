@@ -2,16 +2,13 @@ import { expect, test } from '@playwright/test';
 import { open, screen, stored } from './helpers';
 
 test.describe('review fixes', () => {
-  test('two switches pressed at once leave every event in exactly one list', async ({ page }) => {
+  test('two switches pressed at once leave every event once in the budget, flags consistent', async ({
+    page,
+  }) => {
     await open(page, '/settings/events');
-    const all = async () => {
-      const budget = (await stored(page, 'budget')).data.events.map((e: { id: string }) => e.id);
-      const parked = (await stored(page, 'settings')).disabledEvents.map(
-        (e: { id: string }) => e.id,
-      );
-      return { budget, parked, both: [...budget, ...parked].sort() };
-    };
-    const before = (await all()).both;
+    const all = async () =>
+      (await stored(page, 'budget')).data.events.map((e: { id: string }) => e.id).sort();
+    const before = await all();
     await Promise.all([
       page.getByRole('switch', { name: 'Activer Déménagement' }).click(),
       page.getByRole('switch', { name: 'Activer Voyage d’été' }).click(),
@@ -19,50 +16,8 @@ test.describe('review fixes', () => {
     // A press during a write is ignored (the switches are disabled while it runs): wait until it is over.
     await expect(page.getByRole('switch').first()).toBeEnabled();
     const after = await all();
-    expect(after.both).toEqual(before);
-    expect(new Set(after.both).size).toBe(after.both.length);
-  });
-
-  test('switching on an event whose items were all deleted is refused with a message', async ({
-    page,
-  }) => {
-    await open(page, '/settings/events');
-    await page.evaluate(() => {
-      const key = 'gigi:data:settings';
-      const s = JSON.parse(localStorage.getItem(key)!);
-      s.disabledEvents[0].activates = ['gone'];
-      s.disabledEvents[0].stops = ['gone-too'];
-      localStorage.setItem(key, JSON.stringify(s));
-    });
-    await page.reload();
-    const sw = page.getByRole('switch', { name: 'Activer Voyage d’été' });
-    await sw.click();
-    await expect(page.getByRole('alert')).toContainText('ne concerne plus aucun poste');
-    await expect(sw).toHaveAttribute('aria-checked', 'false');
-    expect((await stored(page, 'budget')).data.events.map((e: { id: string }) => e.id)).toEqual([
-      'moving',
-      'childcare-event',
-    ]);
-  });
-
-  test('switching on an event drops the items deleted since', async ({ page }) => {
-    await open(page, '/settings/events');
-    await page.evaluate(() => {
-      const key = 'gigi:data:settings';
-      const s = JSON.parse(localStorage.getItem(key)!);
-      s.disabledEvents[0].activates.push('gone');
-      localStorage.setItem(key, JSON.stringify(s));
-    });
-    await page.reload();
-    await page.getByRole('switch', { name: 'Activer Voyage d’été' }).click();
-    await expect(page.getByRole('switch', { name: 'Activer Voyage d’été' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    const trip = (await stored(page, 'budget')).data.events.find(
-      (e: { id: string }) => e.id === 'summer-trip',
-    );
-    expect([...trip.activates, ...trip.stops]).not.toContain('gone');
+    expect(after).toEqual(before);
+    expect(new Set(after).size).toBe(after.length);
   });
 
   test('an impossible date in the address falls back to today', async ({ page }) => {
@@ -97,25 +52,28 @@ test.describe('review fixes', () => {
     await expect(page.getByRole('button', { name: 'Continuer' })).toBeDisabled();
   });
 
-  test('backups say that scenarios and switched-off events are not included', async ({ page }) => {
+  test('backups include scenarios and switched-off events: no note says otherwise', async ({
+    page,
+  }) => {
     await open(page, '/restore?demo=valid');
-    await expect(page.getByText('ne sont pas inclus dans les sauvegardes')).toBeVisible();
-    await expect(page.getByText('Une seule copie est gardée')).toBeVisible();
+    await expect(page.getByText('Les deux dernières copies sont gardées')).toBeVisible();
+    await expect(page.getByText('ne sont pas inclus')).toHaveCount(0);
     await open(page, '/settings');
-    await expect(page.getByText('ne sont pas inclus dans les sauvegardes')).toBeVisible();
+    await expect(page.getByText('ne sont pas inclus')).toHaveCount(0);
   });
 
-  test('restoring a backup drops the scenarios and parked events of items it does not have', async ({
+  test('a restored budget only has scenarios and events that point at its own items', async ({
     page,
   }) => {
     await open(page, '/restore?demo=valid');
     await page.getByRole('button', { name: 'Restaurer mes données' }).click();
     await expect(page).toHaveURL(/#\/home$/);
-    const settings = await stored(page, 'settings');
-    const ids = new Set((await stored(page, 'budget')).data.items.map((p: { id: string }) => p.id));
-    for (const s of settings.scenarios ?? [])
-      for (const id of s.remove) expect(ids.has(id)).toBe(true);
-    for (const e of settings.disabledEvents ?? [])
+    const { data } = await stored(page, 'budget');
+    const ids = new Set(data.items.map((p: { id: string }) => p.id));
+    for (const s of data.scenarios)
+      for (const id of [...s.remove, ...s.changes.map((c: { itemId: string }) => c.itemId)])
+        expect(ids.has(id)).toBe(true);
+    for (const e of data.events)
       for (const id of [...e.activates, ...e.stops]) expect(ids.has(id)).toBe(true);
   });
 });

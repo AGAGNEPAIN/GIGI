@@ -2,8 +2,8 @@ import { addDays, diffDays, endOfMonth, monthOf, type Day } from './dates';
 import { dailyRate } from './untracked';
 import { balanceAt, curve, latestCheckpoint, lowPoint, type CurvePoint } from './projection';
 import { occurrencesBetween } from './recurrence';
-import type { BudgetData } from './types';
-import { applyScenario, effectiveItems, type Scenario } from './variants';
+import type { BudgetData, Scenario } from './types';
+import { applyScenario, effectiveItems } from './variants';
 
 export interface Upcoming {
   date: Day;
