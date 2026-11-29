@@ -3,7 +3,6 @@
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
-  import { Icon } from '../../components';
   import { formatAmount } from '../../format';
   import { formatMonthYear } from '../../format-date';
   import {
@@ -52,71 +51,108 @@
   }
 </script>
 
-<ScreenFrame screen="ClosingDone">
-  <div class="hero">
-    <div class="badge"><Icon name="check" size={40} stroke={3} /></div>
-    <div class="texts">
-      <h1>
-        {mt('done.titleLead', { month: monthNameCapitalised(month, locale) })}
-        <span class="mark">{mt('done.titleEnd')}</span>
-      </h1>
-      <div class="body">{mt('done.body')}</div>
-    </div>
-  </div>
-
-  {#if view}
-    <div class="card">
-      <div class="row">
-        <span>{mt('done.final')}</span>
-        <strong>{formatAmount(view.actual.closingBalance, currency, locale)}</strong>
+<ScreenFrame screen="ClosingDone" top={3.5} gap={0}>
+  <div class="page">
+    <div class="hero">
+      <div class="badge">
+        <svg
+          width="44"
+          height="44"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
       </div>
-      {#if view.untrackedPerDay > 0}
+      <div class="texts">
+        <h1>
+          {mt('done.titleLead', { month: monthNameCapitalised(month, locale) })}
+          <span class="mark">{mt('done.titleEnd')}</span>
+        </h1>
+        <div class="body">{mt('done.body')}</div>
+      </div>
+    </div>
+
+    {#if view}
+      <div class="card">
         <div class="row">
-          <span>{mt('done.untracked')}</span>
-          <strong>
-            {mt('done.perDay', { amount: formatAmount(view.untrackedPerDay, currency, locale) })}
-          </strong>
+          <span>{mt('done.final')}</span>
+          <strong>{formatAmount(view.actual.closingBalance, currency, locale)}</strong>
         </div>
-      {/if}
-      <div class="row">
-        <span>{mt('done.gap')}</span>
-        <strong>{formatAmount(view.gap, currency, locale, { signed: true })}</strong>
+        {#if view.untrackedPerDay > 0}
+          <div class="row">
+            <span>{mt('done.untracked')}</span>
+            <strong>
+              {mt('done.perDay', { amount: formatAmount(view.untrackedPerDay, currency, locale) })}
+            </strong>
+          </div>
+        {/if}
+        <div class="row">
+          <span>{mt('done.gap')}</span>
+          <strong>{formatAmount(view.gap, currency, locale, { signed: true })}</strong>
+        </div>
       </div>
-    </div>
-    <div class="chip">
-      <Icon name="lock" size={16} />{mt('done.chip', { month: formatMonthYear(month, locale) })}
-    </div>
-  {/if}
-  {#if laterClosed}
-    <div class="error" role="status">
-      {mt('done.blocked', { month: monthName(laterClosed, locale) })}
-    </div>
-  {/if}
-  {#if failed}<div class="error" role="alert">{mt('done.error')}</div>{/if}
-
-  <div class="bar">
-    <button type="button" class="primary" onclick={() => router.go('/table')}>
-      {mt('done.back')}
-    </button>
-    <button
-      type="button"
-      class="later"
-      disabled={leaving || laterClosed !== undefined}
-      onclick={reopen}
-    >
-      {mt('done.reopen')}
-    </button>
+      <div class="chip">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" />
+        </svg>{mt('done.chip', { month: formatMonthYear(month, locale) })}
+      </div>
+    {/if}
+    {#if laterClosed}
+      <div class="error" role="status">
+        {mt('done.blocked', { month: monthName(laterClosed, locale) })}
+      </div>
+    {/if}
+    {#if failed}<div class="error" role="alert">{mt('done.error')}</div>{/if}
   </div>
+
+  {#snippet footer()}
+    <div class="bar">
+      <button type="button" class="primary" onclick={() => router.go('/table')}>
+        {mt('done.back')}
+      </button>
+      <button
+        type="button"
+        class="later"
+        disabled={leaving || laterClosed !== undefined}
+        onclick={reopen}
+      >
+        {mt('done.reopen')}
+      </button>
+    </div>
+  {/snippet}
 </ScreenFrame>
 
 <style>
+  /* The mockup's side margin is 22 px (the screen frame gives 18). */
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.375rem;
+    padding: 0 0.25rem;
+  }
   .hero {
     display: flex;
     flex-direction: column;
     gap: 1.125rem;
-    padding-top: 2.5rem;
   }
   .badge {
+    box-sizing: content-box;
     width: 5.25rem;
     height: 5.25rem;
     border-radius: 50%;
@@ -151,7 +187,6 @@
     color: var(--text-secondary);
   }
   .card {
-    margin-top: 0.75rem;
     background: var(--card);
     border: var(--border);
     border-radius: 1.375rem;
@@ -169,7 +204,11 @@
     font-weight: 600;
   }
   .row + .row {
+    box-sizing: content-box;
     border-top: 2px solid var(--separator);
+  }
+  strong {
+    font-weight: 700;
   }
   .chip {
     align-self: flex-start;
@@ -193,7 +232,7 @@
     font-weight: 600;
   }
   .bar {
-    margin: auto -1.125rem 0;
+    margin: -0.75rem -1.125rem;
     padding: 0.875rem 1.125rem 1.75rem;
     background: var(--card);
     border-top: var(--border);

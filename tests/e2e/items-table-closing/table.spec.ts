@@ -50,7 +50,8 @@ test('amounts come from the engine: rent 800, salary 2 400, untracked 990 in Nov
 }) => {
   await openScreen(page, '/table');
   await expect(page.getByRole('button', { name: /:\s800\s€, Réel$/ }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: /:\s2.400\s€, Réel$/ }).first()).toBeVisible();
+  // The salary falls on the 28th, today: it is still planned.
+  await expect(page.getByRole('button', { name: /:\s2.400\s€, Prévu$/ }).first()).toBeVisible();
   const untracked = page.getByRole('row', { name: /Non suivies/ });
   await expect(untracked).toContainText(/990\s€/);
 });
@@ -65,9 +66,9 @@ test('planned, actual and closed cells are told apart by text and not only by co
     page
       .getByRole('button', { name })
       .first()
-      .evaluate((el) => getComputedStyle(el).borderBottomStyle);
+      .evaluate((el) => getComputedStyle(el.querySelector('.bar')!).borderTopStyle);
   expect(await style(/:\s800\s€, Réel$/)).toBe('solid');
-  expect(await style(/:\s800\s€, Prévu$/)).toBe('dashed');
+  expect(await style(/:\s800\s€, Prévu$/)).toBe('dotted');
   // A closed month shows as such, with a lock mark: October closed, seen from October.
   await openScreen(page, '/table', { seed: 'fiction-closed', today: '2026-10-20' });
   await expect(page.getByRole('columnheader').nth(1)).toContainText('Clôturé');

@@ -3,12 +3,13 @@
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
-  import { Amount, Icon } from '../../components';
+  import { Icon } from '../../components';
   import { formatAmount } from '../../format';
   import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import { defaultClosingMonth } from './closing-model';
   import ItemCell from './ItemCell.svelte';
+  import TableAmount from './TableAmount.svelte';
   import { columnLabel } from './names';
   import { buildTableView, type RowSub, type TableRow } from './table-model';
   import { mt } from './t';
@@ -83,8 +84,12 @@
   {#if view && currency}
     <div class="card">
       <div class="scroller">
-        <table>
+        <table style:width="calc(7.75rem + {colCount} * 5.5rem)">
           <caption class="sr">{mt('table.caption')}</caption>
+          <colgroup>
+            <col class="firstcol" />
+            {#each view.columns as col (col.month)}<col class="monthcol" />{/each}
+          </colgroup>
           <thead>
             <tr>
               <th scope="col" class="stick head corner">{mt('table.colItem')}</th>
@@ -113,7 +118,9 @@
           {#each view.blocks as block (block.id)}
             <tbody>
               <tr class="block">
-                <th scope="rowgroup" class="stick blocklabel">{mt(`table.block.${block.id}`)}</th>
+                <th scope="rowgroup" class="stick blocklabel">
+                  <span>{mt(`table.block.${block.id}`)}</span>
+                </th>
                 <td colspan={colCount}></td>
               </tr>
               {#each block.rows as row (row.key)}
@@ -125,15 +132,17 @@
                   </th>
                   {#each view.columns as col, i (col.month)}
                     {@const value = row.values[i] ?? 0}
+                    {@const status = row.statuses[i] ?? col.cellStatus}
                     <td class="num">
                       {#if row.special === 'untracked'}
-                        <span class="plain {col.cellStatus}">
-                          <Amount units={value} {currency} {negativeWord} />
-                        </span>
+                        <div class="plain {status}">
+                          <TableAmount units={value} {currency} {negativeWord} />
+                          {#if status !== 'closed'}<span class="bar" aria-hidden="true"></span>{/if}
+                        </div>
                       {:else}
                         <ItemCell
-                          status={col.cellStatus}
-                          label={cellLabel(row, col.month, value, col.cellStatus)}
+                          {status}
+                          label={cellLabel(row, col.month, value, status)}
                           onclick={() => router.go(row.target!(col.month))}
                         >
                           {#if value === 0}
@@ -141,7 +150,7 @@
                               {mt('table.noAmount')}
                             </span>
                           {:else}
-                            <Amount units={value} {currency} {negativeWord} />
+                            <TableAmount units={value} {currency} {negativeWord} />
                           {/if}
                         </ItemCell>
                       {/if}
@@ -155,7 +164,7 @@
             <tr class="total">
               <th scope="row" class="stick">{mt('table.total')}</th>
               {#each view.totals as total, i (view.columns[i]!.month)}
-                <td class="num"><Amount units={total} {currency} {negativeWord} /></td>
+                <td class="num"><TableAmount units={total} {currency} {negativeWord} /></td>
               {/each}
             </tr>
             <tr class="rest">
@@ -164,7 +173,7 @@
                 <td class="num" class:neg={rest < 0}>
                   <span class="restvalue">
                     {#if rest < 0}<Icon name="warning" size={15} stroke={2.8} />{/if}
-                    <Amount units={rest} {currency} {negativeWord} />
+                    <TableAmount units={rest} {currency} {negativeWord} />
                   </span>
                 </td>
               {/each}
@@ -177,7 +186,7 @@
     <ul class="legend">
       <li>
         <svg width="22" height="6" aria-hidden="true">
-          <line x1="0" y1="3" x2="22" y2="3" stroke="currentColor" stroke-width="3"></line>
+          <line x1="0" y1="3" x2="22" y2="3" stroke="var(--violet)" stroke-width="3"></line>
         </svg>{mt('table.legend.actual')}
       </li>
       <li>
@@ -189,11 +198,11 @@
             y2="3"
             stroke="currentColor"
             stroke-width="3"
-            stroke-dasharray="4 3"
+            stroke-dasharray="1.5 3"
           ></line>
         </svg>{mt('table.legend.planned')}
       </li>
-      <li><Icon name="lock" size={14} />{mt('table.legend.closed')}</li>
+      <li><Icon name="lock" size={14} stroke={2.2} />{mt('table.legend.closed')}</li>
       {#if view.blocks.some((b) => b.id === 'savings')}
         <li>{mt('table.savingsNote')}</li>
       {/if}
@@ -222,6 +231,21 @@
 </ScreenFrame>
 
 <style>
+  /* The block bands: the page colour in light, #2A2645 in the dark mockup (no token has that value in both themes). */
+  .card {
+    --band: var(--bg);
+  }
+  @media (prefers-color-scheme: dark) {
+    .card {
+      --band: #2a2645;
+    }
+    :global(:root[data-theme='light']) .card {
+      --band: var(--bg);
+    }
+  }
+  :global(:root[data-theme='dark']) .card {
+    --band: #2a2645;
+  }
   .top {
     display: flex;
     align-items: center;
@@ -272,7 +296,13 @@
   table {
     border-collapse: separate;
     border-spacing: 0;
-    min-width: 100%;
+    table-layout: fixed;
+  }
+  col.firstcol {
+    width: 7.75rem;
+  }
+  col.monthcol {
+    width: 5.5rem;
   }
   .sr {
     position: absolute;
@@ -288,14 +318,12 @@
     font-weight: inherit;
     text-align: left;
   }
+  /* The first column: 122 px of content and a 2 px rule, as in the mockup. */
   .stick {
     position: sticky;
     left: 0;
     z-index: 1;
     background: var(--card);
-    width: 7.625rem;
-    min-width: 7.625rem;
-    max-width: 7.625rem;
     border-right: 2px solid var(--border-color);
     box-sizing: border-box;
   }
@@ -306,13 +334,13 @@
     padding-bottom: 0.5rem;
   }
   .corner {
+    padding-bottom: 0.625rem;
     padding-left: 0.75rem;
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-secondary);
   }
   .month {
-    min-width: 5.5rem;
     padding-right: 0.625rem;
     text-align: right;
   }
@@ -320,12 +348,14 @@
     display: block;
     font-size: 1rem;
     font-weight: 700;
-    margin-bottom: 0.1875rem;
+    margin-bottom: 3px;
   }
   .badge {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 0.25rem;
+    width: fit-content;
+    margin-left: auto;
     font-size: 0.6875rem;
     font-weight: 700;
     border-radius: 999px;
@@ -335,7 +365,7 @@
   .badge.current {
     background: var(--ink);
     color: var(--bg);
-    padding: 0.0625rem 0.5rem;
+    padding: 1px 0.5rem;
   }
   .badge.planned {
     border: 1.5px dashed var(--text-secondary);
@@ -351,25 +381,33 @@
   }
   .block th,
   .block td {
-    background: var(--bg);
+    height: 2rem;
+    background: var(--band);
   }
+  /* The block title sits on the bottom edge of its 32 px band; a long one grows upwards, as in the mockup. */
   .blocklabel {
-    background: var(--bg);
-    padding: 0.25rem 0.375rem 0.25rem 0.75rem;
+    background: var(--band);
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
     color: var(--violet-text);
-    vertical-align: bottom;
+  }
+  .blocklabel span {
+    position: absolute;
+    left: 0.75rem;
+    right: 0;
+    bottom: 4px;
   }
   .rowlabel {
-    padding: 0.125rem 0.375rem 0.125rem 0.75rem;
+    box-sizing: border-box;
+    height: 2.5rem;
+    padding: 0 0.375rem 0 0.75rem;
     border-bottom: 1px solid var(--separator);
-    height: 2.75rem;
   }
   .name {
     display: block;
+    margin-right: -0.375rem;
     font-size: 0.875rem;
     line-height: 1.0625rem;
     font-weight: 600;
@@ -383,25 +421,36 @@
     color: var(--text-secondary);
   }
   td.num {
+    position: relative;
+    vertical-align: top;
+    box-sizing: border-box;
+    height: 2.5rem;
     text-align: right;
     border-bottom: 1px solid var(--separator);
-    padding-right: 0.25rem;
   }
   .plain {
-    display: inline-block;
-    padding: 0 0.625rem;
-    font-size: 0.875rem;
+    padding: 7px 10px 0 0;
+    font-size: 0.9375rem;
     font-weight: 500;
-    border-bottom: 2px dashed var(--border-color);
-    color: var(--text-secondary);
   }
   .plain.actual,
   .plain.closed {
-    border-bottom-style: solid;
-    color: inherit;
+    font-weight: 700;
+  }
+  .bar {
+    display: block;
+    width: 26px;
+    height: 0;
+    margin: 3px 0 0 auto;
+    border-top: 3px solid var(--violet);
+  }
+  .plain.planned .bar {
+    border-top: 3px dotted var(--text-secondary);
   }
   tfoot th,
-  tfoot td {
+  tfoot td,
+  tfoot td.num {
+    vertical-align: middle;
     border-top: 2px solid var(--border-color);
     font-weight: 700;
   }
@@ -411,7 +460,7 @@
     font-size: 0.875rem;
   }
   .total td {
-    padding-right: 0.875rem;
+    padding-right: 0.625rem;
     font-size: 0.9375rem;
   }
   .rest th,
@@ -425,7 +474,7 @@
     font-size: 0.875rem;
   }
   .rest td {
-    padding-right: 0.875rem;
+    padding-right: 0.625rem;
     font-size: 1.0625rem;
   }
   .rest td.neg {

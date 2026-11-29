@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { Icon } from '../../components';
   interface Props {
     backLabel: string;
@@ -8,38 +9,66 @@
     heading?: boolean;
     /** Shows a chevron before the back label ("‹ Tableau"). */
     chevron?: boolean;
+    /** Optional button in the right slot (the mockups leave it empty): label and handler of the options sheet. */
+    optionsLabel?: string;
+    onoptions?: () => void;
+    /** Content on the right of the chevron header (the "Mois terminé" pill). */
+    trailing?: Snippet;
   }
-  let { backLabel, onback, title, heading = false, chevron = false }: Props = $props();
+  let {
+    backLabel,
+    onback,
+    title,
+    heading = false,
+    chevron = false,
+    optionsLabel,
+    onoptions,
+    trailing,
+  }: Props = $props();
 </script>
 
-<header class:lifted={chevron}>
+<!--
+  Form header (the mockups): 76 px with the title centred between the back button and an 84 px slot, full width of the
+  screen (the content area has 18 px of side padding). The caller gives the screen no top padding.
+-->
+<header class:chevron>
   <button type="button" class="back" onclick={onback}>
     {#if chevron}<span class="chev"><Icon name="chevron" size={18} stroke={2.6} /></span>{/if}
     {backLabel}
   </button>
-  {#if heading}<h1>{title}</h1>{:else}<div class="title">{title}</div>{/if}
-  <div class="spacer"></div>
+  {#if !chevron}
+    {#if heading}<h1>{title}</h1>{:else}<div class="title">{title}</div>{/if}
+    <div class="slot">
+      {#if onoptions}
+        <button type="button" class="options" aria-label={optionsLabel} onclick={onoptions}>
+          <Icon name="sliders" size={22} />
+        </button>
+      {/if}
+    </div>
+  {:else if trailing}
+    {@render trailing()}
+  {/if}
 </header>
 
 <style>
   header {
-    min-height: 2.75rem;
-    display: grid;
-    grid-template-columns: minmax(5.25rem, auto) 1fr minmax(5.25rem, auto);
+    box-sizing: border-box;
+    height: 4.75rem;
+    margin: 0 -1.125rem;
+    padding: 0.75rem 0.875rem 0 0.625rem;
+    display: flex;
     align-items: center;
-    gap: 0.25rem;
-    /* Measured on the mockups: the form headers are 76 px tall, with 10 px before the first field ... */
-    margin-bottom: 0.5rem;
+    justify-content: space-between;
   }
-  /* ... and the closing screen's header ("‹ Tableau") sits 10 px higher, with no extra space. */
-  header.lifted {
-    margin-top: -0.625rem;
-    margin-bottom: 0;
+  /* The closing screens' header ("‹ Tableau" and a pill) is a plain 44 px row inside the content padding. */
+  header.chevron {
+    height: 2.75rem;
+    margin: 0;
+    padding: 0;
   }
   .back {
-    justify-self: start;
     min-width: var(--min-target);
-    min-height: var(--min-target);
+    height: var(--min-target);
     border: 0;
     background: transparent;
     color: var(--violet-text);
@@ -52,6 +81,9 @@
     align-items: center;
     gap: 0.125rem;
   }
+  .chevron .back {
+    padding: 0 0.625rem 0 0;
+  }
   .chev {
     display: inline-flex;
     transform: rotate(180deg);
@@ -62,5 +94,20 @@
     font-size: 1.125rem;
     font-weight: 700;
     text-align: center;
+  }
+  .slot {
+    width: 5.25rem;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .options {
+    width: var(--min-target);
+    height: var(--min-target);
+    border: 0;
+    background: transparent;
+    color: var(--violet-text);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
   }
 </style>

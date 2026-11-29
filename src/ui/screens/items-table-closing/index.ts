@@ -19,6 +19,33 @@ registerSeed('fiction-closed', () => ({
   today: '2026-11-28',
 }));
 
+/**
+ * The fiction data set with the rent as the "Modifier un poste" mockup shows it: shared 50 % with someone, started in
+ * January 2024 at 760 and raised to 800 in January 2026 (so the amount history has two rows).
+ */
+registerSeed('items-form', () => {
+  const data = fictionalBudget();
+  return {
+    data: {
+      ...data,
+      items: data.items.map((i) =>
+        i.id === 'rent'
+          ? {
+              ...i,
+              start: '2024-01-01',
+              versions: [
+                { effectiveFrom: '2024-01-01', amount: 76000 },
+                { effectiveFrom: '2026-01-01', amount: 80000 },
+              ],
+              sharing: { person: 'Léa', rateBp: 5000, start: '2024-01-01' },
+            }
+          : i,
+      ),
+    },
+    today: '2026-11-28',
+  };
+});
+
 const patterns: RouteDef[] = [
   { path: '/table', screen: 'Table', component: Table },
   { path: '/items/new', screen: 'NewItem', component: NewItem },
