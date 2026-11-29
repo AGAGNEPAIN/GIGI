@@ -2,7 +2,7 @@ import {
   dailyRate,
   latestCheckpoint,
   lowPoint,
-  monthOf,
+  periodOf,
   riskyMonths,
   type BudgetData,
   type Checkpoint,
@@ -16,7 +16,7 @@ import { incomeOn, type IncomeInfo } from './income';
 import { staleDays } from './text';
 
 export interface HomeView {
-  /** The month shown in the chip ("Novembre 2026"). */
+  /** The budget period shown in the chip (label of the period that contains today: "Novembre 2026"). */
   month: Month;
   /** Projected balance on the last day of the month. */
   endOfMonth: CurvePoint;
@@ -51,13 +51,13 @@ export function homeView(d: BudgetData, today: Day, lastBackupDay?: Day): HomeVi
   const low = lowPoint(points);
   const rate = dailyRate(d);
   return {
-    month: monthOf(points[0]!.date),
+    month: periodOf(points[0]!.date, d.budget.periodStartDay),
     endOfMonth: tv.endOfMonth,
     overdraft: tv.endOfMonth.balance < 0,
     nextIncome: tv.nextIncome ? incomeOn(d, tv.nextIncome) : undefined,
     lowPoint: low,
     lastBalance: anchor,
-    riskyMonths: riskyMonths(points, d.budget.minBalance),
+    riskyMonths: riskyMonths(points, d.budget.minBalance, d.budget.periodStartDay),
     estimate:
       !rate.active && (rate.reason === 'no-checkpoint' || rate.reason === 'insufficient-history'),
     staleBalanceDays: staleDays(anchor.date, today),

@@ -1,5 +1,5 @@
 import { onDestroy } from 'svelte';
-import { monthOf, startOfMonth, type Day } from '../../../../engine';
+import { monthOf, periodOf, periodStart, startOfMonth, type Day } from '../../../../engine';
 import {
   analyzeTable,
   buildImportedItems,
@@ -164,7 +164,11 @@ export async function commitImport(
   const report = wizard.report;
   if (!report) return { count: 0 };
   const previous = wizard.committed;
-  const start = startOfMonth(monthOf(today));
+  const startDay = app.data?.budget.periodStartDay ?? 1;
+  // The start of the budget period that contains today (the calendar month while there is no budget yet).
+  const start = app.data
+    ? periodStart(periodOf(today, startDay), startDay)
+    : startOfMonth(monthOf(today));
 
   if (!app.data) {
     const built = buildImportedItems(report.items, start, []);

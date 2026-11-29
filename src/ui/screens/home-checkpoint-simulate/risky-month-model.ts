@@ -3,12 +3,12 @@ import {
   addMonths,
   dailyRate,
   diffDays,
-  endOfMonth,
   flowBetween,
   latestCheckpoint,
   lowPoint,
-  monthOf,
   occurrencesBetween,
+  periodEnd,
+  periodOf,
   project,
   type BudgetData,
   type CurvePoint,
@@ -57,11 +57,12 @@ export function riskyMonthModel(
   const anchor = latestCheckpoint(d);
   const start = horizonStart(d, today);
   if (!anchor || start === undefined) return undefined;
-  const first = monthOf(start);
+  const p = d.budget.periodStartDay;
+  const first = periodOf(start, p);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return undefined;
   if (month < first || month > addMonths(first, MAX_MONTHS_AHEAD - 1)) return undefined;
-  const points = project(d, endOfMonth(month)).filter(
-    (p) => monthOf(p.date) === month && p.date >= start,
+  const points = project(d, periodEnd(month, p)).filter(
+    (x) => periodOf(x.date, p) === month && x.date >= start,
   );
   if (points.length === 0) return undefined;
   const low = lowPoint(points);

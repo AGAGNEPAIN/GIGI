@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { monthOf } from '../../../engine';
+  import { periodOf } from '../../../engine';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
@@ -73,7 +73,9 @@
     <button type="button" class="link" onclick={() => router.go('/today')}>
       {t('hcs.home.todayLink')}
     </button>
-    <Badge>{formatMonthYear(monthOf(view ? view.points[0]!.date : app.today))}</Badge>
+    <Badge>
+      {formatMonthYear(view ? view.month : periodOf(app.today, data?.budget.periodStartDay ?? 1))}
+    </Badge>
   </div>
 
   {#if view}

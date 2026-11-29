@@ -172,10 +172,11 @@ test('first use, backup, deletion, restore and offline reload', async ({ page, c
   const endOfMonth = todayViewOrHorizon(budget, TODAY)!.endOfMonth;
   const low = lowPoint(horizonCurve(budget, TODAY, 12));
   expect(dailyRate(budget)).toMatchObject({ active: true, rate: 3300 });
-  expect(endOfMonth.balance).toBe(111334);
+  // The month starts on the 28th (the salary day): on 28 Nov the budget period ends on 27 Dec, the day before the
+  // December salary, which is also the low point (it was 30 Nov, with the salary already in, before periods).
+  expect(endOfMonth).toEqual({ date: '2026-12-27', balance: -103270 });
   expect(low).toMatchObject({ date: '2026-12-27', balance: -103270 });
-  await expect(home).toContainText('1 113 €');
-  await expect(home).toContainText('à la fin du mois, le 30 nov.');
+  await expect(home).toContainText('Découvert prévu avant le salaire du 28 déc.');
   await expect(home).toContainText('Point le plus bas');
   await expect(home).toContainText('− 1 033 €');
   await expect(home).toContainText('le 27 déc.');

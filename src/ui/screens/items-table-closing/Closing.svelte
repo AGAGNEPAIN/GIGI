@@ -21,7 +21,9 @@
   const locale = 'fr-FR';
   // The month comes from the route; a malformed one falls back to the month before the current one.
   const month = $derived(
-    isValidMonth(secondSegment()) ? secondSegment() : defaultClosingMonth(app.today),
+    isValidMonth(secondSegment())
+      ? secondSegment()
+      : defaultClosingMonth(app.today, app.data?.budget.periodStartDay),
   );
   const view = $derived(
     app.data ? closingView($state.snapshot(app.data) as BudgetData, month) : undefined,

@@ -54,7 +54,9 @@
   const amount = $derived(parseAmount(amountText, currency.exponent));
   const values = $derived({ ...form, amount });
   const errors = $derived(validateIncomeForm(values));
-  const history = $derived(existing ? incomeHistory(existing, app.today) : []);
+  const history = $derived(
+    existing ? incomeHistory(existing, app.today, undefined, app.data?.budget.periodStartDay) : [],
+  );
   const alert = $derived(incomeAmountAlert(history, amount));
   const lines = $derived(existing ? historyLines(existing) : []);
   const oneOff = $derived(form.periodicity === 'one-off');
@@ -89,6 +91,7 @@
           existing,
           app.today,
           d.incomes.map((r) => r.id),
+          d.budget.periodStartDay,
         );
         return {
           ...d,

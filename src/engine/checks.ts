@@ -129,7 +129,7 @@ export function checkBudget(d: BudgetData): Check[] {
   if (d.checkpoints.length > 0) {
     const points = curve(d, PROJECTION_MONTHS);
     if (points.length > 0) {
-      const risky = riskyMonths(points, d.budget.minBalance);
+      const risky = riskyMonths(points, d.budget.minBalance, d.budget.periodStartDay);
       const first = risky[0];
       if (first) {
         const low = lowPoint(points);

@@ -1,15 +1,15 @@
 import {
   addDays,
-  addMonths,
   balanceAt,
   dailyRate,
   diffDays,
   effectiveItems,
-  endOfMonth,
+  lastPeriodEnd,
   latestCheckpoint,
   lowPoint,
-  monthOf,
   occurrencesBetween,
+  periodEnd,
+  periodOf,
   project,
   todayView,
   type BudgetData,
@@ -28,11 +28,11 @@ export function horizonStart(d: BudgetData, today: Day): Day | undefined {
   return today > anchor.date ? today : anchor.date;
 }
 
-/** Day-by-day projection from `horizonStart` to the end of the `months`-th month (the current month counts). */
+/** Day-by-day projection from `horizonStart` to the end of the `months`-th budget period (the current period counts). */
 export function horizonCurve(d: BudgetData, today: Day, months = 12): CurvePoint[] {
   const start = horizonStart(d, today);
   if (start === undefined) return [];
-  const until = endOfMonth(addMonths(monthOf(start), months - 1));
+  const until = lastPeriodEnd(d, start, months);
   return project(d, until).filter((p) => p.date >= start);
 }
 
@@ -67,7 +67,8 @@ export function todayViewOrHorizon(d: BudgetData, today: Day, count = 5): TodayV
       label: labels.get(o.itemId) ?? o.itemId,
       amount: -o.amount,
     }));
-  const end = endOfMonth(monthOf(date));
+  const p = d.budget.periodStartDay;
+  const end = periodEnd(periodOf(date, p), p);
   return {
     endOfMonth: { date: end, balance: balanceAt(d, end) },
     lowPoint: low,

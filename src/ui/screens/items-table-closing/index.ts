@@ -3,7 +3,7 @@ import { FLOW_MAP } from '../../app/flow-map';
 import { registerMessages } from '../../i18n/index.svelte';
 import { registerSeed } from '../../app/seeds';
 import { fictionalBudget } from '../../../demo/fiction';
-import { closeMonth } from '../../../engine';
+import { closeMonth, type BudgetData } from '../../../engine';
 import Closing from './Closing.svelte';
 import ClosingDone from './ClosingDone.svelte';
 import ItemForm from './ItemFormPage.svelte';
@@ -18,6 +18,25 @@ registerSeed('fiction-closed', () => ({
   data: closeMonth(fictionalBudget(), '2026-10'),
   today: '2026-11-28',
 }));
+
+/**
+ * The fiction data set seen from February 2027, with October, November, December 2026 and January 2027 closed
+ * (real groceries amounts, so the frozen figures differ from the plan): closed months across a year boundary.
+ */
+registerSeed('table-closed-years', () => {
+  let data: BudgetData = fictionalBudget();
+  const groceries = { '2026-10': 26800, '2026-11': 24100, '2026-12': 31900, '2027-01': 27250 };
+  data = {
+    ...data,
+    actuals: Object.entries(groceries).map(([month, amount]) => ({
+      itemId: 'groceries',
+      month,
+      amount,
+    })),
+  };
+  for (const month of Object.keys(groceries)) data = closeMonth(data, month);
+  return { data, today: '2027-02-10' };
+});
 
 /**
  * The fiction data set with the rent as the "Modifier un poste" mockup shows it: shared 50 % with someone, started in

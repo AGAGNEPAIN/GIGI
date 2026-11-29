@@ -5,6 +5,8 @@ import {
   clampedDay,
   monthIndex,
   monthOf,
+  periodOf,
+  periodStart,
   shiftMonths,
   startOfMonth,
   type BudgetData,
@@ -622,7 +624,10 @@ const isManagedIncome = (r: Income): boolean =>
 export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetData): BudgetData {
   const earlier = usableEarlier(s, today);
   const anchor = earlier && earlier.date < today ? earlier.date : today;
-  const start = startOfMonth(monthOf(anchor));
+  const periodStartDay =
+    s.monthStart.mode === 'salary' ? (mainIncome(s)?.day ?? s.monthStart.day) : 1;
+  // The budget starts with the budget period that contains the anchor (the calendar month when it starts on the 1st).
+  const start = periodStart(periodOf(anchor, periodStartDay), periodStartDay);
 
   const incomes: Income[] = s.incomes.map((e) => {
     const from = entryStart(e, start, anchor);
@@ -735,8 +740,8 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
   return {
     budget: {
       currency: existing?.budget.currency ?? s.currency,
-      startMonth: existing?.budget.startMonth ?? monthOf(anchor),
-      periodStartDay: s.monthStart.mode === 'salary' ? (mainIncome(s)?.day ?? s.monthStart.day) : 1,
+      startMonth: existing?.budget.startMonth ?? periodOf(anchor, periodStartDay),
+      periodStartDay,
       minBalance: existing?.budget.minBalance ?? 0,
       overdraft: existing?.budget.overdraft ?? 0,
       provisionEnabled: existing?.budget.provisionEnabled ?? true,

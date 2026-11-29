@@ -1,4 +1,5 @@
-import { addDays, addMonths, diffDays, endOfMonth, monthOf, type Day, type Month } from './dates';
+import { addDays, addMonths, diffDays, type Day, type Month } from './dates';
+import { periodEnd, periodOf } from './periods';
 import { dailyRate, sortCheckpoints } from './untracked';
 import { dailyFlows, flowBetween } from './recurrence';
 import type { BudgetData, Checkpoint } from './types';
@@ -36,7 +37,10 @@ export function project(
     if (a.date > anchor.date && a.date <= until)
       byDay.set(a.date, (byDay.get(a.date) ?? 0) + a.amount);
   // A closed month after the anchor re-bases the curve on its frozen closing balance (§7.9).
-  const frozen = new Map(d.closedMonths.map((m) => [endOfMonth(m.month), m.actual.closingBalance]));
+  const p = d.budget.periodStartDay;
+  const frozen = new Map(
+    d.closedMonths.map((m) => [periodEnd(m.month, p), m.actual.closingBalance]),
+  );
   const n = diffDays(anchor.date, until);
   const out: CurvePoint[] = [{ date: anchor.date, balance: anchor.amount }];
   let cumulative = 0;
@@ -62,24 +66,29 @@ export function balanceAt(d: BudgetData, t: Day): number {
       flowBetween(d, anchor.date, x).net -
       Math.round(rate * diffDays(anchor.date, x));
     const closed = d.closedMonths
-      .map((m) => ({ end: endOfMonth(m.month), balance: m.actual.closingBalance }))
+      .map((m) => ({
+        end: periodEnd(m.month, d.budget.periodStartDay),
+        balance: m.actual.closingBalance,
+      }))
       .filter((m) => m.end > anchor.date && m.end <= t)
       .sort((a, b) => (a.end < b.end ? -1 : 1))
       .at(-1);
     return closed ? closed.balance + raw(t) - raw(closed.end) : raw(t);
   }
-  const closedBefore = d.closedMonths.find((m) => endOfMonth(m.month) === t);
+  const closedBefore = d.closedMonths.find(
+    (m) => periodEnd(m.month, d.budget.periodStartDay) === t,
+  );
   if (closedBefore) return closedBefore.actual.closingBalance;
   const oldest = sortCheckpoints(d.checkpoints)[0];
   if (!oldest) return 0;
   return oldest.amount - flowBetween(d, t, oldest.date).net;
 }
 
-/** Curve over `months` months (from the month of the latest checkpoint, inclusive, to the end of the last month). */
+/** Curve over `months` budget periods (from the period of the latest checkpoint, inclusive, to the end of the last period). */
 export function curve(d: BudgetData, months = 12): CurvePoint[] {
   const anchor = latestCheckpoint(d);
   if (!anchor) return [];
-  return project(d, endOfMonth(addMonths(monthOf(anchor.date), months - 1)));
+  return project(d, lastPeriodEnd(d, anchor.date, months));
 }
 
 export function lowPoint(c: CurvePoint[]): CurvePoint {
@@ -94,11 +103,17 @@ export interface RiskyMonth {
   lowPoint: CurvePoint;
 }
 
-/** Months in which the projected balance falls below the threshold (0 by default, or the safety minimum). */
-export function riskyMonths(c: CurvePoint[], threshold: number): RiskyMonth[] {
+/** End of the `months`-th budget period counted from the one containing `day`. */
+export function lastPeriodEnd(d: BudgetData, day: Day, months: number): Day {
+  const p = d.budget.periodStartDay;
+  return periodEnd(addMonths(periodOf(day, p), months - 1), p);
+}
+
+/** Budget periods in which the projected balance falls below the threshold (0 by default, or the safety minimum). */
+export function riskyMonths(c: CurvePoint[], threshold: number, periodStartDay = 1): RiskyMonth[] {
   const byMonth = new Map<Month, CurvePoint>();
   for (const p of c) {
-    const m = monthOf(p.date);
+    const m = periodOf(p.date, periodStartDay);
     const low = byMonth.get(m);
     if (!low || p.balance < low.balance) byMonth.set(m, p);
   }

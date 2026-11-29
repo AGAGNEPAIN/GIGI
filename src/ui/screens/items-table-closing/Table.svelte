@@ -10,17 +10,64 @@
   import { defaultClosingMonth } from './closing-model';
   import ItemCell from './ItemCell.svelte';
   import TableAmount from './TableAmount.svelte';
-  import { columnLabel } from './names';
-  import { buildTableView, type RowSub, type TableRow } from './table-model';
+  import { columnLabel, monthYearShort } from './names';
+  import {
+    WINDOW_MONTHS,
+    WINDOW_STEP,
+    buildTableView,
+    shiftWindowStart,
+    windowBounds,
+    windowStart,
+    yearBands,
+    type RowSub,
+    type TableRow,
+  } from './table-model';
+  import { tick } from 'svelte';
+  import { addMonths, periodOf, type Month } from '../../../engine';
   import { mt } from './t';
 
+  const locale = 'fr-FR';
   const app = getApp();
+  const startDay = $derived(app.data?.budget.periodStartDay ?? 1);
+  const startMonth = $derived(app.data?.budget.startMonth ?? periodOf(app.today, startDay));
+  const currentMonth = $derived(periodOf(app.today, startDay));
+  // The window shown at once after a tap; the address (`?from=`) catches up and takes over again.
+  let tapped = $state<Month>();
+  $effect(() => {
+    void router.query.from;
+    tapped = undefined;
+  });
+  const from = $derived(tapped ?? windowStart(router.query.from, startMonth, app.today, startDay));
   const view = $derived(
-    app.data ? buildTableView($state.snapshot(app.data) as BudgetData, app.today) : undefined,
+    app.data
+      ? buildTableView($state.snapshot(app.data) as BudgetData, app.today, WINDOW_MONTHS, from)
+      : undefined,
   );
+  const bounds = $derived(windowBounds(startMonth, app.today, startDay));
+  const canGoBack = $derived(from > bounds.min);
+  const canGoForward = $derived(from < bounds.max);
+  const isCurrent = $derived(from === currentMonth);
+  const bands = $derived(view ? yearBands(view.columns.map((c) => c.month)) : []);
+  const rangeText = $derived(
+    mt('table.nav.range', {
+      from: monthYearShort(`${from}-01`, locale),
+      to: monthYearShort(`${addMonths(from, WINDOW_MONTHS - 1)}-01`, locale),
+    }),
+  );
+  let scroller = $state<HTMLElement>();
+
+  /** Moves the window; the address keeps it (`?from=`) so that it can be linked. A limit button does nothing. */
+  async function goTo(target: string | undefined) {
+    if (target === undefined || target === from) return;
+    tapped = target as Month;
+    router.replace(target === currentMonth ? '/table' : `/table?from=${target}`);
+    await tick();
+    if (scroller) scroller.scrollLeft = 0;
+  }
+  const move = (months: number) =>
+    goTo(shiftWindowStart(from, months, startMonth, app.today, startDay));
   const currency = $derived(app.data?.budget.currency);
   const negativeWord = $derived(t('common.negativeWord'));
-  const locale = 'fr-FR';
   const colCount = $derived(view?.columns.length ?? 0);
 
   function subText(sub: RowSub): string | undefined {
@@ -67,7 +114,8 @@
     <button
       type="button"
       class="action"
-      onclick={() => router.go(`/closing/${defaultClosingMonth(app.today)}`)}
+      onclick={() =>
+        router.go(`/closing/${defaultClosingMonth(app.today, app.data?.budget.periodStartDay)}`)}
     >
       <Icon name="lock" size={18} />{mt('table.close')}
     </button>
@@ -83,7 +131,7 @@
 
   {#if view && currency}
     <div class="card">
-      <div class="scroller">
+      <div class="scroller" bind:this={scroller}>
         <table style:width="calc(7.75rem + {colCount} * 5.5rem)">
           <caption class="sr">{mt('table.caption')}</caption>
           <colgroup>
@@ -91,13 +139,28 @@
             {#each view.columns as col (col.month)}<col class="monthcol" />{/each}
           </colgroup>
           <thead>
+            <tr class="years" aria-hidden="true">
+              <td class="stick yearcorner"></td>
+              {#each bands as band (band.year)}
+                <td colspan={band.span} class="year" data-year={band.year}>
+                  <span class="yearlabel">{band.year}</span>
+                </td>
+              {/each}
+            </tr>
             <tr>
               <th scope="col" class="stick head corner">{mt('table.colItem')}</th>
               {#each view.columns as col (col.month)}
-                <th scope="col" class="head month" aria-current={col.isToday ? 'date' : undefined}>
+                <th
+                  scope="col"
+                  class="head month"
+                  class:closedhead={col.cellStatus === 'closed'}
+                  aria-current={col.isToday ? 'date' : undefined}
+                >
                   <span class="mlabel">
-                    {columnLabel(col.month, locale)}<span class="sr">
-                      {col.month.slice(0, 4)}
+                    <span aria-hidden="true">{columnLabel(col.month, locale)}</span><span
+                      class="sr"
+                    >
+                      {formatMonthYear(col.month, locale)}
                     </span>
                   </span>
                   {#if col.cellStatus === 'closed'}
@@ -183,6 +246,32 @@
       </div>
     </div>
 
+    <div class="nav" role="group" aria-label={mt('table.nav.label')}>
+      <button
+        type="button"
+        class="step"
+        aria-label={mt('table.nav.previous')}
+        aria-disabled={canGoBack ? undefined : 'true'}
+        onclick={() => canGoBack && move(-WINDOW_STEP)}
+      >
+        <span class="flip"><Icon name="chevron" size={20} stroke={2.6} /></span>
+      </button>
+      <span class="range" data-testid="table-range">{rangeText}</span>
+      {#if !isCurrent}
+        <button type="button" class="today" onclick={() => goTo(currentMonth)}>
+          {mt('table.nav.today')}
+        </button>
+      {/if}
+      <button
+        type="button"
+        class="step"
+        aria-label={mt('table.nav.next')}
+        aria-disabled={canGoForward ? undefined : 'true'}
+        onclick={() => canGoForward && move(WINDOW_STEP)}
+      >
+        <Icon name="chevron" size={20} stroke={2.6} />
+      </button>
+    </div>
     <ul class="legend">
       <li>
         <svg width="22" height="6" aria-hidden="true">
@@ -332,6 +421,81 @@
     border-bottom: 2px solid var(--border-color);
     vertical-align: bottom;
     padding-bottom: 0.5rem;
+  }
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    padding: 0.625rem 0 0.25rem;
+  }
+  .range {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+  .step,
+  .today {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border: var(--border);
+    border-radius: 0.875rem;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: var(--shadow-3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    padding: 0 0.75rem;
+    cursor: pointer;
+  }
+  .step {
+    padding: 0;
+  }
+  .step[aria-disabled='true'] {
+    opacity: 0.4;
+    box-shadow: none;
+    cursor: default;
+  }
+  .flip {
+    display: inline-flex;
+    transform: scaleX(-1);
+  }
+  /* The year labels sit in a row of no height at the top of the header, so the table keeps the mockup's layout. The
+     label stays at the left edge of its months while the table scrolls. */
+  .yearcorner,
+  .year {
+    height: 0;
+    padding: 0;
+    border: 0;
+    line-height: 0;
+  }
+  .yearcorner {
+    background: var(--card);
+  }
+  .yearlabel {
+    display: block;
+    position: sticky;
+    left: 8.25rem;
+    z-index: 2;
+    width: max-content;
+    height: 0;
+    padding-left: 0.5rem;
+    transform: translateY(0.0625rem);
+    font-size: 0.6875rem;
+    line-height: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+  }
+  .closedhead {
+    background: var(--surface-2);
   }
   .corner {
     padding-bottom: 0.625rem;
