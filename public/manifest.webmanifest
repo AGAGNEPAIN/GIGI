@@ -1,0 +1,16 @@
+{
+  "name": "GIGI",
+  "short_name": "GIGI",
+  "description": "Voyez venir la fin du mois.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1ecff",
+  "theme_color": "#14121f",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
