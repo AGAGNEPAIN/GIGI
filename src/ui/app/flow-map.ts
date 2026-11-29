@@ -32,6 +32,13 @@ const todo = (screen: string, path: string, seed = 'fiction'): FlowScreen => ({
   implemented: false,
 });
 
+const built = (screen: string, path: string, seed = 'fiction'): FlowScreen => ({
+  screen,
+  path,
+  seed,
+  implemented: true,
+});
+
 /** One entry per node id of flows.html. A screen group replaces its entries with `implemented: true` ones. */
 export const FLOW_MAP: Record<string, FlowScreen> = {
   // Group 1 — first launch / onboarding (src/ui/screens/onboarding)
@@ -92,12 +99,26 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   ViveSimulerEtaler: todo('SimulateSpread', '/simulate/spread?amount=60000&date=2026-11-20'),
 
   // Group 4 — items, monthly table, closing (src/ui/screens/items-table-closing)
-  ViveTableau: todo('Table', '/table'),
-  ViveNouveauPoste: todo('NewItem', '/items/new'),
-  ViveFichePoste: todo('ItemForm', '/items/rent'),
-  ViveFichePonctuel: todo('ItemForm', '/items/new/one-off'),
-  ViveFicheVariable: todo('ItemForm', '/items/new/variable'),
-  ViveFicheEpargne: todo('ItemForm', '/items/new/savings'),
-  ViveCloture: todo('Closing', '/closing/2026-10'),
-  ViveClotureConfirmee: todo('ClosingDone', '/closing/2026-10/done'),
+  ViveTableau: built('Table', '/table'),
+  ViveNouveauPoste: {
+    ...built('NewItem', '/items/new'),
+    edgeOverrides: {
+      'Annuler→ViveSimulerNon': { path: '/items/new?from=simulate&amount=70000&date=2026-11-20' },
+    },
+  },
+  ViveFichePoste: built('ItemForm', '/items/rent'),
+  ViveFichePonctuel: built(
+    'ItemForm',
+    '/items/new/one-off?label=Réparation voiture&category=Transport&amount=45000&date=2026-12-12',
+  ),
+  ViveFicheVariable: built(
+    'ItemForm',
+    '/items/new/variable?label=Courses&category=Alimentation&amount=25000&date=2026-12-01',
+  ),
+  ViveFicheEpargne: built(
+    'ItemForm',
+    '/items/new/savings?label=Voyage&category=Épargne&amount=10000&date=2026-12-28',
+  ),
+  ViveCloture: built('Closing', '/closing/2026-10'),
+  ViveClotureConfirmee: built('ClosingDone', '/closing/2026-10/done', 'fiction-closed'),
 };
