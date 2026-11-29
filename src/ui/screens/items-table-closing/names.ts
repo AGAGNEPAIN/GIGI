@@ -18,13 +18,13 @@ export function monthNameCapitalised(month: Month, locale = 'fr-FR'): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-/** "12 décembre" ("1er décembre" in French for the first of the month). */
-export function dayAndMonthLong(day: Day, locale = 'fr-FR'): string {
+/** "12 décembre"; `firstOfMonth` (the ordinal word of the language, from the messages) replaces "1" for the first. */
+export function dayAndMonthLong(day: Day, locale = 'fr-FR', firstOfMonth?: string): string {
   const [y, m, d] = ymd(day);
   const month = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(
     noonUtc(y, m, d),
   );
-  return `${locale.startsWith('fr') && d === 1 ? '1er' : d} ${month}`;
+  return `${d === 1 && firstOfMonth !== undefined ? firstOfMonth : d} ${month}`;
 }
 
 /** "janv. 2026" (the history of amounts). */

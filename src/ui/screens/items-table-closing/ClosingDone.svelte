@@ -6,9 +6,17 @@
   import { Icon } from '../../components';
   import { formatAmount } from '../../format';
   import { formatMonthYear } from '../../format-date';
-  import { closingView, defaultClosingMonth, isValidMonth, reopenMonthOf } from './closing-model';
+  import {
+    closedDaysUpdate,
+    closingView,
+    defaultClosingMonth,
+    isValidMonth,
+    readClosedDays,
+    reopenBlock,
+    reopenMonthOf,
+  } from './closing-model';
   import Main from './Main.svelte';
-  import { monthNameCapitalised } from './names';
+  import { monthName, monthNameCapitalised } from './names';
   import { secondSegment } from './route-path';
   import { mt } from './t';
 
@@ -18,9 +26,18 @@
     isValidMonth(secondSegment()) ? secondSegment() : defaultClosingMonth(app.today),
   );
   const view = $derived(
-    app.data ? closingView($state.snapshot(app.data) as BudgetData, month) : undefined,
+    app.data
+      ? closingView(
+          $state.snapshot(app.data) as BudgetData,
+          month,
+          readClosedDays(app.settings)[month],
+        )
+      : undefined,
   );
   const currency = $derived(app.data?.budget.currency ?? { code: 'EUR', exponent: 2 });
+  const laterClosed = $derived(
+    app.data ? reopenBlock($state.snapshot(app.data) as BudgetData, month) : undefined,
+  );
   let leaving = $state(false);
   let failed = $state(false);
 
@@ -31,10 +48,12 @@
 
   async function reopen() {
     const target = month;
+    if (laterClosed) return;
     leaving = true;
     failed = false;
     try {
       await app.update((d) => reopenMonthOf(d, target));
+      await app.updateSettings(closedDaysUpdate(app.settings, target, undefined) as never);
       router.go(`/closing/${target}`);
     } catch {
       failed = true;
@@ -62,12 +81,14 @@
           <span>{mt('done.final')}</span>
           <strong>{formatAmount(view.actual.closingBalance, currency, locale)}</strong>
         </div>
-        <div class="row">
-          <span>{mt('done.untracked')}</span>
-          <strong>
-            {mt('done.perDay', { amount: formatAmount(view.untrackedPerDay, currency, locale) })}
-          </strong>
-        </div>
+        {#if view.untrackedPerDay > 0}
+          <div class="row">
+            <span>{mt('done.untracked')}</span>
+            <strong>
+              {mt('done.perDay', { amount: formatAmount(view.untrackedPerDay, currency, locale) })}
+            </strong>
+          </div>
+        {/if}
         <div class="row">
           <span>{mt('done.gap')}</span>
           <strong>{formatAmount(view.gap, currency, locale, { signed: true })}</strong>
@@ -77,13 +98,23 @@
         <Icon name="lock" size={16} />{mt('done.chip', { month: formatMonthYear(month, locale) })}
       </div>
     {/if}
+    {#if laterClosed}
+      <div class="error" role="status">
+        {mt('done.blocked', { month: monthName(laterClosed, locale) })}
+      </div>
+    {/if}
     {#if failed}<div class="error" role="alert">{mt('done.error')}</div>{/if}
 
     <div class="bar">
       <button type="button" class="primary" onclick={() => router.go('/table')}>
         {mt('done.back')}
       </button>
-      <button type="button" class="later" disabled={leaving} onclick={reopen}>
+      <button
+        type="button"
+        class="later"
+        disabled={leaving || laterClosed !== undefined}
+        onclick={reopen}
+      >
         {mt('done.reopen')}
       </button>
     </div>

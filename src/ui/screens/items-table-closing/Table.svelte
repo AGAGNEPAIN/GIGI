@@ -3,10 +3,12 @@
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
-  import { Amount, Icon, MonthCell } from '../../components';
-  import { formatDay } from '../../format-date';
+  import { Amount, Icon } from '../../components';
+  import { formatAmount } from '../../format';
+  import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import { defaultClosingMonth } from './closing-model';
+  import ItemCell from './ItemCell.svelte';
   import Main from './Main.svelte';
   import { columnLabel } from './names';
   import { buildTableView, type RowSub, type TableRow } from './table-model';
@@ -45,6 +47,18 @@
         : (r.label ?? '');
 
   const statusLabel = (s: 'planned' | 'actual' | 'closed') => mt(`table.status.${s}`);
+  const cellLabel = (
+    r: TableRow,
+    month: string,
+    value: number,
+    s: 'planned' | 'actual' | 'closed',
+  ) =>
+    mt('table.cell', {
+      item: rowLabel(r),
+      month: formatMonthYear(month, locale),
+      amount: value === 0 ? mt('table.noAmount') : formatAmount(value, currency!, locale),
+      status: statusLabel(s),
+    });
 </script>
 
 <ScreenFrame screen="Table" tab="table">
@@ -102,8 +116,8 @@
                 {/each}
               </tr>
             </thead>
-            <tbody>
-              {#each view.blocks as block (block.id)}
+            {#each view.blocks as block (block.id)}
+              <tbody>
                 <tr class="block">
                   <th scope="rowgroup" class="stick blocklabel">{mt(`table.block.${block.id}`)}</th>
                   <td colspan={colCount}></td>
@@ -123,9 +137,9 @@
                             <Amount units={value} {currency} {negativeWord} />
                           </span>
                         {:else}
-                          <MonthCell
+                          <ItemCell
                             status={col.cellStatus}
-                            statusLabel={statusLabel(col.cellStatus)}
+                            label={cellLabel(row, col.month, value, col.cellStatus)}
                             onclick={() => router.go(row.target!(col.month))}
                           >
                             {#if value === 0}
@@ -135,14 +149,14 @@
                             {:else}
                               <Amount units={value} {currency} {negativeWord} />
                             {/if}
-                          </MonthCell>
+                          </ItemCell>
                         {/if}
                       </td>
                     {/each}
                   </tr>
                 {/each}
-              {/each}
-            </tbody>
+              </tbody>
+            {/each}
             <tfoot>
               <tr class="total">
                 <th scope="row" class="stick">{mt('table.total')}</th>
@@ -186,7 +200,30 @@
           </svg>{mt('table.legend.planned')}
         </li>
         <li><Icon name="lock" size={14} />{mt('table.legend.closed')}</li>
+        {#if view.blocks.some((b) => b.id === 'savings')}
+          <li>{mt('table.savingsNote')}</li>
+        {/if}
       </ul>
+
+      {#if view.unlisted.length > 0}
+        <section class="unlisted" aria-labelledby="unlisted-title">
+          <h2 id="unlisted-title">{mt('table.unlisted')}</h2>
+          <p>{mt('table.unlistedHint')}</p>
+          <ul>
+            {#each view.unlisted as item (item.id)}
+              <li>
+                <button
+                  type="button"
+                  onclick={() => router.go(`/items/${encodeURIComponent(item.id)}`)}
+                >
+                  {item.label}
+                  <Icon name="chevron" size={16} stroke={2.4} />
+                </button>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
     {/if}
   </Main>
 </ScreenFrame>
@@ -417,6 +454,49 @@
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-secondary);
+  }
+  .unlisted {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding-bottom: 0.75rem;
+  }
+  .unlisted h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .unlisted p {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .unlisted ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .unlisted button {
+    width: 100%;
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0 0.875rem;
+    border: var(--border);
+    border-radius: 0.875rem;
+    background: var(--card);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
   }
   .legend li {
     display: inline-flex;

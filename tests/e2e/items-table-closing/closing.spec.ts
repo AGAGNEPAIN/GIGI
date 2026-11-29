@@ -149,14 +149,11 @@ test.describe('closing a month', () => {
     await expect(page.locator('[data-screen="ClosingDone"]')).toBeVisible();
   });
 
-  test('"Retour au tableau" shows the table, with the closed month marked there', async ({
-    page,
-  }) => {
-    await openScreen(page, '/closing/2026-11');
-    await page.getByRole('button', { name: 'Clôturer novembre' }).click();
+  test('"Retour au tableau" shows the table', async ({ page }) => {
+    await openScreen(page, '/closing/2026-10');
+    await page.getByRole('button', { name: 'Clôturer octobre' }).click();
     await page.getByRole('button', { name: 'Retour au tableau' }).click();
     await expect(page.locator('[data-screen="Table"]')).toBeVisible();
-    await expect(page.getByRole('columnheader').nth(1)).toContainText('Clôturé');
   });
 
   test('the actual column differs from the planned one only through real amounts entered on items', async ({
@@ -186,5 +183,50 @@ test.describe('closing a month', () => {
   }) => {
     await openScreen(page, '/closing/2026-10/done');
     await expect(page.locator('[data-screen="Closing"]')).toBeVisible();
+  });
+
+  test('the current month cannot be closed: a message says so and the button is disabled', async ({
+    page,
+  }) => {
+    await openScreen(page, '/closing/2026-11');
+    await expect(page.getByText('Ce mois n’est pas encore terminé.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Clôturer novembre' })).toBeDisabled();
+  });
+
+  test('a month before the budget start cannot be closed', async ({ page }) => {
+    await openScreen(page, '/closing/2025-12');
+    await expect(page.getByText('Ce mois est antérieur au début du budget.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Clôturer décembre' })).toBeDisabled();
+  });
+
+  test('the previous month must be closed first', async ({ page }) => {
+    await openScreen(page, '/closing/2026-11', { today: '2026-12-10' });
+    await expect(page.getByText('Clôturez d’abord octobre.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Clôturer novembre' })).toBeDisabled();
+    await go(page, '/closing/2026-10');
+    await page.getByRole('button', { name: 'Clôturer octobre' }).click();
+    await expect(page.locator('[data-screen="ClosingDone"]')).toBeVisible();
+    await go(page, '/closing/2026-11');
+    await expect(page.getByRole('button', { name: 'Clôturer novembre' })).toBeEnabled();
+  });
+
+  test('a month cannot be reopened while a later one is closed', async ({ page }) => {
+    await openScreen(page, '/closing/2026-10', { today: '2026-12-10' });
+    await page.getByRole('button', { name: 'Clôturer octobre' }).click();
+    await go(page, '/closing/2026-11');
+    await page.getByRole('button', { name: 'Clôturer novembre' }).click();
+    await expect(page.locator('[data-screen="ClosingDone"]')).toBeVisible();
+    await go(page, '/closing/2026-10/done');
+    await expect(page.getByText('Annulez d’abord la clôture de novembre.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Annuler la clôture' })).toBeDisabled();
+  });
+
+  test('the confirmation hides the per-day row when nothing is untracked', async ({ page }) => {
+    await openScreen(page, '/closing/2026-10/done', { seed: 'fiction-closed' });
+    await expect(page.getByText('Dépenses non suivies')).toBeVisible();
+    await openScreen(page, '/closing/2026-10', { seed: 'fiction-no-provision' });
+    await page.getByRole('button', { name: 'Clôturer octobre' }).click();
+    await expect(page.locator('[data-screen="ClosingDone"]')).toBeVisible();
+    await expect(page.getByText('Dépenses non suivies')).toHaveCount(0);
   });
 });

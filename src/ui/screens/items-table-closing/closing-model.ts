@@ -55,6 +55,33 @@ export function estimatedDays(data: BudgetData, month: Month): number {
   return monthOf(anchor.date) === month ? Math.max(0, total - dayOfMonthOf(anchor.date)) : total;
 }
 
+/**
+ * The days that carried the untracked estimate when each month was closed. The engine freezes the amounts of a closed
+ * month but not this count, so it is kept next to the settings (under a key owned by this group; the repository keeps
+ * unknown keys), written at closing and removed when the month is reopened.
+ */
+export type ClosedDays = Record<Month, number>;
+
+export function readClosedDays(settings: object): ClosedDays {
+  const raw = (settings as { closedEstimatedDays?: unknown }).closedEstimatedDays;
+  if (typeof raw !== 'object' || raw === null) return {};
+  return Object.fromEntries(
+    Object.entries(raw).filter(([, v]) => Number.isInteger(v) && (v as number) >= 0),
+  ) as ClosedDays;
+}
+
+/** The partial settings update that records (or, with `days` undefined, forgets) the days of a month. */
+export function closedDaysUpdate(
+  settings: object,
+  month: Month,
+  days: number | undefined,
+): { closedEstimatedDays: ClosedDays } {
+  const next = { ...readClosedDays(settings) };
+  if (days === undefined) delete next[month];
+  else next[month] = days;
+  return { closedEstimatedDays: next };
+}
+
 /** Untracked spending of the month per estimated day, in minor units ("33 € par jour"). */
 export function untrackedPerDay(data: BudgetData, month: Month, untracked: number): number {
   const days = estimatedDays(data, month);
@@ -62,7 +89,12 @@ export function untrackedPerDay(data: BudgetData, month: Month, untracked: numbe
 }
 
 /** Planned versus actual figures of a month, from the engine's month summary (frozen when the month is closed). */
-export function closingView(data: BudgetData, month: Month): ClosingView {
+export function closingView(
+  data: BudgetData,
+  month: Month,
+  /** The days that carried the estimate when the month was closed (see `ClosedDays`); live estimate without it. */
+  closedDays?: number,
+): ClosingView {
   const { planned, actual } = monthSummary(data, month);
   const rows: ClosingRow[] = [
     { key: 'opening', kind: 'opening', planned: planned.opening, actual: actual.opening },
@@ -91,22 +123,60 @@ export function closingView(data: BudgetData, month: Month): ClosingView {
       actual: actual.closingBalance,
     },
   );
+  const closed = isClosed(data, month);
   return {
     month,
-    closed: isClosed(data, month),
+    closed,
     rows,
-    untrackedPerDay: untrackedPerDay(data, month, actual.untracked),
+    untrackedPerDay:
+      closed && closedDays !== undefined
+        ? closedDays === 0
+          ? 0
+          : Math.round(actual.untracked / closedDays)
+        : untrackedPerDay(data, month, actual.untracked),
     planned,
     actual,
     gap: actual.closingBalance - planned.closingBalance,
   };
 }
 
+export type ClosingBlock =
+  { reason: 'beforeStart' } | { reason: 'tooEarly' } | { reason: 'previousOpen'; month: Month };
+
+/**
+ * Why a month cannot be closed (undefined when it can): it must lie between the start of the budget and the month
+ * before the current one, and the month before it must already be closed (when that month has data: not before the first checkpoint).
+ */
+export function closingBlock(data: BudgetData, month: Month, today: Day): ClosingBlock | undefined {
+  if (month < data.budget.startMonth) return { reason: 'beforeStart' };
+  if (month > defaultClosingMonth(today)) return { reason: 'tooEarly' };
+  // The chain of closings starts with the first month that has data: the budget's start, or its first checkpoint.
+  const first = data.checkpoints.map((c) => monthOf(c.date)).sort()[0];
+  const chainStart =
+    first !== undefined && first > data.budget.startMonth ? first : data.budget.startMonth;
+  const previous = addMonths(month, -1);
+  if (previous >= chainStart && !isClosed(data, previous))
+    return { reason: 'previousOpen', month: previous };
+  return undefined;
+}
+
+/** The latest closed month after `month` (it must be reopened first), or undefined when `month` can be reopened. */
+export function reopenBlock(data: BudgetData, month: Month): Month | undefined {
+  return data.closedMonths
+    .map((m) => m.month)
+    .filter((m) => m > month)
+    .sort()
+    .at(-1);
+}
+
 /** Closes the month (the planned and actual figures are frozen). Closing a closed month changes nothing. */
-export function closeMonthOf(data: BudgetData, month: Month): BudgetData {
-  return isClosed(data, month) ? data : closeMonth(data, month);
+export function closeMonthOf(data: BudgetData, month: Month, today?: Day): BudgetData {
+  if (isClosed(data, month)) return data;
+  if (today !== undefined && closingBlock(data, month, today)) return data;
+  return closeMonth(data, month);
 }
 
 export function reopenMonthOf(data: BudgetData, month: Month): BudgetData {
+  if (reopenBlock(data, month) !== undefined) return data;
   return reopenMonth(data, month);
 }

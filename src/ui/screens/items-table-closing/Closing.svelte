@@ -6,7 +6,15 @@
   import { Icon } from '../../components';
   import { formatAmount } from '../../format';
   import { formatMonthYear } from '../../format-date';
-  import { closeMonthOf, closingView, defaultClosingMonth, isValidMonth } from './closing-model';
+  import {
+    closeMonthOf,
+    closedDaysUpdate,
+    estimatedDays,
+    closingBlock,
+    closingView,
+    defaultClosingMonth,
+    isValidMonth,
+  } from './closing-model';
   import FormHeader from './FormHeader.svelte';
   import Main from './Main.svelte';
   import { monthName } from './names';
@@ -24,6 +32,16 @@
   );
   const currency = $derived(app.data?.budget.currency ?? { code: 'EUR', exponent: 2 });
   const name = $derived(monthName(month, locale));
+  const block = $derived(
+    app.data ? closingBlock($state.snapshot(app.data) as BudgetData, month, app.today) : undefined,
+  );
+  const blockText = $derived(
+    !block
+      ? undefined
+      : block.reason === 'previousOpen'
+        ? mt('closing.blocked.previousOpen', { month: monthName(block.month, locale) })
+        : mt(`closing.blocked.${block.reason}`),
+  );
   let busy = $state(false);
   let leaving = $state(false);
   let failed = $state(false);
@@ -38,11 +56,15 @@
 
   async function confirm() {
     const target = month;
+    if (block) return;
     busy = true;
     leaving = true;
     failed = false;
     try {
-      await app.update((d) => closeMonthOf(d, target));
+      // Keep the days that carry the estimate now: the per-day figure of the closed month must never move.
+      const days = estimatedDays($state.snapshot(app.data!) as BudgetData, target);
+      await app.updateSettings(closedDaysUpdate(app.settings, target, days) as never);
+      await app.update((d) => closeMonthOf(d, target, app.today));
       router.go(`/closing/${target}/done`);
     } catch {
       failed = true;
@@ -91,18 +113,24 @@
         </table>
       </div>
 
-      {#if view.untrackedPerDay !== 0}
+      {#if view.untrackedPerDay > 0}
         <div class="perday">
           <span class="big">{formatAmount(view.untrackedPerDay, currency, locale)}</span>
           <span>{mt('closing.perDay')}</span>
         </div>
       {/if}
       <div class="warning">{mt('closing.warning')}</div>
+      {#if blockText}<div class="error" role="status">{blockText}</div>{/if}
       {#if failed}<div class="error" role="alert">{mt('closing.error')}</div>{/if}
     {/if}
 
     <div class="bar">
-      <button type="button" class="primary" disabled={busy} onclick={confirm}>
+      <button
+        type="button"
+        class="primary"
+        disabled={busy || block !== undefined}
+        onclick={confirm}
+      >
         <Icon name="lock" size={20} />{mt('closing.confirm', { month: name })}
       </button>
       <button type="button" class="later" onclick={() => router.go('/table')}>

@@ -255,7 +255,7 @@ describe('names', () => {
     expect(monthName('2026-10')).toBe('octobre');
     expect(monthNameCapitalised('2026-10')).toBe('Octobre');
     expect(dayAndMonthLong('2026-12-12')).toBe('12 décembre');
-    expect(dayAndMonthLong('2026-12-01')).toBe('1er décembre');
+    expect(dayAndMonthLong('2026-12-01')).toBe('1 décembre');
     expect(monthYearShort('2026-01-15')).toBe('janv. 2026');
     expect(columnLabel('2026-11')).toBe('Nov.');
     expect(columnLabel('2027-01')).toBe('Janv.');

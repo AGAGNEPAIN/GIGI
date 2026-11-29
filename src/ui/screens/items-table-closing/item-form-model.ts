@@ -183,6 +183,10 @@ export interface Prefill {
   category?: string;
 }
 
+/** Bounds of the number of installments of a spread one-off item (the engine accepts 1..120). */
+export const MIN_INSTALLMENTS = 2;
+export const MAX_INSTALLMENTS = 120;
+
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 /** Reads `amount`, `date`, `mode` and `installments`; anything invalid is ignored. */
@@ -198,7 +202,8 @@ export function parsePrefill(query: Record<string, string | undefined>): Prefill
     query.installments !== undefined && /^\d+$/.test(query.installments)
       ? Number(query.installments)
       : NaN;
-  if (Number.isSafeInteger(n) && n >= 1) out.installments = n;
+  if (Number.isSafeInteger(n) && n >= MIN_INSTALLMENTS && n <= MAX_INSTALLMENTS)
+    out.installments = n;
   if (query.label?.trim()) out.label = query.label.trim().slice(0, 80);
   if (query.category?.trim()) out.category = query.category.trim().slice(0, 40);
   return out;
@@ -319,9 +324,10 @@ export function withPeriodicity(v: ItemFormValues, periodicity: Periodicity): It
   return { ...v, periodicity };
 }
 
-const isInt = (text: string, min: number): boolean =>
+const isInt = (text: string, min: number, max = Number.MAX_SAFE_INTEGER): boolean =>
   /^\d+$/.test(text.trim()) &&
   Number(text.trim()) >= min &&
+  Number(text.trim()) <= max &&
   Number.isSafeInteger(Number(text.trim()));
 
 export function validateForm(v: ItemFormValues): FormErrors {
@@ -335,7 +341,11 @@ export function validateForm(v: ItemFormValues): FormErrors {
   if (v.periodicity === 'every-n-months' && !isInt(v.everyNText, 1)) errors.everyN = 'error.everyN';
   if (v.type !== 'one-off' && v.end !== undefined && v.end < v.start)
     errors.end = 'error.endBeforeStart';
-  if (v.type === 'one-off' && v.spreadOn && !isInt(v.installmentsText, 2))
+  if (
+    v.type === 'one-off' &&
+    v.spreadOn &&
+    !isInt(v.installmentsText, MIN_INSTALLMENTS, MAX_INSTALLMENTS)
+  )
     errors.installments = 'error.installments';
   if (v.shared && v.type !== 'savings') {
     if (v.person.trim() === '') errors.person = 'error.person';
@@ -348,14 +358,32 @@ export function validateForm(v: ItemFormValues): FormErrors {
   return errors;
 }
 
-/** Builds the stored item. The values must be valid (see `validateForm`). */
-export function buildItem(v: ItemFormValues, id: string): StoredItem {
+/**
+ * The amount history to store. A new or single-version item has one version, from its start. With several versions, a
+ * changed amount adds a version effective from `amountFrom` (the first day of the viewed month, or today) instead of
+ * rewriting the latest one, which may lie in the past; a latest version that is not yet in force is rewritten.
+ */
+export function effectiveVersions(v: ItemFormValues, amountFrom: Day): AmountVersion[] {
   const amount = parseMoney(v.amountText) ?? 0;
   const asc = sortAsc(v.versions);
-  let versions: AmountVersion[];
-  if (asc.length === 0) versions = [{ effectiveFrom: v.start, amount }];
-  else if (asc.length === 1) versions = [{ effectiveFrom: v.start, amount }];
-  else versions = asc.map((x, i) => (i === asc.length - 1 ? { ...x, amount } : x));
+  if (v.type === 'one-off' || asc.length <= 1) return [{ effectiveFrom: v.start, amount }];
+  const latest = asc[asc.length - 1]!;
+  if (latest.amount === amount) return asc;
+  if (amountFrom <= latest.effectiveFrom)
+    return asc.map((x, i) => (i === asc.length - 1 ? { ...x, amount } : x));
+  return addVersion(asc, amountFrom, amount);
+}
+
+/**
+ * Builds the stored item. The values must be valid (see `validateForm`). `original` is the item being edited: its
+ * sharing window is kept (only the person and the rate change); a new sharing starts with the item.
+ */
+export function buildItem(
+  v: ItemFormValues,
+  id: string,
+  options: { original?: StoredItem; amountFrom?: Day } = {},
+): StoredItem {
+  const versions = effectiveVersions(v, options.amountFrom ?? v.start);
 
   const item: StoredItem = {
     id,
@@ -372,19 +400,28 @@ export function buildItem(v: ItemFormValues, id: string): StoredItem {
   if (v.type === 'one-off' && v.spreadOn)
     item.spread = { installments: Number(v.installmentsText.trim()) };
   if (v.shared && v.type !== 'savings') {
+    const kept = options.original?.sharing;
+    const window = kept
+      ? { start: kept.start, ...(kept.end !== undefined ? { end: kept.end } : {}) }
+      : {
+          start: v.start,
+          ...(v.type !== 'one-off' && v.end !== undefined ? { end: v.end } : {}),
+        };
     item.sharing = {
       person: v.person.trim(),
       rateBp: 10000 - (parsePercent(v.myShareText) ?? 5000),
-      start: v.start,
-      ...(v.type !== 'one-off' && v.end !== undefined ? { end: v.end } : {}),
+      ...window,
     };
   }
   if (v.type === 'savings' && v.goalText.trim() !== '') item.goal = parseMoney(v.goalText);
   return item;
 }
 
-/** A new identifier from the label, unique among the items. */
-export function newItemId(label: string, existing: string[]): string {
+/** Identifiers that would clash with a route ("/items/new", "/items/new/recurring", ...). */
+const RESERVED_IDS = ['new', 'recurring', 'one-off', 'variable', 'savings'];
+
+/** A new identifier from the label, unique among the items and the incomes, and never a reserved route word. */
+export function newItemId(label: string, existing: string[], incomeIds: string[] = []): string {
   const base =
     label
       .normalize('NFD')
@@ -392,8 +429,10 @@ export function newItemId(label: string, existing: string[]): string {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'item';
+  const taken = (id: string) =>
+    RESERVED_IDS.includes(id) || existing.includes(id) || incomeIds.includes(id);
   let id = base;
-  for (let i = 2; existing.includes(id); i++) id = `${base}-${i}`;
+  for (let i = 2; taken(id); i++) id = `${base}-${i}`;
   return id;
 }
 
@@ -426,12 +465,36 @@ export function deleteItem(data: BudgetData, id: string): BudgetData {
     ...data,
     items: data.items.filter((i) => i.id !== id),
     actuals: data.actuals.filter((a) => a.itemId !== id),
-    events: data.events.map((e) => ({
-      ...e,
-      activates: e.activates.filter((x) => x !== id),
-      stops: e.stops.filter((x) => x !== id),
-    })),
+    // An event that only pointed to this item has nothing left to do: it goes away with it.
+    events: data.events.flatMap((e) => {
+      const activates = e.activates.filter((x) => x !== id);
+      const stops = e.stops.filter((x) => x !== id);
+      const touched = activates.length !== e.activates.length || stops.length !== e.stops.length;
+      return touched && activates.length === 0 && stops.length === 0
+        ? []
+        : [{ ...e, activates, stops }];
+    }),
   };
+}
+
+/** Saved scenarios (stored in the settings extras) without the references to a deleted item; undefined if unchanged. */
+export function pruneScenarios<S extends { remove?: string[]; changes?: { itemId: string }[] }>(
+  scenarios: S[],
+  id: string,
+): S[] | undefined {
+  let touched = false;
+  const next = scenarios.map((s) => {
+    const remove = s.remove?.filter((x) => x !== id);
+    const changes = s.changes?.filter((c) => c.itemId !== id);
+    if (remove?.length === s.remove?.length && changes?.length === s.changes?.length) return s;
+    touched = true;
+    return {
+      ...s,
+      ...(remove ? { remove } : {}),
+      ...(changes ? { changes } : {}),
+    };
+  });
+  return touched ? next : undefined;
 }
 
 /** Planned amount of an item in a month (what the engine expects before any real amount). */
@@ -480,6 +543,8 @@ export interface SavingsPlan {
 }
 
 const STEP: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
+/** How far ahead the deposits are looked for (the engine's own occurrences, so versions and end date count). */
+const PLAN_HORIZON_MONTHS = 600;
 
 export function savingsPlan(
   data: BudgetData,
@@ -492,9 +557,6 @@ export function savingsPlan(
   const step =
     item.periodicity === 'every-n-months' ? (item.n ?? 1) : (STEP[item.periodicity] ?? 1);
   if (!Number.isInteger(step) || step < 1) return undefined;
-  const deposits = Math.ceil(goal / amount);
-  const startMonth = monthOf(item.start);
-  const first = item.dayOfMonth >= dayOfMonthOf(item.start) ? startMonth : addMonths(startMonth, 1);
   const alone: BudgetData = {
     ...data,
     items: [item],
@@ -502,17 +564,29 @@ export function savingsPlan(
     events: [],
     actuals: [],
   };
-  const saved =
-    today < item.start
-      ? 0
-      : occurrencesBetween(alone, item.start, today)
-          .filter((o) => o.itemId === item.id && o.nature === 'savings')
-          .slice(0, deposits)
-          .reduce((sum, o) => sum + o.amount, 0);
+  const deposits = occurrencesBetween(
+    alone,
+    item.start,
+    endOfMonth(addMonths(monthOf(item.start), PLAN_HORIZON_MONTHS)),
+  ).filter((o) => o.itemId === item.id && o.nature === 'savings');
+  let total = 0;
+  let count = 0;
+  let reached: Month | undefined;
+  let saved = 0;
+  for (const o of deposits) {
+    total += o.amount;
+    count++;
+    if (o.date !== undefined && o.date <= today) saved += o.amount;
+    if (total >= goal) {
+      reached = o.month;
+      break;
+    }
+  }
+  if (reached === undefined) return undefined;
   return {
-    deposits,
-    months: deposits * step,
-    reachedIn: addMonths(first, (deposits - 1) * step),
+    deposits: count,
+    months: count * step,
+    reachedIn: reached,
     saved: Math.min(saved, goal),
   };
 }

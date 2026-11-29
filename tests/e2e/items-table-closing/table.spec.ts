@@ -49,8 +49,8 @@ test('amounts come from the engine: rent 800, salary 2 400, untracked 990 in Nov
   page,
 }) => {
   await openScreen(page, '/table');
-  await expect(page.getByRole('button', { name: /^800\s€\s*, Réel/ }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: /^2.400\s€\s*, Réel/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /:\s800\s€, Réel$/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /:\s2.400\s€, Réel$/ }).first()).toBeVisible();
   const untracked = page.getByRole('row', { name: /Non suivies/ });
   await expect(untracked).toContainText(/990\s€/);
 });
@@ -59,22 +59,19 @@ test('planned, actual and closed cells are told apart by text and not only by co
   page,
 }) => {
   await openScreen(page, '/table');
-  await expect(page.getByRole('button', { name: /^800\s€\s*, Réel/ }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: /^800\s€\s*, Prévu/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /:\s800\s€, Réel$/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /:\s800\s€, Prévu$/ }).first()).toBeVisible();
   const style = (name: RegExp) =>
     page
       .getByRole('button', { name })
       .first()
       .evaluate((el) => getComputedStyle(el).borderBottomStyle);
-  expect(await style(/^800\s€\s*, Réel/)).toBe('solid');
-  expect(await style(/^800\s€\s*, Prévu/)).toBe('dashed');
-  // Close November: its column becomes "Clôturé", with a lock mark.
-  await page.goto('/?seed=fiction#/closing/2026-11');
-  await page.getByRole('button', { name: 'Clôturer novembre' }).click();
-  await expect(page.locator('[data-screen="ClosingDone"]')).toBeVisible();
-  await page.getByRole('button', { name: 'Retour au tableau' }).click();
+  expect(await style(/:\s800\s€, Réel$/)).toBe('solid');
+  expect(await style(/:\s800\s€, Prévu$/)).toBe('dashed');
+  // A closed month shows as such, with a lock mark: October closed, seen from October.
+  await openScreen(page, '/table', { seed: 'fiction-closed', today: '2026-10-20' });
   await expect(page.getByRole('columnheader').nth(1)).toContainText('Clôturé');
-  await expect(page.getByRole('button', { name: /^800\s€\s*, Clôturé/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /:\s800\s€, Clôturé$/ }).first()).toBeVisible();
 });
 
 test('horizontal scroll keeps the first column in place (sticky)', async ({ page }) => {
@@ -94,7 +91,7 @@ test('cells are buttons reachable with the keyboard and open the item for that m
   page,
 }) => {
   await openScreen(page, '/table');
-  const cell = page.getByRole('button', { name: /^800\s€\s*, Prévu/ }).first();
+  const cell = page.getByRole('button', { name: /:\s800\s€, Prévu$/ }).first();
   await cell.focus();
   await expect(cell).toBeFocused();
   await page.keyboard.press('Enter');
@@ -162,4 +159,59 @@ test('no sideways overflow: 390 px, pseudo-locale, 125 % text', async ({ page })
   );
   expect(cut).toBe(0);
   await expectTargetsBigEnough(page);
+});
+
+test('each cell has a complete accessible name: item, month, amount, status', async ({ page }) => {
+  await openScreen(page, '/table');
+  await expect(
+    page.getByRole('button', { name: /^Loyer ou crédit, Novembre 2026 : 800\s€, Réel$/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^Loyer ou crédit, Décembre 2026 : 800\s€, Prévu$/ }),
+  ).toBeVisible();
+});
+
+test('every block is its own row group with a header', async ({ page }) => {
+  await openScreen(page, '/table');
+  const groups = await page.locator('tbody').count();
+  expect(groups).toBe(3);
+  for (let i = 0; i < groups; i++)
+    await expect(page.locator('tbody').nth(i).locator('th[scope="rowgroup"]')).toHaveCount(1);
+});
+
+test('items with no occurrence in the 12 months stay reachable below the table', async ({
+  page,
+}) => {
+  await openScreen(
+    page,
+    '/items/new/one-off?label=Cadeau passé&category=Autre&amount=5000&date=2026-03-10',
+  );
+  await page.getByRole('button', { name: 'Ajouter ce poste' }).click();
+  await expect(page.locator('[data-screen="Table"]')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Postes sans montant sur ces 12 mois' }),
+  ).toBeVisible();
+  await page
+    .locator('.unlisted')
+    .getByRole('button', { name: /Cadeau passé/ })
+    .click();
+  await expect(page.locator('[data-screen="ItemForm"]')).toBeVisible();
+  await expect(page.getByLabel('Libellé')).toHaveValue('Cadeau passé');
+});
+
+test('there is no section for unlisted items when every item has a row', async ({ page }) => {
+  await openScreen(page, '/table');
+  await expect(page.locator('.unlisted')).toHaveCount(0);
+});
+
+test('savings have their own block, and the total says it leaves them out', async ({ page }) => {
+  await openScreen(
+    page,
+    '/items/new/savings?label=Voyage&category=Épargne&amount=10000&date=2026-12-28',
+  );
+  await page.getByRole('button', { name: 'Ajouter ce poste' }).click();
+  await expect(page.locator('[data-screen="Table"]')).toBeVisible();
+  await expect(page.getByRole('rowgroup').filter({ hasText: 'Épargne' }).first()).toBeVisible();
+  await expect(page.getByText('Le total des dépenses ne comprend pas l’épargne.')).toBeVisible();
+  await expectNoAxeViolation(page);
 });
