@@ -7,6 +7,7 @@ import Catalog from './ui/catalog/Catalog.svelte';
 import { commonFr } from './ui/i18n/common';
 import { registerMessages, setLocale } from './ui/i18n/index.svelte';
 import { MemoryStorage } from './ui/app/memory-storage';
+import { registerServiceWorker } from './ui/app/offline';
 
 registerMessages('fr', commonFr);
 
@@ -31,3 +32,4 @@ async function start(): Promise<void> {
   mount(Shell, { target });
 }
 void start();
+registerServiceWorker();
