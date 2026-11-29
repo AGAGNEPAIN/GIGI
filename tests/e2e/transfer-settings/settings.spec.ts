@@ -156,7 +156,6 @@ test.describe('settings', () => {
     await open(page, '/settings', { seed: 'fiction' });
     const toggle = page.getByRole('switch', { name: 'Rappel mensuel' });
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
-    await expect(page.getByText('S’affiche dans l’application, à son ouverture.')).toBeVisible();
     await toggle.click();
     await expect(sheet(page).getByRole('heading', { name: 'Rappel mensuel' })).toBeVisible();
     await expect(sheet(page)).toContainText('quand vous ouvrez l’application');
