@@ -5,6 +5,7 @@
   import { Button, Card, Icon } from '../../../components';
   import { formatDayWithYear, formatMonthYear } from '../../../format-date';
   import { LOCALE, m, mp } from '../msg';
+  import BackLink from '../ui/BackLink.svelte';
   import Hero from '../ui/Hero.svelte';
   import ListRow from '../ui/ListRow.svelte';
   import Note from '../ui/Note.svelte';
@@ -51,21 +52,15 @@
   }
 </script>
 
-<ScreenFrame screen="Events" tab="settings">
-  <div class="back">
-    <button type="button" onclick={() => router.go('/settings')}>
-      <span class="flip"><Icon name="chevron" size={16} stroke={2.6} /></span>
-      {m('events.back')}
-    </button>
-  </div>
+<ScreenFrame screen="Events" tab="settings" top={0.75}>
+  <BackLink label={m('events.back')} onback={() => router.go('/settings')} />
   <Hero title={m('events.title')} subtitle={m('events.subtitle')} />
 
   {#if rows.length > 0}
-    <Card radius={20} shadow={0} padding="0">
+    <Card radius={22} padding="0">
       {#each rows as row, i (row.id)}
         <ListRow
           first={i === 0}
-          chevron={false}
           title={row.name}
           sub={`${whenText(row.when)} · ${mp('events.linked', row.linked)}`}
           onclick={() => router.go(`/settings/events/${row.id}`)}
@@ -95,23 +90,6 @@
 <style>
   .push {
     margin-top: auto;
-  }
-  .back button {
-    min-height: var(--min-target);
-    border: 0;
-    background: transparent;
-    color: var(--violet-text);
-    font-family: inherit;
-    font-size: 1rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0;
-    cursor: pointer;
-  }
-  .flip {
-    display: inline-flex;
-    transform: scaleX(-1);
+    padding-bottom: 0.75rem;
   }
 </style>

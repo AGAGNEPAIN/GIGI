@@ -47,10 +47,11 @@ describe('eventWhen', () => {
 
 describe('eventRows', () => {
   const rows = eventRows(seed.data, TODAY);
-  it('lists switched-on and switched-off events together by date, with how many items they link', () => {
+  it('lists switched-on and switched-off events together in the order things happen next, with how many items they link', () => {
+    // The childcare started in September and ends in June: it comes after the move of March.
     expect(rows.map((r) => [r.name, r.enabled, r.linked])).toEqual([
+      ['Déménagement', true, 4],
       ['Garde d’enfant', true, 2],
-      ['Déménagement', true, 2],
       ['Voyage d’été', false, 3],
     ]);
   });

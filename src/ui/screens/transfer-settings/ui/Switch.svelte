@@ -59,7 +59,8 @@
     margin-top: -0.6875rem;
     border-radius: 50%;
     box-sizing: border-box;
-    background: var(--ink);
+    background: #c9bdfb;
+    border: 2px solid var(--border-color);
   }
   .on .knob {
     left: auto;

@@ -33,7 +33,7 @@
   <Card radius={22} padding="0">
     <ul class="list">
       <li class="done">
-        <span class="check"><Icon name="check" size={16} stroke={3} /></span>
+        <span class="check"><Icon name="check" size={14} stroke={3} /></span>
         <span class="label">{mp('import.done.items', count)}</span>
         <span class="detail">{m('import.done.done')}</span>
       </li>
@@ -72,20 +72,25 @@
   li {
     display: flex;
     align-items: center;
-    gap: 0.875rem;
-    min-height: 3.125rem;
+    gap: 0.75rem;
+    min-height: 3.5rem;
     padding: 0 1rem;
     border-top: 2px solid var(--separator);
   }
   li:first-child {
     border-top: 0;
   }
+  /* The mockup adds the separator to the 56 px of the row. */
+  li + li {
+    min-height: 3.625rem;
+  }
+  /* The ticked circle of the mockup is 29 px, the empty ones 26 px. */
   .check {
     flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.8125rem;
+    height: 1.8125rem;
     border-radius: 50%;
-    border: 2px solid var(--border-color);
+    border: var(--border);
     background: var(--mint);
     color: #14121f;
     display: flex;
@@ -93,7 +98,9 @@
     justify-content: center;
   }
   .check.empty {
-    background: transparent;
+    width: 1.625rem;
+    height: 1.625rem;
+    background: var(--card);
   }
   .label {
     flex: 1;
@@ -107,7 +114,6 @@
     color: var(--text-secondary);
   }
   .muted {
-    font-size: 0.875rem;
     font-weight: 700;
     color: var(--violet-text);
   }

@@ -124,7 +124,7 @@ class ImportWizard {
   async loadDemo(): Promise<boolean> {
     const demo = await loadDemoFiles();
     if (!demo) return false;
-    const source = sourceFromCsv(demo.DEMO_IMPORT_NAME, demo.demoImportCsv());
+    const source = sourceFromSheets(demo.DEMO_IMPORT_SHEET_FILE, demo.demoImportSheets());
     if (!source) return false;
     this.setSource(source);
     return true;

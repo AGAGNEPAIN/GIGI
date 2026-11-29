@@ -63,7 +63,7 @@ export function transferSettingsSeed(): {
   };
   const bike: Income = {
     id: 'bike',
-    label: 'Vente d’un vélo',
+    label: "Vente d'un vélo",
     type: 'one-off',
     periodicity: 'one-off',
     start: '2026-12-05',
@@ -73,8 +73,16 @@ export function transferSettingsSeed(): {
     ...base,
     incomes: [salary, bonus, bike],
     items: [
-      ...base.items,
+      // The rent and the car insurance are called by their short names in the lists of the mockups.
+      ...base.items.map((i) =>
+        i.id === 'rent'
+          ? { ...i, label: 'Loyer' }
+          : i.id === 'car'
+            ? { ...i, label: 'Assurance' }
+            : i,
+      ),
       monthly('new-rent', 'Nouveau loyer', 'Logement', 950, 5, '2027-03-01'),
+      monthly('new-internet', 'Nouvel Internet', 'Télécom', 30, 12, '2027-03-01'),
       monthly('childcare', 'Garde d’enfant', 'Famille', 60, 3, '2026-09-01'),
       monthly('canteen', 'Cantine', 'Famille', 30, 4, '2026-09-01'),
       oneOff('trip-train', 'Train', 120, '2027-07-05'),
@@ -86,8 +94,8 @@ export function transferSettingsSeed(): {
         id: 'moving',
         name: 'Déménagement',
         date: '2027-03-01',
-        activates: ['new-rent'],
-        stops: ['rent'],
+        activates: ['new-rent', 'new-internet'],
+        stops: ['rent', 'internet'],
       },
       {
         id: 'childcare-event',
@@ -124,6 +132,74 @@ export function transferSettingsSeed(): {
   };
 }
 
+/**
+ * The settings menu as the mockup shows it: one income, three events (two switched on), three scenarios, a
+ * monthly reminder and a backup 34 days old.
+ */
+export function transferSettingsMenuSeed(): ReturnType<typeof transferSettingsSeed> {
+  const full = transferSettingsSeed();
+  const base = fictionalBudget();
+  const scenarios: Scenario[] = [
+    ...full.data.scenarios,
+    { id: 'no-subscriptions', name: 'Sans abonnements', remove: ['subs'], changes: [] },
+  ];
+  return {
+    data: { ...base, events: full.data.events, items: full.data.items, scenarios },
+    today: full.today,
+    settings: full.settings,
+  };
+}
+
+/** Only the items the new-event mockup lists: the new rent, the current rent and the electricity. */
+export function transferSettingsEventFormSeed(): ReturnType<typeof transferSettingsSeed> {
+  const base = fictionalBudget();
+  const rent = base.items.find((i) => i.id === 'rent')!;
+  const power = base.items.find((i) => i.id === 'power')!;
+  return {
+    data: {
+      ...base,
+      items: [
+        monthly('new-rent', 'Nouveau loyer', 'Logement', 950, 5, '2027-03-01'),
+        { ...rent, label: 'Loyer actuel' },
+        power,
+      ],
+    },
+    today: '2026-11-28',
+    settings: {},
+  };
+}
+
+/**
+ * Only the items the new-scenario mockup lists (car insurance, fuel, subscriptions), with both balances raised
+ * by the same 85.46 so that the low point without the car comes out at 410.00 as in the mockup (a shift of every
+ * balance keeps the estimated daily spending, which depends on the gap between the two).
+ */
+export function transferSettingsScenarioFormSeed(): ReturnType<typeof transferSettingsSeed> {
+  const base = fictionalBudget();
+  const byId = (id: string) => base.items.find((i) => i.id === id)!;
+  return {
+    data: {
+      ...base,
+      items: [byId('car'), byId('fuel'), byId('subs')],
+      checkpoints: base.checkpoints.map((c) => ({ ...c, amount: c.amount + 8546 })),
+    },
+    today: '2026-11-28',
+    settings: {},
+  };
+}
+
+registerSeed('transfer-settings-menu', () => {
+  const s = transferSettingsMenuSeed();
+  return { data: s.data, today: s.today, settings: s.settings };
+});
+registerSeed('transfer-settings-event-form', () => {
+  const s = transferSettingsEventFormSeed();
+  return { data: s.data, today: s.today, settings: s.settings };
+});
+registerSeed('transfer-settings-scenario-form', () => {
+  const s = transferSettingsScenarioFormSeed();
+  return { data: s.data, today: s.today, settings: s.settings };
+});
 registerSeed('transfer-settings', () => {
   const s = transferSettingsSeed();
   return { data: s.data, today: s.today, settings: s.settings };

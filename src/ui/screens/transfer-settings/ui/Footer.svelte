@@ -9,7 +9,7 @@
 </script>
 
 <!-- The bar of the mockups: white band with a top border, pinned under the scrolling content. -->
-<footer class="bar" class:bare>{@render children()}</footer>
+<div class="bar" class:bare>{@render children()}</div>
 
 <style>
   .bar {
@@ -23,7 +23,7 @@
   }
   .bare {
     margin: 0;
-    padding: 0 0 0.75rem;
+    padding: 0 0 0.125rem;
     background: transparent;
     border-top: 0;
   }
