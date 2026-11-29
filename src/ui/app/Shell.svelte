@@ -4,6 +4,7 @@
   import { findRoute } from './routes';
   import { PATHS } from './paths';
   import { t } from '../i18n/index.svelte';
+  import PwaManager from './PwaManager.svelte';
 
   const app = getApp();
   const route = $derived(findRoute(router.path));
@@ -17,6 +18,7 @@
   });
 </script>
 
+<PwaManager />
 {#if app.status === 'loading'}
   <main data-screen="Loading" aria-busy="true"></main>
 {:else if app.status === 'incompatible' || app.status === 'corrupt'}

@@ -2,6 +2,8 @@
   import { formatAmount } from '../../../format';
   import { getApp } from '../../../app/app.svelte';
   import { router } from '../../../app/router.svelte';
+  import InstallCard from '../../../app/InstallCard.svelte';
+  import StorageNote from '../../../app/StorageNote.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
   import { Button, Card, DayGrid, Icon, SectionTitle, Sheet, Toggle } from '../../../components';
   import { LOCALE, m, mp } from '../msg';
@@ -215,6 +217,8 @@
       </Card>
     </section>
 
+    <InstallCard />
+
     <section>
       <SectionTitle>{m('settings.backup')}</SectionTitle>
       <div class="backup" class:stale={status.stale}>
@@ -229,6 +233,7 @@
           {m('settings.backup.restore')}
         </Button>
       </div>
+      <StorageNote />
     </section>
 
     <section class="last">

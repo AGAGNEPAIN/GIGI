@@ -10,9 +10,13 @@
 html {
   font-size: 100%; /* scalable text: everything in rem */
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Installed app: no pull-to-refresh or rubber-band glitch (screens scroll in their own container). */
+  overscroll-behavior: none;
 }
 body {
   margin: 0;
+  overscroll-behavior: none;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
