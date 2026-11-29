@@ -70,6 +70,11 @@ describe('firstDueStart', () => {
     expect(firstDueStart('2026-11-28', 12, 15)).toBe('2026-12-01');
     expect(firstDueStart('2026-11-28', 11, 28)).toBe('2026-11-01');
     expect(firstDueStart('2026-11-28', 11, 15)).toBe('2027-11-01');
+    // Quarterly: a due month whose day has passed continues the cycle (Nov, Feb, May, Aug), it does not skip a year.
+    expect(firstDueStart('2026-11-28', 11, 5, 3)).toBe('2027-02-01');
+    expect(firstDueStart('2026-11-28', 2, 15, 3)).toBe('2027-02-01');
+    expect(firstDueStart('2026-11-28', 12, 15, 3)).toBe('2026-12-01');
+    expect(firstDueStart('2026-11-28', 1, 10, 3)).toBe('2027-01-01');
   });
   it('clamps the day to the end of a short month', () => {
     expect(firstDueStart('2026-11-28', 2, 31)).toBe('2027-02-01');
@@ -91,7 +96,9 @@ describe('due month of quarterly and yearly entries', () => {
   });
   it('steps a quarterly charge by three months from its due month', () => {
     const data = buildBudget(withCharge(baseState(), 'quarterly', 2, 31), TODAY);
+    // The cycle is Feb, May, Aug, Nov: with today on 28 Nov 2026 the first hit is the 30 Nov 2026.
     expect(datesOf(data, 'ins', '2020-01-01', '2027-12-31')).toEqual([
+      '2026-11-30',
       '2027-02-28',
       '2027-05-31',
       '2027-08-31',
@@ -260,10 +267,9 @@ describe('due month of quarterly and yearly entries', () => {
           expect(d >= anchor).toBe(true);
           expect((Number(d.slice(5, 7)) - month + 120) % step).toBe(0);
         }
-        // The first hit is in the chosen month.
-        expect(Number(dates[0]!.slice(5, 7))).toBe(month);
+        // The first hit is the first date of the cycle that is not before the anchor: at most one period later.
         expect(monthIndex(monthOf(dates[0]!)) - monthIndex(monthOf(anchor))).toBeLessThanOrEqual(
-          12,
+          step,
         );
       }),
       { numRuns: 300 },

@@ -410,13 +410,15 @@ export const needsMonth = (e: { periodicity: EntryPeriodicity; month?: number })
  * places the occurrences of a quarterly or yearly entry at its start month plus multiples of the step, so this is the
  * start to give the entry.
  */
-export function firstDueStart(anchor: Day, month: number, day: number): Day {
+export function firstDueStart(anchor: Day, month: number, day: number, step = 12): Day {
   const year = Number(anchor.slice(0, 4));
-  const mm = String(month).padStart(2, '0');
-  const thisYear = clampedDay(`${year}-${mm}`, day);
-  return startOfMonth(
-    monthOf(thisYear >= anchor ? thisYear : clampedDay(`${year + 1}-${mm}`, day)),
-  );
+  // The due months of the cycle are `month` + k * step months; take the first one whose due date is not before the anchor.
+  for (let k = -Math.ceil(12 / step); k <= 2 * Math.ceil(12 / step); k++) {
+    const due = addMonths(`${year}-${String(month).padStart(2, '0')}`, k * step);
+    const date = clampedDay(due, day);
+    if (date >= anchor) return startOfMonth(monthOf(date));
+  }
+  return startOfMonth(monthOf(clampedDay(`${year + 1}-${String(month).padStart(2, '0')}`, day)));
 }
 
 /** Start of an income or charge: the budget start, or the month of its first due date when it is not monthly. */
@@ -427,7 +429,7 @@ function entryStart(
 ): Day {
   return e.periodicity === 'monthly' || !isMonthNumber(e.month)
     ? budgetStart
-    : firstDueStart(anchor, e.month, e.day);
+    : firstDueStart(anchor, e.month, e.day, e.periodicity === 'quarterly' ? 3 : 12);
 }
 
 /** The earlier balance, when it can really be used (valid date and amount). */
