@@ -1,0 +1,169 @@
+<script lang="ts">
+  import ScreenFrame from '../../app/ScreenFrame.svelte';
+  import { getApp } from '../../app/app.svelte';
+  import { router } from '../../app/router.svelte';
+  import { Button, Card, Icon } from '../../components';
+  import Amount from '../../components/Amount.svelte';
+  import { formatAmount } from '../../format';
+  import { formatDay } from '../../format-date';
+  import { t } from '../../i18n/index.svelte';
+  import { saveCheckpoint } from './checkpoint-actions';
+  import { assessEntry, parseQuerySigned } from './checkpoint-model';
+  import FlowHeader from './FlowHeader.svelte';
+  import { parseQueryDay } from './simulate-model';
+  import { withQuery } from './query';
+  import ScreenBody from './ScreenBody.svelte';
+
+  const app = getApp();
+  const query = router.query;
+  const amount = parseQuerySigned(query.amount);
+  const date = parseQueryDay(query.date);
+  const editId = query.edit;
+  const data = app.data;
+  const assessment =
+    data && amount !== undefined && date !== undefined
+      ? assessEntry(data, date, amount, editId)
+      : undefined;
+  const currency = data?.budget.currency ?? { code: 'EUR', exponent: 2 };
+  const negativeWord = t('common.negativeWord');
+  let saving = $state(false);
+
+  // Opened without a balance to confirm (or with nothing to compare it with): back to the form.
+  $effect(() => {
+    if (!assessment || assessment.expected === undefined) router.replace('/checkpoint');
+  });
+
+  function back() {
+    router.go(withQuery('/checkpoint', { amount, date, edit: editId }));
+  }
+
+  async function confirm() {
+    if (saving || amount === undefined || date === undefined) return;
+    saving = true;
+    const id = await saveCheckpoint(app, { id: editId, date, amount });
+    router.go(`/checkpoint/saved?id=${encodeURIComponent(id)}`);
+  }
+
+  const gap = $derived(
+    assessment?.expected !== undefined && amount !== undefined ? amount - assessment.expected : 0,
+  );
+</script>
+
+<ScreenFrame screen="ConfirmBalance" state="unusual">
+  <ScreenBody gap={1.125}>
+    <FlowHeader backLabel={t('common.back')} onback={back} title={t('hcs.checkpoint.title')} />
+
+    {#if assessment && assessment.expected !== undefined && amount !== undefined && date}
+      <div class="intro">
+        <span class="mark" aria-hidden="true"><Icon name="warning" size={28} stroke={2.6} /></span>
+        <h1>{t('hcs.confirm.title')}</h1>
+        <p>{t('hcs.confirm.body')}</p>
+      </div>
+
+      <div class="cards">
+        <Card radius={22} shadow={0} padding="0.875rem 1rem" element="section">
+          <div class="figure">
+            <span class="label">{t('hcs.confirm.expected')}</span>
+            <span class="value">
+              <Amount units={assessment.expected} {currency} {negativeWord} />
+            </span>
+            <span class="label">{t('hcs.onDay', { date: formatDay(date) })}</span>
+          </div>
+        </Card>
+        <Card tone="yellow" radius={22} shadow={0} padding="0.875rem 1rem" element="section">
+          <div class="figure">
+            <span class="label strong">{t('hcs.confirm.entered')}</span>
+            <span class="value"><Amount units={amount} {currency} {negativeWord} /></span>
+            <span class="label bold">
+              {t('hcs.confirm.gap', {
+                amount: formatAmount(gap, currency, 'fr-FR', { signed: true }),
+              })}
+            </span>
+          </div>
+        </Card>
+      </div>
+
+      <p class="note">{t('hcs.confirm.note')}</p>
+
+      <div class="actions">
+        <Button size="lg" onclick={confirm}>{t('hcs.confirm.yes')}</Button>
+        <Button variant="secondary" size="md" onclick={back}>{t('hcs.confirm.no')}</Button>
+      </div>
+    {/if}
+  </ScreenBody>
+</ScreenFrame>
+
+<style>
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  .mark {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--yellow);
+    color: var(--on-accent);
+    border: var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  h1 {
+    margin: 0.375rem 0 0;
+    font-size: 2.125rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .intro p {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+  }
+  .figure {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .label.strong,
+  .label.bold {
+    color: inherit;
+    font-weight: 600;
+  }
+  .label.bold {
+    font-weight: 700;
+  }
+  .value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .note {
+    margin: 0;
+    background: var(--card);
+    border: 2px dashed var(--border-color);
+    border-radius: 16px;
+    padding: 0.75rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-bottom: 0.75rem;
+  }
+</style>
