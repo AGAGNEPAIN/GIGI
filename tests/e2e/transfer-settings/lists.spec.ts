@@ -19,8 +19,8 @@ test.describe('incomes', () => {
     );
     await expect(page.getByRole('button', { name: /Prime annuelle/ })).toContainText('600 €');
     await expect(page.getByText('Ponctuels à venir')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Vente d’un vélo/ })).toContainText('Le 5 déc.');
-    await expect(page.getByRole('button', { name: /Vente d’un vélo/ })).toContainText('150 €');
+    await expect(page.getByRole('button', { name: /Vente d'un vélo/ })).toContainText('Le 5 déc.');
+    await expect(page.getByRole('button', { name: /Vente d'un vélo/ })).toContainText('150 €');
   });
 
   test('in December the one-off counts in this month’s total', async ({ page }) => {
@@ -161,12 +161,12 @@ test.describe('events', () => {
     await expect(
       page.getByText('Un événement active ou arrête un groupe de postes.'),
     ).toBeVisible();
-    const rows = page.locator('main .row');
+    const rows = page.locator('main .split');
     await expect(rows).toHaveCount(3);
-    await expect(rows.nth(0)).toContainText('Garde d’enfant');
-    await expect(rows.nth(0)).toContainText('Jusqu’en juin 2027 · 2 postes liés');
-    await expect(rows.nth(1)).toContainText('Déménagement');
-    await expect(rows.nth(1)).toContainText('Dès le 1er mars 2027 · 2 postes liés');
+    await expect(rows.nth(0)).toContainText('Déménagement');
+    await expect(rows.nth(0)).toContainText('Dès le 1er mars 2027 · 4 postes liés');
+    await expect(rows.nth(1)).toContainText('Garde d’enfant');
+    await expect(rows.nth(1)).toContainText('Jusqu’en juin 2027 · 2 postes liés');
     await expect(rows.nth(2)).toContainText('Voyage d’été');
     await expect(rows.nth(2)).toContainText('Juillet 2027 · 3 postes liés');
     await expect(page.getByRole('switch', { name: 'Activer Déménagement' })).toHaveAttribute(
@@ -232,10 +232,10 @@ test.describe('events', () => {
     await page.getByRole('button', { name: 'Arrête des postes' }).click();
     await page.getByRole('button', { name: /^Date/ }).click();
     await sheet(page).getByRole('button', { name: '1', exact: true }).click();
-    await page.getByLabel(/Assurance auto/).check();
+    await page.getByLabel(/Assurance/).check();
     await page.getByLabel(/Carburant/).check();
     await expect(page.getByTestId('event-sentences')).toContainText(
-      's’arrêtent : Assurance auto, Carburant',
+      's’arrêtent : Assurance, Carburant',
     );
     await page.getByRole('button', { name: 'Créer l’événement' }).click();
     await expect(screen(page, 'Events')).toBeVisible();
@@ -260,7 +260,7 @@ test.describe('events', () => {
       '/settings/events/new?name=D%C3%A9m%C3%A9nagement&date=2027-03-01&items=new-rent',
     );
     await expect(page.getByLabel('Nom de l’événement')).toHaveValue('Déménagement');
-    await expect(page.getByRole('button', { name: /^Date/ })).toContainText('1er mars 2027');
+    await expect(page.getByRole('button', { name: /^Date/ })).toContainText('1 mars 2027');
     await expect(page.getByRole('button', { name: /^Fin/ })).toContainText('Sans fin');
     await expect(page.getByLabel(/Nouveau loyer/)).toBeChecked();
     await expect(page.getByLabel(/Électricité/)).not.toBeChecked();
@@ -268,7 +268,7 @@ test.describe('events', () => {
     await expect(page.getByRole('heading', { name: 'Modifier l’événement' })).toBeVisible();
     await expect(page.getByLabel(/Nouveau loyer/)).toBeChecked();
     await page.getByRole('button', { name: 'Arrête des postes' }).click();
-    await expect(page.getByLabel(/Loyer ou crédit/)).toBeChecked();
+    await expect(page.getByLabel(/Loyer/)).toBeChecked();
     await page.getByLabel('Nom de l’événement').fill('Nouveau logement');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     const moving = (await stored(page, 'budget')).data.events.find(
@@ -276,8 +276,8 @@ test.describe('events', () => {
     );
     expect(moving).toMatchObject({
       name: 'Nouveau logement',
-      activates: ['new-rent'],
-      stops: ['rent'],
+      activates: ['new-rent', 'new-internet'],
+      stops: ['rent', 'internet'],
     });
   });
 
@@ -325,9 +325,9 @@ test.describe('scenarios', () => {
     await expect(cards.nth(0)).toContainText('Budget actuel');
     await expect(cards.nth(0)).toContainText('Votre budget de référence');
     await expect(cards.nth(1)).toContainText('Sans voiture');
-    await expect(cards.nth(1)).toContainText('Sans Assurance auto, Carburant');
+    await expect(cards.nth(1)).toContainText('Sans assurance ni carburant');
     await expect(cards.nth(2)).toContainText('Nouvel appartement');
-    await expect(cards.nth(2)).toContainText('Loyer ou crédit à 950 € dès le 1er mars 2027');
+    await expect(cards.nth(2)).toContainText('Loyer à 950 € dès mars');
     const low = async (id: string) =>
       (
         await page.getByTestId(`low-point-${id}`).locator('[aria-hidden="true"]').innerText()
@@ -359,7 +359,7 @@ test.describe('scenarios', () => {
 
   test('another scenario can be shown on the chart', async ({ page }) => {
     await open(page, '/settings/scenarios');
-    await page.getByRole('button', { name: 'Nouvel appartement', exact: true }).click();
+    await page.locator('[data-scenario="new-flat"]').click();
     await expect(page.getByRole('img', { name: /scénario Nouvel appartement/ })).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Modifier « Nouvel appartement »' }),
@@ -399,7 +399,7 @@ test.describe('scenarios', () => {
     await page.getByLabel('Nom du scénario').fill('Loyer à 900');
     await page.getByRole('button', { name: '+ Changer un montant ou une date' }).click();
     await expect(sheet(page).getByRole('button', { name: 'Ajouter ce changement' })).toBeDisabled();
-    await sheet(page).getByRole('button', { name: 'Loyer ou crédit' }).click();
+    await sheet(page).getByRole('button', { name: 'Loyer', exact: true }).click();
     await clearKeypad(page);
     await typeOnKeypad(page, '900');
     await sheet(page)
@@ -407,8 +407,8 @@ test.describe('scenarios', () => {
       .click();
     await sheet(page).getByRole('button', { name: '1', exact: true }).click();
     await sheet(page).getByRole('button', { name: 'Ajouter ce changement' }).click();
-    await expect(page.getByLabel(/Changer « Loyer ou crédit »/)).toBeChecked();
-    await expect(page.locator('label', { hasText: 'Changer « Loyer ou crédit »' })).toContainText(
+    await expect(page.getByLabel(/Changer « Loyer »/)).toBeChecked();
+    await expect(page.locator('label', { hasText: 'Changer « Loyer »' })).toContainText(
       '900 € dès le 1er nov. 2026',
     );
     await page.getByRole('button', { name: 'Créer le scénario' }).click();
@@ -421,7 +421,7 @@ test.describe('scenarios', () => {
   }) => {
     await open(page, '/settings/scenarios/new?name=Sans%20voiture&remove=car,fuel');
     await expect(page.getByLabel('Nom du scénario')).toHaveValue('Sans voiture');
-    await expect(page.getByLabel(/Retirer « Assurance auto »/)).toBeChecked();
+    await expect(page.getByLabel(/Retirer « Assurance »/)).toBeChecked();
     await expect(page.getByLabel(/Retirer « Carburant »/)).toBeChecked();
     await expect(page.getByLabel(/Retirer « Abonnements »/)).not.toBeChecked();
     await open(page, '/settings/scenarios/no-car');

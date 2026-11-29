@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import './local-tokens.css';
   import ScreenFrame from '../../../app/ScreenFrame.svelte';
   import type { TabId } from '../../../app/paths';
 
@@ -12,7 +13,7 @@
     top?: number;
     footer?: Snippet;
   }
-  let { screen, tab, state, gap, top, children, footer }: Props = $props();
+  let { screen, tab, state, gap = 0.875, top = 0.75, children, footer }: Props = $props();
 </script>
 
 <!-- The shared frame (it renders the page's main landmark). -->

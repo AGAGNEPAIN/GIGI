@@ -5,7 +5,7 @@
   import { router } from '../../../app/router.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
   import ScreenHeader from '../ui/Header.svelte';
-  import { Button, Card } from '../../../components';
+  import { Button, Card, Icon } from '../../../components';
   import { formatAmount } from '../../../format';
   import { demoParam } from '../demo-hooks';
   import { LOCALE, m, mp } from '../msg';
@@ -102,6 +102,7 @@
               <span class="detail">{m(v.detailKey, v.params)}</span>
             </span>
             <span class="pill" class:yellow={v.tone === 'yellow'}>{m(v.badgeKey)}</span>
+            <Icon name="chevron" size={16} stroke={2.4} />
           </li>
         {/each}
       </ul>
@@ -176,6 +177,7 @@
   }
   .detail {
     font-size: 0.8125rem;
+    line-height: 1.25;
     font-weight: 500;
     color: var(--text-secondary);
   }

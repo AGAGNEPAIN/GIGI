@@ -10,17 +10,17 @@
   let { backLabel, onback, title, right }: Props = $props();
 </script>
 
-<!-- The mockups' header sits closer to the top and the edge than the screen content does. -->
+<!-- The mockups' header: 44 px high, 10 px from the edges (the content is 18 px from them), 20 px above the title. -->
 <div class="header" class:titled={!!title}>
   <ScreenHeader {backLabel} {onback} {title} {right} />
 </div>
 
 <style>
   .header {
-    margin: -0.625rem 0.125rem 0.625rem -0.5rem;
+    margin: 0 0.125rem 0.375rem -0.5rem;
   }
-  /* The form screens of the mockups keep their header inside the padded content: 22 px lower. */
+  /* A titled header (form screens) is set by its screen. */
   .titled {
-    margin-top: 0.75rem;
+    margin-bottom: 0.625rem;
   }
 </style>

@@ -21,9 +21,9 @@ test.describe('restore', () => {
     await open(page, '/restore?demo=valid', { seed: 'none' });
     await expect(page.getByText('gigi-sauvegarde-2026-11-20.json')).toBeVisible();
     await expect(page.getByText('Sauvegarde du 20 nov. 2026 · version 1')).toBeVisible();
-    await expect(page.getByText('1 revenu · 7 postes')).toBeVisible();
-    await expect(page.getByText('2 soldes')).toBeVisible();
-    await expect(page.getByText('0 mois')).toBeVisible();
+    await expect(page.getByText('1 revenu · 9 postes')).toBeVisible();
+    await expect(page.getByText('6 soldes')).toBeVisible();
+    await expect(page.getByText('3 mois')).toBeVisible();
     await expect(
       page.getByText('Fichier valide et compatible avec cette version de GIGI.'),
     ).toBeVisible();
@@ -32,7 +32,7 @@ test.describe('restore', () => {
     await page.getByRole('button', { name: 'Restaurer mes données' }).click();
     await expect(page).toHaveURL(/#\/home$/);
     const budget = await stored(page, 'budget');
-    expect(budget.data.items).toHaveLength(7);
+    expect(budget.data.items).toHaveLength(9);
     expect(budget.data.incomes[0].label).toBe('Salaire');
   });
 

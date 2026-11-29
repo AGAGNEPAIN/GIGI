@@ -7,7 +7,9 @@
   import { formatAmount } from '../../../format';
   import { formatDayWithYear } from '../../../format-date';
   import { LOCALE, m } from '../msg';
+  import BackLink from '../ui/BackLink.svelte';
   import Hero from '../ui/Hero.svelte';
+  import { monthName } from '../incomes/income-model';
   import { compareCurves, scenarioCards, scenarioParts, type ScenarioPart } from './scenario-model';
 
   const app = getApp();
@@ -24,10 +26,28 @@
   const curves = $derived(data && shown ? compareCurves(data, shown) : undefined);
   const hasCurve = $derived(curves !== undefined && curves.base.length > 1);
 
+  /** "assurance", "assurance ni carburant", "assurance, loyer ni carburant": names in running text. */
+  function nameList(names: string[]): string {
+    const lower = names.map((n) => n.charAt(0).toLocaleLowerCase(LOCALE) + n.slice(1));
+    if (lower.length === 1) return lower[0]!;
+    return `${lower.slice(0, -1).join(', ')}${m('scenarios.part.removeAnd')}${lower.at(-1)}`;
+  }
+  /** The first of a month within the next twelve months reads as just the month ("dès mars"). */
+  function monthOnly(day: string): string | undefined {
+    if (!day.endsWith('-01')) return undefined;
+    const months =
+      (Number(day.slice(0, 4)) - Number(app.today.slice(0, 4))) * 12 +
+      Number(day.slice(5, 7)) -
+      Number(app.today.slice(5, 7));
+    return months >= 0 && months < 12 ? monthName(Number(day.slice(5, 7)), LOCALE) : undefined;
+  }
   function partText(p: ScenarioPart): string {
-    if (p.kind === 'remove') return m('scenarios.part.remove', { names: p.names.join(', ') });
+    if (p.kind === 'remove') return m('scenarios.part.remove', { names: nameList(p.names) });
     if (p.amount === undefined) return m('scenarios.part.changed', { label: p.label });
     const amount = formatAmount(p.amount, currency, LOCALE);
+    const month = p.from ? monthOnly(p.from) : undefined;
+    if (p.from && month)
+      return m('scenarios.part.changeFromMonth', { label: p.label, amount, month });
     return p.from
       ? m('scenarios.part.changeFrom', {
           label: p.label,
@@ -42,13 +62,8 @@
   };
 </script>
 
-<ScreenFrame screen="Scenarios" tab="settings" top={0.75}>
-  <div class="back">
-    <button type="button" onclick={() => router.go('/settings')}>
-      <span class="flip"><Icon name="chevron" size={16} stroke={2.6} /></span>
-      {m('scenarios.back')}
-    </button>
-  </div>
+<ScreenFrame screen="Scenarios" tab="settings" top={0.75} gap={0.75}>
+  <BackLink label={m('scenarios.back')} onback={() => router.go('/settings')} />
   <Hero title={m('scenarios.title')} subtitle={m('scenarios.subtitle')} />
 
   <div class="cards" role="group" aria-label={m('scenarios.shown')}>
@@ -78,6 +93,8 @@
         <button
           type="button"
           class="card"
+          class:selected={shown?.id === card.id}
+          aria-pressed={shown?.id === card.id}
           data-scenario={card.id}
           onclick={() => (shownId = card.id)}
         >
@@ -88,34 +105,20 @@
   </div>
 
   {#if shown && curves && hasCurve}
-    <Card radius={20} shadow={0} padding="0.75rem 0.875rem">
+    <Card radius={22} padding="0.625rem 0.875rem 0.5rem">
       <CashCurve
         series={[
           { values: curves.base, variant: 'compare' },
           { values: curves.variant, variant: 'main' },
         ]}
         label={m('scenarios.chart.label', { name: shown.name })}
-        height={110}
+        height={96}
       />
       <div class="legend">
         <span><i class="dash"></i>{m('scenarios.current')}</span>
         <span><i class="solid"></i>{shown.name}</span>
       </div>
     </Card>
-    {#if scenarios.length > 1}
-      <div class="chips" role="group" aria-label={m('scenarios.chart.pick')}>
-        {#each scenarios as s (s.id)}
-          <Button
-            variant="chip"
-            size="sm"
-            pressed={s.id === shown.id}
-            onclick={() => (shownId = s.id)}
-          >
-            {s.name}
-          </Button>
-        {/each}
-      </div>
-    {/if}
     <Button variant="link" onclick={() => router.go(`/settings/scenarios/${shown.id}`)}>
       {m('scenarios.edit', { name: shown.name })}
     </Button>
@@ -132,24 +135,7 @@
 <style>
   .push {
     margin-top: auto;
-  }
-  .back button {
-    min-height: var(--min-target);
-    border: 0;
-    background: transparent;
-    color: var(--violet-text);
-    font-family: inherit;
-    font-size: 1rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0;
-    cursor: pointer;
-  }
-  .flip {
-    display: inline-flex;
-    transform: scaleX(-1);
+    padding-bottom: 0.75rem;
   }
   .cards {
     display: flex;
@@ -160,8 +146,7 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    min-height: 4.25rem;
-    padding: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
     border: var(--border);
     border-radius: 1.25rem;
     background: var(--card);
@@ -170,7 +155,16 @@
     text-align: left;
     cursor: pointer;
     width: 100%;
-    box-shadow: var(--shadow-3);
+  }
+  .card.selected {
+    background: var(--yellow);
+    color: #14121f;
+    border-width: 3px;
+    box-shadow: var(--shadow-4);
+  }
+  .card.selected .desc,
+  .card.selected .low-label {
+    color: #4a4658;
   }
   .static {
     cursor: default;
@@ -182,12 +176,14 @@
     flex-direction: column;
   }
   .name {
-    font-size: 1rem;
+    font-size: 1.0625rem;
     font-weight: 700;
+    line-height: 1.2;
     overflow-wrap: anywhere;
   }
   .desc {
     font-size: 0.8125rem;
+    line-height: 1.2;
     font-weight: 500;
     color: var(--text-secondary);
     overflow-wrap: anywhere;
@@ -197,6 +193,7 @@
     flex-direction: column;
     align-items: flex-end;
     white-space: nowrap;
+    text-align: right;
   }
   .low-label {
     font-size: 0.75rem;
@@ -204,15 +201,15 @@
     color: var(--text-secondary);
   }
   .low-value {
-    font-size: 1.0625rem;
+    font-size: 1.25rem;
     font-weight: 700;
   }
   .legend {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 1rem;
-    margin-top: 0.5rem;
-    font-size: 0.8125rem;
+    padding-top: 0.375rem;
+    font-size: 0.75rem;
     font-weight: 600;
   }
   .legend span {
@@ -222,15 +219,10 @@
   }
   .legend i {
     display: inline-block;
-    width: 1.25rem;
-    border-top: 3px solid var(--ink);
+    width: 1.375rem;
+    border-top: 3.5px solid var(--ink);
   }
   .legend .dash {
-    border-top: 3px dashed var(--compare);
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    border-top: 2.5px dashed var(--compare);
   }
 </style>

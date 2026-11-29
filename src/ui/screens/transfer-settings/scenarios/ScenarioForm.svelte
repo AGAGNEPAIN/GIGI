@@ -5,14 +5,14 @@
   import { getApp } from '../../../app/app.svelte';
   import { router } from '../../../app/router.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
-  import ScreenHeader from '../ui/Header.svelte';
+  import CheckItem from '../ui/CheckItem.svelte';
+  import FormField from '../ui/FormField.svelte';
+  import FormHeader from '../ui/FormHeader.svelte';
   import {
     Amount,
     Button,
     Card,
-    CheckRow,
     DateSheet,
-    Field,
     Keypad,
     MoneyField,
     PickerField,
@@ -121,15 +121,15 @@
   }
 </script>
 
-<ScreenFrame screen="ScenarioForm" state={isNew ? 'new' : 'edit'}>
-  <ScreenHeader
+<ScreenFrame screen="ScenarioForm" state={isNew ? 'new' : 'edit'} top={0.75} gap={0.75}>
+  <FormHeader
     backLabel={m('common.cancel')}
     onback={() => router.go('/settings/scenarios')}
     title={isNew ? m('scenarios.form.new') : m('scenarios.form.edit')}
   />
 
-  <Field size="lg" label={m('scenarios.form.name')} bind:value={form.name} />
-  <Card radius={20} shadow={0} padding="0.625rem 1rem">
+  <FormField label={m('scenarios.form.name')} bind:value={form.name} />
+  <Card radius={22} shadow={0} padding="0 1rem">
     <div class="start">
       <span class="start-title">{m('scenarios.form.start')}</span>
       <span class="start-sub">{m('scenarios.form.startSub')}</span>
@@ -137,9 +137,9 @@
   </Card>
 
   <h2 class="group">{m('scenarios.form.changes')}</h2>
-  <Card radius={20} shadow={0} padding="0">
+  <Card radius={22} padding="0">
     {#each items as p, i (p.id)}
-      <CheckRow
+      <CheckItem
         first={i === 0}
         label={m('scenarios.form.remove', { label: p.label })}
         checked={form.remove.includes(p.id)}
@@ -147,12 +147,11 @@
           amount: formatAmount(currentAmount(p, app.today), currency, LOCALE),
           n: p.n ?? 1,
         })}
-        muted
         onchange={(on) => (form = toggleRemove(form, p.id, on))}
       />
     {/each}
     {#each form.changes as c (c.itemId)}
-      <CheckRow
+      <CheckItem
         label={m('scenarios.form.changed', { label: labelOf(c.itemId) })}
         checked
         detail={c.effectiveFrom
@@ -161,14 +160,13 @@
               date: formatDayWithYear(c.effectiveFrom, LOCALE),
             })
           : formatAmount(c.amount ?? 0, currency, LOCALE)}
-        muted
         onchange={() => (form = removeChange(form, c.itemId))}
       />
     {/each}
   </Card>
   <Button variant="dashed" size="md" onclick={openChange}>{m('scenarios.form.change')}</Button>
 
-  <Card radius={20} shadow={0} padding="0.625rem 1rem">
+  <Card radius={22} shadow={0} padding="0 1rem">
     <div class="low">
       <span>{m('scenarios.form.lowPoint')}</span>
       <span class="low-value" data-testid="form-low-point">
@@ -267,17 +265,19 @@
 
 <style>
   .group {
-    margin: 0;
+    margin: 0 0 -0.25rem;
     font-size: 0.9375rem;
     font-weight: 700;
   }
   .start {
+    min-height: 3.5rem;
     display: flex;
     flex-direction: column;
+    justify-content: center;
   }
   .start-title {
-    font-size: 1rem;
-    font-weight: 700;
+    font-size: 0.9375rem;
+    font-weight: 600;
   }
   .start-sub,
   .hint {
@@ -291,7 +291,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    min-height: 2.5rem;
+    min-height: 3.25rem;
     font-size: 0.9375rem;
     font-weight: 600;
   }
@@ -303,7 +303,7 @@
     color: var(--on-accent);
     border: 2px solid var(--border-color);
     border-radius: 0.625rem;
-    padding: 0 0.625rem;
+    padding: 0.125rem 0.5rem;
   }
   .pick {
     display: flex;

@@ -36,15 +36,20 @@ export function linkedCount(e: Pick<BudgetEvent, 'activates' | 'stops'>): number
 export interface EventRow {
   id: string;
   name: string;
-  /** First day the event applies (the sort key). */
+  /** First day the event applies. */
   date: Day;
   when: EventWhen;
   linked: number;
   enabled: boolean;
 }
 
-/** The events of the budget, switched on or off, by date then name. */
+/**
+ * The events of the budget, switched on or off, in the order things happen next: an event that has started and
+ * has an end counts from its end ("Jusqu’en juin 2027"), the others from their start; then by name.
+ */
 export function eventRows(data: BudgetData, today: Day): EventRow[] {
+  const next = (e: BudgetEvent): Day => (e.end !== undefined && e.date <= today ? e.end : e.date);
+  const byId = new Map(data.events.map((e) => [e.id, e]));
   return data.events
     .map((e): EventRow => ({
       id: e.id,
@@ -54,7 +59,10 @@ export function eventRows(data: BudgetData, today: Day): EventRow[] {
       linked: linkedCount(e),
       enabled: e.enabled !== false,
     }))
-    .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+    .sort(
+      (a, b) =>
+        next(byId.get(a.id)!).localeCompare(next(byId.get(b.id)!)) || a.name.localeCompare(b.name),
+    );
 }
 
 /**

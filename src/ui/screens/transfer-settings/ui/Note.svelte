@@ -29,6 +29,5 @@
     background: var(--yellow);
     color: var(--on-accent);
     border: var(--border);
-    font-weight: 600;
   }
 </style>

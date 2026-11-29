@@ -1,0 +1,13 @@
+/* Colours of the mockups that the shared tokens do not carry: the inset field fill (selects, inputs on a card). */
+:root,
+[data-theme='light'] {
+  --inset: #f1ecff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --inset: #2a2645;
+  }
+}
+[data-theme='dark'] {
+  --inset: #2a2645;
+}

@@ -34,7 +34,7 @@
   }
 </script>
 
-<ScreenFrame screen="Incomes" tab="settings">
+<ScreenFrame screen="Incomes" tab="settings" top={1.375}>
   <div class="top">
     <h1>{m('incomes.title')}</h1>
     <button

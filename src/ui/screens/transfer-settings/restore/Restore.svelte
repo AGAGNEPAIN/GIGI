@@ -12,6 +12,7 @@
   import Footer from '../ui/Footer.svelte';
   import Hero from '../ui/Hero.svelte';
   import Note from '../ui/Note.svelte';
+  import ValueRow from '../ui/ValueRow.svelte';
   import { describeRestoreError, failureOf, type RestoreErrorView } from './restore-model';
 
   const app = getApp();
@@ -98,7 +99,7 @@
       <FileCard name={file.name} detail={m(`restore.error.${refused.detailKey}`, refused.params)} />
     {/if}
     <div class="problem" role="alert">
-      <Icon name="warning" size={20} stroke={2.4} />
+      <Icon name="warning" size={16} stroke={2.6} />
       <span>{m(`restore.error.${refused.messageKey}`, refused.params)}</span>
     </div>
     <Note>{m(`restore.error.${refused.adviceKey}`)}</Note>
@@ -119,28 +120,35 @@
       <FileCard name={file.name} {detail} />
       {#if valid}
         <Card radius={22} padding="0">
-          <ul class="list">
-            <li>
-              <span class="label">{m('restore.file.budget')}</span>
-              <span class="value">
-                {mp('restore.file.incomes', valid.summary.incomes)} · {mp(
-                  'restore.file.items',
-                  valid.summary.items,
-                )}
-              </span>
-            </li>
-            <li>
-              <span class="label">{m('restore.file.checkpoints')}</span>
-              <span class="value">{mp('restore.file.balances', valid.summary.checkpoints)}</span>
-            </li>
-            <li>
-              <span class="label">{m('restore.file.closed')}</span>
-              <span class="value">{mp('restore.file.months', valid.summary.closedMonths)}</span>
-            </li>
-          </ul>
+          <ValueRow
+            first
+            label={m('restore.file.budget')}
+            value={`${mp('restore.file.incomes', valid.summary.incomes)} · ${mp('restore.file.items', valid.summary.items)}`}
+          />
+          <ValueRow
+            label={m('restore.file.checkpoints')}
+            value={mp('restore.file.balances', valid.summary.checkpoints)}
+          />
+          <ValueRow
+            label={m('restore.file.closed')}
+            value={mp('restore.file.months', valid.summary.closedMonths)}
+          />
         </Card>
         <div class="valid" role="status">
-          <Icon name="check" size={18} stroke={3} />
+          <!-- The mockup's 18 px tick is squeezed to 14 px by the text next to it. -->
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12l5 5 9-10" />
+          </svg>
           <span>{m('restore.file.valid')}</span>
         </div>
         <Note>{m('restore.file.note')}</Note>
@@ -170,41 +178,15 @@
 {#snippet step()}{m('restore.step')}{/snippet}
 
 <style>
-  .list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  li {
-    min-height: 3.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0 1rem;
-    border-top: 2px solid var(--separator);
-  }
-  li:first-child {
-    border-top: 0;
-  }
-  .label {
-    font-size: 0.9375rem;
-    font-weight: 700;
-  }
-  .value {
-    font-size: 0.9375rem;
-    font-weight: 700;
-    text-align: right;
-  }
   .valid {
     display: flex;
     align-items: center;
     gap: 0.625rem;
     background: var(--mint);
-    color: var(--on-accent);
+    color: #14121f;
     border: var(--border);
     border-radius: 1rem;
-    padding: 0.625rem 0.875rem;
+    padding: 0.75rem 0.875rem;
     font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.35;
@@ -214,7 +196,7 @@
   }
   .problem {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.625rem;
     background: var(--coral-light);
     color: #14121f;
@@ -223,9 +205,10 @@
     padding: 0.75rem 0.875rem;
     font-size: 0.875rem;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.4;
   }
   .problem :global(svg) {
     flex: none;
+    margin-top: 1px;
   }
 </style>
