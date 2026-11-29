@@ -32,27 +32,36 @@ const todo = (screen: string, path: string, seed = 'fiction'): FlowScreen => ({
   implemented: false,
 });
 
+/** A built screen of group 1 (onboarding): same entry, marked implemented. */
+const done = (screen: string, path: string, seed: string): FlowScreen => ({
+  screen,
+  path,
+  seed,
+  today: '2026-11-28',
+  implemented: true,
+});
+
 /** One entry per node id of flows.html. A screen group replaces its entries with `implemented: true` ones. */
 export const FLOW_MAP: Record<string, FlowScreen> = {
   // Group 1 — first launch / onboarding (src/ui/screens/onboarding)
-  ViveOnboardingAccueil: todo('Welcome', '/start', 'none'),
-  OnboardingReprise: todo('ResumeDraft', '/start', 'none'),
-  OnboardingBienvenue1: todo('Intro1', '/onboarding/intro/1', 'none'),
-  OnboardingBienvenue2: todo('Intro2', '/onboarding/intro/2', 'none'),
-  OnboardingBienvenue3: todo('Intro3', '/onboarding/intro/3', 'none'),
-  OnboardingLangue: todo('OnboardingLanguage', '/onboarding/language', 'none'),
-  OnboardingVerrouillage: todo('OnboardingLock', '/onboarding/lock', 'none'),
-  OnboardingSolde: todo('OnboardingBalance', '/onboarding/balance', 'none'),
-  OnboardingRevenus: todo('OnboardingIncome', '/onboarding/income', 'none'),
-  OnboardingDebutMois: todo('OnboardingMonthStart', '/onboarding/month-start', 'none'),
-  ViveOnboardingCharges: todo('OnboardingFixedCharges', '/onboarding/fixed-charges', 'none'),
-  OnboardingVariables: todo('OnboardingVariable', '/onboarding/variable', 'none'),
-  OnboardingPrets: todo('OnboardingLoans', '/onboarding/loans', 'none'),
-  OnboardingAnnuels: todo('OnboardingAnnual', '/onboarding/annual', 'none'),
-  OnboardingPartage: todo('OnboardingSharing', '/onboarding/sharing', 'none'),
-  OnboardingNonSuivies: todo('OnboardingProvision', '/onboarding/provision', 'none'),
-  OnboardingRappel: todo('OnboardingReminder', '/onboarding/reminder', 'none'),
-  OnboardingVerification: todo('OnboardingReview', '/onboarding/review', 'none'),
+  ViveOnboardingAccueil: done('Welcome', '/start', 'none'),
+  OnboardingReprise: done('ResumeDraft', '/start', 'draft'),
+  OnboardingBienvenue1: done('Intro1', '/onboarding/intro/1', 'none'),
+  OnboardingBienvenue2: done('Intro2', '/onboarding/intro/2', 'none'),
+  OnboardingBienvenue3: done('Intro3', '/onboarding/intro/3', 'none'),
+  OnboardingLangue: done('OnboardingLanguage', '/onboarding/language', 'draft'),
+  OnboardingVerrouillage: done('OnboardingLock', '/onboarding/lock', 'draft'),
+  OnboardingSolde: done('OnboardingBalance', '/onboarding/balance', 'draft'),
+  OnboardingRevenus: done('OnboardingIncome', '/onboarding/income', 'draft'),
+  OnboardingDebutMois: done('OnboardingMonthStart', '/onboarding/month-start', 'draft'),
+  ViveOnboardingCharges: done('OnboardingFixedCharges', '/onboarding/fixed-charges', 'draft'),
+  OnboardingVariables: done('OnboardingVariable', '/onboarding/variable', 'draft'),
+  OnboardingPrets: done('OnboardingLoans', '/onboarding/loans', 'draft'),
+  OnboardingAnnuels: done('OnboardingAnnual', '/onboarding/annual', 'draft'),
+  OnboardingPartage: done('OnboardingSharing', '/onboarding/sharing', 'draft'),
+  OnboardingNonSuivies: done('OnboardingProvision', '/onboarding/provision', 'draft'),
+  OnboardingRappel: done('OnboardingReminder', '/onboarding/reminder', 'draft'),
+  OnboardingVerification: done('OnboardingReview', '/onboarding/review', 'draft'),
 
   // Group 2 — import, restore, settings, income, events, scenarios (src/ui/screens/transfer-settings)
   ImportFichier: todo('ImportFile', '/import/file', 'none'),

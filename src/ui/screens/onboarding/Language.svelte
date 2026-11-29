@@ -1,0 +1,118 @@
+<script lang="ts">
+  import { Card, OptionSheet, SettingsRow } from '../../components';
+  import { formatAmount } from '../../format';
+  import { t } from '../../i18n/index.svelte';
+  import Note from './Note.svelte';
+  import OnboardingFrame from './OnboardingFrame.svelte';
+  import { CURRENCIES, LANGUAGES, NUMBER_FORMATS } from './onboarding-state';
+  import { getSession } from './session.svelte';
+
+  const session = getSession();
+  type Which = 'language' | 'currency' | 'format';
+  let open = $state<Which | undefined>();
+  // The currency of an existing budget cannot change.
+  const locked = session.app.hasBudget;
+
+  // "always": French would otherwise write four digits without a group ("1234,56"); the mockup shows "1 234,56".
+  const always = 'always' as unknown as boolean;
+  const sample = (locale: string) =>
+    new Intl.NumberFormat(locale, { minimumFractionDigits: 2, useGrouping: always }).format(
+      1234.56,
+    );
+  const preview = $derived(
+    formatAmount(123456, session.state.currency, session.state.numberFormat, { decimals: true }),
+  );
+  const currencyName = (code: string) => t(`onboarding.currency.${code}`);
+
+  async function proceed() {
+    await session.app.updateSettings({ language: session.state.language });
+    await session.next('language');
+  }
+</script>
+
+<OnboardingFrame
+  screen="OnboardingLanguage"
+  step="language"
+  title={t('onboarding.language.title')}
+  subtitle={t('onboarding.language.lead')}
+  oncontinue={proceed}
+>
+  <Card radius={22} padding="0">
+    <SettingsRow
+      first
+      label={t('onboarding.language.language')}
+      value={t(`onboarding.language.name.${session.state.language}`)}
+      onclick={() => (open = 'language')}
+    />
+    <SettingsRow
+      label={t('onboarding.language.currency')}
+      value={currencyName(session.state.currency.code)}
+      onclick={() => {
+        if (!locked) open = 'currency';
+      }}
+    />
+    <SettingsRow
+      label={t('onboarding.language.format')}
+      value={sample(session.state.numberFormat)}
+      onclick={() => (open = 'format')}
+    />
+  </Card>
+
+  <Card tone="yellow" radius={16} shadow={4} padding="0.75rem 0.875rem">
+    <span class="caption">{t('onboarding.language.preview')}</span>
+    <span class="preview">{preview}</span>
+  </Card>
+
+  <Note>{t('onboarding.language.note')}</Note>
+</OnboardingFrame>
+
+<OptionSheet
+  open={open === 'language'}
+  title={t('onboarding.language.language')}
+  closeLabel={t('common.close')}
+  options={LANGUAGES.map((l) => ({ value: l, label: t(`onboarding.language.name.${l}`) }))}
+  value={session.state.language as (typeof LANGUAGES)[number]}
+  onselect={(v) => {
+    session.change((s) => ({ ...s, language: v }));
+    open = undefined;
+  }}
+  onclose={() => (open = undefined)}
+/>
+<OptionSheet
+  open={open === 'currency'}
+  title={t('onboarding.language.currency')}
+  closeLabel={t('common.close')}
+  options={CURRENCIES.map((c) => ({ value: c.code, label: currencyName(c.code) }))}
+  value={session.state.currency.code}
+  onselect={(code) => {
+    session.change((s) => ({ ...s, currency: CURRENCIES.find((c) => c.code === code)! }));
+    open = undefined;
+  }}
+  onclose={() => (open = undefined)}
+/>
+<OptionSheet
+  open={open === 'format'}
+  title={t('onboarding.language.format')}
+  closeLabel={t('common.close')}
+  options={NUMBER_FORMATS.map((f) => ({ value: f, label: sample(f) }))}
+  value={session.state.numberFormat as (typeof NUMBER_FORMATS)[number]}
+  onselect={(v) => {
+    session.change((s) => ({ ...s, numberFormat: v }));
+    open = undefined;
+  }}
+  onclose={() => (open = undefined)}
+/>
+
+<style>
+  .caption {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--on-accent);
+  }
+  .preview {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+</style>
