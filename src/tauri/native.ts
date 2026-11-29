@@ -8,7 +8,7 @@ export type NotificationPermission = 'granted' | 'denied' | 'not-requested';
 
 export interface Notifications {
   permission(): Promise<NotificationPermission>;
-  /** Call only after explaining the request to the user. */
+  /** Call only after explaining the request to the user. The web build needs none and answers 'granted'. */
   requestPermission(): Promise<NotificationPermission>;
   scheduleMonthlyReminder(dayOfMonth: number, message: string): Promise<void>;
   cancelReminder(): Promise<void>;

@@ -424,9 +424,7 @@ test.describe('draft and resume', () => {
 });
 
 test.describe('phone services', () => {
-  test('the notification permission is asked only at step 12, after the explanation', async ({
-    page,
-  }) => {
+  test('the reminder step asks no permission and just stores the day', async ({ page }) => {
     await page.addInitScript(() => {
       (window as unknown as { asked: number }).asked = 0;
       Object.defineProperty(window, 'Notification', {
@@ -440,77 +438,29 @@ test.describe('phone services', () => {
         },
       });
     });
-    await open(page, 'onboarding-full', '/onboarding/language');
-    const asked = () => page.evaluate(() => (window as unknown as { asked: number }).asked);
-    for (const screen of [
-      'OnboardingLanguage',
-      'OnboardingLock',
-      'OnboardingBalance',
-      'OnboardingIncome',
-      'OnboardingMonthStart',
-      'OnboardingFixedCharges',
-      'OnboardingVariable',
-      'OnboardingLoans',
-      'OnboardingAnnual',
-      'OnboardingSharing',
-      'OnboardingProvision',
-    ]) {
-      await expect(page.locator(`[data-screen="${screen}"]`)).toBeVisible();
-      expect(await asked()).toBe(0);
-      if (screen === 'OnboardingLock')
-        await page.getByRole('button', { name: 'Passer cette étape' }).click();
-      else await next(page).click();
-    }
+    await open(page, 'onboarding-full', '/onboarding/reminder', '&storage=local');
     await expect(page.locator('[data-screen="OnboardingReminder"]')).toBeVisible();
     await expect(
       page.getByText(/Une fois par mois, GIGI vous demande votre solde réel/),
     ).toBeVisible();
-    expect(await asked()).toBe(0);
-    await next(page).click();
-    await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
-    expect(await asked()).toBe(1);
-    // Nothing is scheduled before the end of the onboarding.
-    expect(await page.evaluate(() => localStorage.getItem('gigi:native:reminder'))).toBeNull();
-    await page.getByRole('button', { name: 'Voir mon budget' }).click();
-    await expect(page).toHaveURL(/#\/home$/);
-    expect(await page.evaluate(() => localStorage.getItem('gigi:native:reminder'))).toContain(
-      '"dayOfMonth":1',
-    );
-  });
-
-  test('a refused permission does not stop the onboarding', async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(window, 'Notification', {
-        configurable: true,
-        value: { permission: 'default', requestPermission: async () => 'denied' },
-      });
-    });
-    await open(page, 'onboarding-full', '/onboarding/reminder', '&storage=local');
+    await expect(page.getByText(/s’affiche dans l’application/)).toBeVisible();
     await next(page).click();
     await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
     await page.getByRole('button', { name: 'Voir mon budget' }).click();
     await expect(page).toHaveURL(/#\/home$/);
-    expect(await page.evaluate(() => localStorage.getItem('gigi:native:reminder'))).toBeNull();
-    // The reminder day is stored only when the permission was granted.
+    expect(await page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(0);
     const settings = await stored<{ reminderDay?: number }>(page, 'settings');
-    expect(settings?.reminderDay).toBeUndefined();
+    expect(settings?.reminderDay).toBe(1);
   });
 
-  test('skipping the reminder asks nothing', async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(window, 'Notification', {
-        configurable: true,
-        value: {
-          permission: 'default',
-          requestPermission: async () => {
-            throw new Error('must not be asked');
-          },
-        },
-      });
-    });
-    await open(page, 'onboarding-full', '/onboarding/reminder');
+  test('skipping the reminder stores no reminder day', async ({ page }) => {
+    await open(page, 'onboarding-full', '/onboarding/reminder', '&storage=local');
     await page.getByRole('button', { name: 'Passer cette étape' }).click();
     await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
+    await page.getByRole('button', { name: 'Voir mon budget' }).click();
+    await expect(page).toHaveURL(/#\/home$/);
+    const settings = await stored<{ reminderDay?: number }>(page, 'settings');
+    expect(settings?.reminderDay).toBeUndefined();
   });
 
   test('the lock choice, with its code, goes to the lock service only when the onboarding is finished', async ({

@@ -165,7 +165,8 @@ export class OnboardingSession {
         });
       }
       // Otherwise no code was collected (onboarding started again with a lock already set): the lock stays as it is.
-      const reminderOn = s.reminder.enabled && s.reminder.permission === 'granted';
+      const reminderOn = s.reminder.enabled;
+      // No-op on the web (the home screen shows the reminder); the native build schedules a real one.
       if (reminderOn)
         await this.app.native.notifications.scheduleMonthlyReminder(
           s.reminder.day,

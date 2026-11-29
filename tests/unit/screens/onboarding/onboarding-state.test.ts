@@ -829,12 +829,8 @@ describe('budget details', () => {
     expect(okAmount(10 ** 11)).toBe(false);
     expect(okAmount(0)).toBe(false);
   });
-  it('keeps the reminder permission outcome in the draft', () => {
-    const s = {
-      ...briefState(),
-      reminder: { enabled: true, day: 3, permission: 'denied' as const },
-    };
-    expect(sanitizeState(JSON.parse(JSON.stringify(s))).reminder.permission).toBe('denied');
-    expect(sanitizeState({ reminder: { permission: 'x' } }).reminder.permission).toBeUndefined();
+  it('keeps no permission outcome in the reminder of the draft', () => {
+    const s = sanitizeState({ reminder: { enabled: true, day: 3, permission: 'denied' } });
+    expect(s.reminder).toEqual({ enabled: true, day: 3 });
   });
 });

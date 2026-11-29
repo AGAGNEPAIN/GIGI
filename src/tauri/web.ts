@@ -1,27 +1,20 @@
 import { MemoryLockStore, WebAppLock, type LockStore } from './lock';
 import type { FileSharing, NativeServices, NotificationPermission, Notifications } from './native';
 
-const REMINDER_KEY = 'gigi:native:reminder';
-
+/**
+ * The web build (an installable PWA) shows no system notification: a web page cannot schedule one without a push server.
+ * The monthly reminder is a banner on the home screen, driven by `settings.reminderDay`, which needs no permission.
+ * So nothing here touches the browser's Notification API; the Tauri build will implement the real scheduling.
+ */
 export class WebNotifications implements Notifications {
   async permission(): Promise<NotificationPermission> {
-    if (typeof Notification === 'undefined') return 'denied';
-    if (Notification.permission === 'granted') return 'granted';
-    if (Notification.permission === 'denied') return 'denied';
-    return 'not-requested';
+    return 'granted';
   }
   async requestPermission(): Promise<NotificationPermission> {
-    if (typeof Notification === 'undefined') return 'denied';
-    const r = await Notification.requestPermission();
-    return r === 'granted' ? 'granted' : r === 'denied' ? 'denied' : 'not-requested';
+    return 'granted';
   }
-  async scheduleMonthlyReminder(dayOfMonth: number, message: string): Promise<void> {
-    // Simulation: the reminder is remembered; nothing is actually scheduled on the web.
-    localStorage.setItem(REMINDER_KEY, JSON.stringify({ dayOfMonth, message }));
-  }
-  async cancelReminder(): Promise<void> {
-    localStorage.removeItem(REMINDER_KEY);
-  }
+  async scheduleMonthlyReminder(): Promise<void> {}
+  async cancelReminder(): Promise<void> {}
 }
 
 export class WebFileSharing implements FileSharing {

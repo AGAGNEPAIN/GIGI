@@ -13,6 +13,7 @@ import {
 } from '../../../engine';
 import { horizonCurve, todayViewOrHorizon } from './horizon';
 import { incomeOn, type IncomeInfo } from './income';
+import { isReminderDue } from './reminder';
 import { staleDays } from './text';
 
 export interface HomeView {
@@ -31,7 +32,9 @@ export interface HomeView {
   riskyMonths: RiskyMonth[];
   /** No untracked-spending provision can be estimated yet: every figure is an estimate. */
   estimate: boolean;
-  /** Days since the last balance, only when it is older than 30 days. */
+  /** The monthly reminder applies: the balance of this month is still to be entered. Replaces the stale-balance banner. */
+  reminderDue: boolean;
+  /** Days since the last balance, only when it is older than 30 days (and no monthly reminder is shown). */
   staleBalanceDays?: number;
   /** Days since the last backup, only when it is older than 30 days (never backed up: no banner). */
   staleBackupDays?: number;
@@ -42,7 +45,12 @@ export interface HomeView {
 }
 
 /** Everything the home screen shows, from the data alone; undefined while there is no balance to start from. */
-export function homeView(d: BudgetData, today: Day, lastBackupDay?: Day): HomeView | undefined {
+export function homeView(
+  d: BudgetData,
+  today: Day,
+  lastBackupDay?: Day,
+  reminderDay?: number,
+): HomeView | undefined {
   const anchor = latestCheckpoint(d);
   const tv = todayViewOrHorizon(d, today);
   if (!anchor || !tv) return undefined;
@@ -50,6 +58,7 @@ export function homeView(d: BudgetData, today: Day, lastBackupDay?: Day): HomeVi
   if (points.length === 0) return undefined;
   const low = lowPoint(points);
   const rate = dailyRate(d);
+  const reminderDue = isReminderDue(d, reminderDay, today);
   return {
     month: periodOf(points[0]!.date, d.budget.periodStartDay),
     endOfMonth: tv.endOfMonth,
@@ -60,7 +69,9 @@ export function homeView(d: BudgetData, today: Day, lastBackupDay?: Day): HomeVi
     riskyMonths: riskyMonths(points, d.budget.minBalance, d.budget.periodStartDay),
     estimate:
       !rate.active && (rate.reason === 'no-checkpoint' || rate.reason === 'insufficient-history'),
-    staleBalanceDays: staleDays(anchor.date, today),
+    reminderDue,
+    // The reminder already asks for a balance: showing "last balance too old" as well would be redundant.
+    staleBalanceDays: reminderDue ? undefined : staleDays(anchor.date, today),
     staleBackupDays: staleDays(lastBackupDay, today),
     points,
     lowIndex: points.findIndex((p) => p.date === low.date),
@@ -75,6 +86,7 @@ export function homeStateTokens(v: HomeView | undefined): string {
   if (v.overdraft) tokens.push('negative');
   if (v.riskyMonths.length > 0) tokens.push('risk');
   if (tokens.length === 0) tokens.push('normal');
+  if (v.reminderDue) tokens.push('reminder');
   if (v.staleBalanceDays !== undefined) tokens.push('stale-balance');
   if (v.staleBackupDays !== undefined) tokens.push('stale-backup');
   return tokens.join(' ');
