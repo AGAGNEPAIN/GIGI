@@ -5,11 +5,11 @@
   import OnboardingFrame from './OnboardingFrame.svelte';
   import { validateStep } from './onboarding-state';
   import { getSession } from './session.svelte';
-  import { currencySymbol, textToUnits, unitsToText } from './view-model';
+  import { currencySymbol, textToUnits, unitsToGroupedText } from './view-model';
 
   const session = getSession();
   const currency = $derived(session.state.currency);
-  let text = $state(unitsToText(session.state.balance, session.state.currency.exponent));
+  let text = $state(unitsToGroupedText(session.state.balance, session.state.currency.exponent));
   const valid = $derived(validateStep('balance', session.state, session.today).length === 0);
 
   function typed(value: string) {

@@ -24,6 +24,10 @@
     continueLabel?: string;
     /** Content pinned above the buttons (running totals). */
     summary?: Snippet;
+    /** Space between the footer blocks, in rem: the mockups use 0.625 where a step can be skipped (most), else 0.75. */
+    footGap?: number;
+    /** The "saved automatically" line under the buttons (the last step has none). */
+    autosave?: boolean;
     children: Snippet;
   }
   let {
@@ -38,6 +42,8 @@
     onback,
     continueLabel,
     summary,
+    footGap = 0.75,
+    autosave = true,
     children,
   }: Props = $props();
 
@@ -83,7 +89,7 @@
   <div class="end"></div>
 
   {#snippet footer()}
-    <div class="foot">
+    <div class="foot" style:gap="{footGap}rem">
       {#if summary}<div class="summary">{@render summary()}</div>{/if}
       {#if hint && !canContinue}<p class="hint" role="status">{hint}</p>{/if}
       <Button disabled={!canContinue || busy} onclick={() => void proceed()}>
@@ -94,7 +100,7 @@
           {t('common.skipStep')}
         </Button>
       {/if}
-      <p class="autosave">{t('common.autosaved')}</p>
+      {#if autosave}<p class="autosave">{t('common.autosaved')}</p>{/if}
     </div>
   {/snippet}
 </ScreenFrame>
@@ -115,11 +121,15 @@
   .bar {
     padding: 0 0.625rem;
   }
+  /* The mockups' track is 12 px of content plus 2 px borders (16 px outside). */
+  .bar :global([role='progressbar']) {
+    height: 1rem;
+  }
   .title {
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
-    padding-top: 0.625rem;
+    padding-top: 0.375rem;
   }
   h1 {
     margin: 0;
@@ -147,7 +157,6 @@
     border-top: var(--border);
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
   }
   .summary {
     display: flex;
@@ -169,6 +178,10 @@
     color: var(--text-secondary);
   }
   .foot :global(.btn.link) {
-    align-self: center;
+    align-self: stretch;
+    width: auto;
+    height: 2.75rem;
+    padding: 0 0.625rem;
+    font-size: 1rem;
   }
 </style>

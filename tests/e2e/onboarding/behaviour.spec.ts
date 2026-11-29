@@ -317,13 +317,11 @@ test.describe('sharing', () => {
   test('shares items, names the person and shows my part', async ({ page }) => {
     await open(page, 'onboarding-full', '/onboarding/sharing');
     await expect(
-      page.getByText('Soit 400 € de loyer ou crédit et 125 € de courses par mois pour vous.'),
+      page.getByText('Soit 400 € de loyer et 125 € de courses par mois pour vous.'),
     ).toBeVisible();
     await page.getByRole('button', { name: /^Courses/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Ma part : 25 %' }).click();
-    await expect(
-      page.getByText(/Soit 400\s€ de loyer ou crédit et 62,50\s€ de courses/),
-    ).toBeVisible();
+    await expect(page.getByText(/Soit 400\s€ de loyer et 62,50\s€ de courses/)).toBeVisible();
     await page.getByRole('button', { name: /^Courses/ }).click();
     await page
       .getByRole('dialog')
@@ -378,7 +376,7 @@ test.describe('draft and resume', () => {
     await expect(page.locator('[data-screen="OnboardingIncome"]')).toBeVisible();
     // Earlier answers are still there.
     await page.getByRole('button', { name: 'Retour' }).click();
-    await expect(page.getByLabel('Solde du compte')).toHaveValue('1200');
+    await expect(page.getByLabel('Solde du compte')).toHaveValue('1 200');
   });
 
   test('every change inside a step is saved too', async ({ page }) => {
@@ -392,7 +390,7 @@ test.describe('draft and resume', () => {
   });
 
   test('starting again forgets the draft and nothing else', async ({ page }) => {
-    await open(page, 'draft', '/start', '&storage=local');
+    await open(page, 'draft-partial', '/start', '&storage=local');
     await expect(page.locator('[data-screen="ResumeDraft"]')).toBeVisible();
     await expect(page.getByText('Dernière modification : 28 nov. à 21 h 14')).toBeVisible();
     await expect(page.getByText('Charges fixes').first()).toBeVisible();
@@ -554,7 +552,7 @@ test.describe('estimation of untracked spending', () => {
 
 test.describe('review: coherence warnings never block', () => {
   test('no charge: a warning, and the budget can still be created', async ({ page }) => {
-    await open(page, 'draft', '/onboarding/review');
+    await open(page, 'draft-partial', '/onboarding/review');
     await expect(
       page.getByText('Aucune charge saisie : le solde prévu sera trop optimiste.'),
     ).toBeVisible();
@@ -564,7 +562,7 @@ test.describe('review: coherence warnings never block', () => {
   test('charges above income: a warning and a useful projection, still not blocking', async ({
     page,
   }) => {
-    await open(page, 'draft', '/onboarding/fixed-charges');
+    await open(page, 'draft-partial', '/onboarding/fixed-charges');
     await page.getByRole('checkbox', { name: 'Loyer ou crédit' }).check();
     const dlg = page.getByRole('dialog');
     await dlg.getByLabel('Montant').fill('3000');

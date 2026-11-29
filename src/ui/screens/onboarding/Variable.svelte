@@ -62,6 +62,7 @@
 <OnboardingFrame
   screen="OnboardingVariable"
   step="variable"
+  footGap={0.625}
   title={t('onboarding.variable.title')}
   subtitle={t('onboarding.variable.lead')}
   canContinue={issues.length === 0}
