@@ -28,7 +28,7 @@
 <style>
   .grid {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
     gap: 6px;
   }
   button {

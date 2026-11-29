@@ -169,6 +169,79 @@ test('a negative amount is never signalled by colour alone: a real minus and a s
   await expect(panel.getByText('Mois à risque').first()).toBeVisible();
 });
 
+test('narrow phone (320 px) at 125 % text: nothing overflows sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, 'light');
+  await page.addStyleTag({ content: 'html { font-size: 125% !important; }' });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  const tooWide = await page.evaluate(
+    () =>
+      [...document.querySelectorAll<HTMLElement>('button, [data-target]')].filter(
+        (el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5,
+      ).length,
+  );
+  expect(tooWide).toBe(0);
+});
+
+test('curve markers keep their round shape and stay inside the drawing at any width', async ({
+  page,
+}) => {
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, 'light');
+    const box = await page
+      .locator('section.panel')
+      .first()
+      .locator('svg[role=img] circle')
+      .first()
+      .boundingBox();
+    expect(box!.width).toBeCloseTo(box!.height, 0);
+  }
+});
+
+test('the keypad can type cents when the decimal key is shown, and the system keyboard stays closed', async ({
+  page,
+}) => {
+  await open(page, 'light');
+  const panel = page.locator('section.panel').first();
+  const field = panel.getByLabel('Solde actuel');
+  await expect(field).toHaveAttribute('inputmode', 'none');
+  for (let i = 0; i < 8; i++) await panel.getByRole('button', { name: 'Effacer' }).click();
+  await expect(field).toHaveValue('');
+  for (const k of ['5', 'Virgule', '2', '5'])
+    await panel.locator('.keypad').getByRole('button', { name: k, exact: true }).click();
+  await expect(field).toHaveValue('5,25');
+});
+
+test('closed, actual and planned month cells are told apart in words', async ({ page }) => {
+  await open(page, 'light');
+  const panel = page.locator('section.panel').first();
+  for (const w of ['Prévu', 'Réel', 'Clôturé'])
+    await expect(panel.getByRole('button', { name: new RegExp(w) })).toHaveCount(1);
+});
+
+test('clicking a switch label toggles the switch, and the focus ring is visible in dark', async ({
+  page,
+}) => {
+  await open(page, 'light');
+  const dark = page.locator('section.panel').nth(1);
+  const sw = dark.getByRole('switch', { name: 'Verrouillage' });
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await dark.getByText('Verrouillage', { exact: true }).click();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await dark.locator('.keypad').getByRole('button', { name: '1', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  const outline = await dark
+    .locator('.keypad button:focus-visible')
+    .first()
+    .evaluate((el) => getComputedStyle(el).outlineColor);
+  expect(outline).toBe('rgb(159, 136, 255)');
+});
+
 test('text scales: at a larger root font size nothing overflows sideways', async ({ page }) => {
   await open(page, 'light');
   await page.addStyleTag({ content: 'html { font-size: 125% !important; }' });

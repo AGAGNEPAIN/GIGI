@@ -16,6 +16,10 @@ describe('formatAmount', () => {
     expect(formatAmount(-28000, EUR).startsWith('−')).toBe(true);
     expect(norm(formatAmount(-5, EUR))).toBe('− 0,05 €');
   });
+  it('keeps the minus glued to the number with a no-break space', () => {
+    expect(formatAmount(-28000, EUR).startsWith('\u2212\u00a0')).toBe(true);
+    expect(formatAmount(-28000, EUR)).not.toMatch(/\u2212 /);
+  });
   it('can show a plus sign for positive amounts, never for zero', () => {
     expect(norm(formatAmount(240000, EUR, 'fr-FR', { signed: true }))).toBe('+ 2 400 €');
     expect(norm(formatAmount(0, EUR, 'fr-FR', { signed: true }))).toBe('0 €');

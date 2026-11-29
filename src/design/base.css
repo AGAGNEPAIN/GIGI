@@ -34,6 +34,6 @@ button {
   min-width: var(--min-target);
 }
 :focus-visible {
-  outline: 3px solid var(--violet);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }

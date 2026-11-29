@@ -24,25 +24,20 @@
   }
   let { series, label, xLabels = [], markers = [], area = false, height = 100 }: Props = $props();
 
-  const width = 330;
+  // The drawing is measured, not stretched: circles, text and strokes keep their shape at any card width.
+  let measured = $state(330);
+  const width = $derived(Math.max(120, measured));
   const layout = $derived(
     layoutChart(
       series.map((s) => s.values),
-      { width, height },
+      { width, height, padX: 9 },
     ),
   );
   const main = $derived(series.find((s) => s.variant === 'main') ?? series[0]);
 </script>
 
-<div class="curve">
-  <svg
-    viewBox="0 0 {width} {height}"
-    {width}
-    {height}
-    role="img"
-    aria-label={label}
-    preserveAspectRatio="none"
-  >
+<div class="curve" bind:clientWidth={measured}>
+  <svg viewBox="0 0 {width} {height}" {width} {height} role="img" aria-label={label}>
     {#if layout.hasNegative}
       <rect
         x="0"
@@ -64,17 +59,17 @@
       stroke-width="1.5"
       stroke-dasharray="4 4"
     />
-    {#each series as s (s.variant)}
+    {#each series as s, i (i)}
       <path
         d={linePath(s.values, layout)}
         fill="none"
-        stroke={s.variant === 'main' ? 'var(--ink)' : 'var(--violet)'}
+        stroke={s.variant === 'main' ? 'var(--ink)' : 'var(--compare)'}
         stroke-width={s.variant === 'main' ? 3 : 2.5}
         stroke-dasharray={s.variant === 'main' ? undefined : '6 4'}
         stroke-linejoin="round"
       />
     {/each}
-    {#each markers as m (m.index)}
+    {#each markers as m, i (i)}
       {#if main}
         {@const x = layout.x(m.index, main.values.length)}
         {@const y = layout.y(main.values[m.index] ?? 0)}
@@ -88,9 +83,9 @@
         />
         {#if m.text}
           <text
-            x={x - 12}
+            x={x - 12 < 44 ? x + 12 : x - 12}
             y={Math.min(height - 3, y + 14)}
-            text-anchor="end"
+            text-anchor={x - 12 < 44 ? 'start' : 'end'}
             font-size="12"
             font-weight="700"
             fill="var(--ink)"
@@ -103,7 +98,7 @@
   </svg>
   {#if xLabels.length}
     <div class="axis" aria-hidden="true">
-      {#each xLabels as l (l)}<span>{l}</span>{/each}
+      {#each xLabels as l, i (i)}<span>{l}</span>{/each}
     </div>
   {/if}
 </div>

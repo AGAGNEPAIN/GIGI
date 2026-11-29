@@ -13,12 +13,14 @@
 </script>
 
 <div class="row">
-  <span class="label" id="{id}-label">{label}</span>
+  <label class="label" for="{id}-switch">{label}</label>
+  <!-- The accessible name comes from the <label for>; svelte cannot see that link. -->
+  <!-- svelte-ignore a11y_consider_explicit_label -->
   <button
+    id="{id}-switch"
     type="button"
     role="switch"
     aria-checked={checked}
-    aria-labelledby="{id}-label"
     class="track"
     class:on={checked}
     onclick={toggle}
@@ -36,6 +38,13 @@
     gap: 0.75rem;
     font-weight: 600;
     font-size: 0.9375rem;
+  }
+  .label {
+    flex: 1;
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
   }
   .track {
     flex: none;

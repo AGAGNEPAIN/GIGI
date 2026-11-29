@@ -40,9 +40,8 @@ export function applyKey(text: string, key: EntryKey, exponent = 2, maxDigits = 
 
 /** Minor units of the typed text, or undefined while it is not an amount yet ("", "-", "12,"). */
 export function entryToMinorUnits(text: string, exponent = 2): number | undefined {
-  if (text === '' || text === '-' || text.endsWith(COMMA))
-    return text.endsWith(COMMA) && text.length > 1 && text !== '-,'
-      ? parseAmount(text.slice(0, -1), exponent)
-      : undefined;
-  return parseAmount(text, exponent);
+  const trimmed = text.endsWith(COMMA) ? text.slice(0, -1) : text;
+  if (trimmed === '' || trimmed === '-') return undefined;
+  const units = parseAmount(trimmed, exponent);
+  return units === undefined ? undefined : units + 0; // "-0" is zero, never negative zero
 }

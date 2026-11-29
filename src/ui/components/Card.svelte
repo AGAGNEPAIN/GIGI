@@ -37,6 +37,11 @@
   .white {
     background: var(--card);
   }
+  .yellow,
+  .coral,
+  .mint {
+    --violet-text: #4b2fc9; /* violet text stays readable on accent colours in dark mode */
+  }
   .yellow {
     background: var(--yellow);
     color: var(--on-accent);

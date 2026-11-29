@@ -79,7 +79,7 @@
     font-weight: 700;
   }
   .field:focus-within {
-    outline: 3px solid var(--violet);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
 </style>

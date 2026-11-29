@@ -39,6 +39,10 @@ describe('amount entry', () => {
     expect(entryToMinorUnits('')).toBeUndefined();
     expect(entryToMinorUnits('-')).toBeUndefined();
   });
+  it('never returns negative zero', () => {
+    for (const text of ['-0', '-0,', '-0,00', '0'])
+      expect(Object.is(entryToMinorUnits(text), 0)).toBe(true);
+  });
   it('property: any key sequence leaves a valid amount text', () => {
     const key = fc.oneof(
       fc.constantFrom('0', '1', '2', '3', '4', '5', '6', '7', '8', '9').map(d),
@@ -51,6 +55,8 @@ describe('amount entry', () => {
         const text = press('', keys);
         expect(text).toMatch(/^-?(\d*(,\d{0,2})?)$/);
         expect(text).not.toMatch(/^-?0\d/);
+        const units = entryToMinorUnits(text);
+        if (units !== undefined) expect(Object.is(units, -0)).toBe(false);
       }),
     );
   });

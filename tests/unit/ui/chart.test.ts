@@ -44,6 +44,26 @@ describe('chart layout', () => {
     expect(areaPath(v, l).endsWith('Z')).toBe(true);
     expect(areaPath([], l)).toBe('');
   });
+  it('ignores non-finite values instead of producing NaN paths', () => {
+    const v = [100, NaN, 300, Infinity, 50];
+    const l = layoutChart([v], opts);
+    const path = linePath(v, l);
+    expect(path).not.toMatch(/NaN|Infinity/);
+    expect(path.match(/M/g)).toHaveLength(3);
+    expect(areaPath(v, l)).toBe('');
+    expect(Number.isFinite(l.y(100))).toBe(true);
+  });
+  it('copes with empty series, empty data and a tiny height', () => {
+    expect(linePath([], layoutChart([[]], opts))).toBe('');
+    const tiny = layoutChart([[1, 2]], { width: 100, height: 5 });
+    expect(Number.isFinite(tiny.y(2))).toBe(true);
+    expect(lowestIndex([])).toBe(0);
+    expect(lowestIndex([NaN, 4, 2])).toBe(2);
+  });
+  it('insets the first and last x so markers are not clipped', () => {
+    const l = layoutChart([[1, 2, 3]], { ...opts, padX: 9 });
+    expect([l.x(0, 3), l.x(2, 3)]).toEqual([9, 321]);
+  });
   it('finds the lowest index (first on ties)', () => {
     expect(lowestIndex([5, 2, 9, 2])).toBe(1);
     expect(lowestIndex([3])).toBe(0);

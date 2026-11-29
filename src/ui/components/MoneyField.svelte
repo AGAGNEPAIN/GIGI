@@ -5,9 +5,18 @@
     currencySymbol: string;
     /** Large yellow card (checkpoint screen) or compact white field (forms). */
     variant?: 'hero' | 'compact';
+    /** True when an on-screen keypad drives the field: the system keyboard must not open on top of it. */
+    keypad?: boolean;
     onchange?: (value: string) => void;
   }
-  let { label, value = $bindable(), currencySymbol, variant = 'hero', onchange }: Props = $props();
+  let {
+    label,
+    value = $bindable(),
+    currencySymbol,
+    variant = 'hero',
+    keypad = false,
+    onchange,
+  }: Props = $props();
   const id = $props.id();
   let input: HTMLInputElement | undefined = $state();
 </script>
@@ -20,7 +29,7 @@
     <input
       {id}
       type="text"
-      inputmode="decimal"
+      inputmode={keypad ? 'none' : 'decimal'}
       autocomplete="off"
       bind:value
       onchange={() => onchange?.(value)}
@@ -93,7 +102,7 @@
     font-size: 1.25rem;
   }
   .money:focus-within {
-    outline: 3px solid var(--violet);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
 </style>

@@ -5,6 +5,9 @@
     max: number;
   }
   let { label, value, max }: Props = $props();
+  const safeMax = $derived(Number.isFinite(max) && max > 0 ? max : 1);
+  const safeValue = $derived(Number.isFinite(value) ? Math.min(safeMax, Math.max(0, value)) : 0);
+  const percent = $derived((safeValue / safeMax) * 100);
 </script>
 
 <div
@@ -15,7 +18,7 @@
   aria-valuenow={value}
   aria-label={label}
 >
-  <div class="fill" style:width="{max > 0 ? Math.min(100, (value / max) * 100) : 0}%"></div>
+  <div class="fill" class:empty={percent === 0} style:width="{percent}%"></div>
 </div>
 
 <style>
@@ -25,6 +28,9 @@
     border-radius: 999px;
     background: var(--card);
     overflow: hidden;
+  }
+  .empty {
+    border-right: 0;
   }
   .fill {
     height: 100%;

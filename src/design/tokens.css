@@ -20,6 +20,8 @@
   --surface-2: #e1d8ff;
   --curve-fill: #cfc3ff;
   --negative-zone: #ffc9b8;
+  --focus: #6c4cf1;
+  --compare: #6c4cf1;
   /* Derived tokens live in each theme block: a custom property is resolved where it is declared,
      so declaring them once on :root would freeze the light colours inside dark panels. */
   --border: 2.5px solid var(--border-color);
@@ -52,6 +54,8 @@
     --surface-2: #2f2a4d;
     --curve-fill: #2a2645;
     --negative-zone: #5b2f33;
+    --focus: #9f88ff;
+    --compare: #9f88ff;
     /* Derived tokens live in each theme block: a custom property is resolved where it is declared,
        so declaring them once on :root would freeze the light colours inside dark panels. */
     --border: 2.5px solid var(--border-color);
@@ -80,6 +84,8 @@
   --surface-2: #2f2a4d;
   --curve-fill: #2a2645;
   --negative-zone: #5b2f33;
+  --focus: #9f88ff;
+  --compare: #9f88ff;
   /* Derived tokens live in each theme block: a custom property is resolved where it is declared,
      so declaring them once on :root would freeze the light colours inside dark panels. */
   --border: 2.5px solid var(--border-color);

@@ -12,7 +12,7 @@
   let { tone = 'neutral', actionLabel, onaction, icon = false, children }: Props = $props();
 </script>
 
-<div class="banner {tone}" role="status">
+<div class="banner {tone}">
   {#if icon}<Icon name="warning" size={20} stroke={2.6} />{/if}
   <span class="text">{@render children()}</span>
   {#if actionLabel}<button type="button" onclick={onaction}>{actionLabel}</button>{/if}
@@ -53,7 +53,7 @@
     padding: 0 0.25rem;
     white-space: nowrap;
   }
-  .warning button {
-    color: #4b2fc9;
+  .warning {
+    --violet-text: #4b2fc9;
   }
 </style>

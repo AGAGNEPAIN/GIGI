@@ -169,10 +169,11 @@
 
   <div class="block">
     <SectionTitle>Champs</SectionTitle>
-    <MoneyField label="Solde actuel" bind:value={amount} currencySymbol="€" />
+    <MoneyField label="Solde actuel" bind:value={amount} currencySymbol="€" keypad />
     <Keypad
       minusLabel="Signe moins"
       backspaceLabel="Effacer"
+      decimalLabel="Virgule"
       onpress={(k) => (amount = applyKey(amount, k))}
     />
     <div class="two">
@@ -206,13 +207,13 @@
       <SettingsRow label="Jour de début de mois" value="Le 1" />
     </Card>
     <div class="cells">
-      <MonthCell status="planned">
+      <MonthCell status="planned" statusLabel="Prévu">
         <Amount units={-80000} currency={EUR} negativeWord="moins" />
       </MonthCell>
-      <MonthCell status="actual">
+      <MonthCell status="actual" statusLabel="Réel">
         <Amount units={-9000} currency={EUR} negativeWord="moins" />
       </MonthCell>
-      <MonthCell status="closed" negative>
+      <MonthCell status="closed" statusLabel="Clôturé" negative>
         <Amount units={-28000} currency={EUR} negativeWord="moins" />
         <Icon name="lock" size={14} />
       </MonthCell>

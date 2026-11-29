@@ -3,14 +3,18 @@
   interface Props {
     /** planned: dashed; actual: solid; closed: solid with a lock mark (text, not colour, tells them apart). */
     status: 'planned' | 'actual' | 'closed';
+    /** Spoken status ("Prévu", "Réel", "Clôturé"): the line style alone is not available to screen readers. */
+    statusLabel: string;
     negative?: boolean;
     onclick?: () => void;
     children: Snippet;
   }
-  let { status, negative = false, onclick, children }: Props = $props();
+  let { status, statusLabel, negative = false, onclick, children }: Props = $props();
 </script>
 
-<button type="button" class="cell {status}" class:negative {onclick}>{@render children()}</button>
+<button type="button" class="cell {status}" class:negative {onclick}>
+  {@render children()}<span class="sr">, {statusLabel}</span>
+</button>
 
 <style>
   .cell {
@@ -41,6 +45,17 @@
   .closed {
     background: var(--surface-2);
     border-color: var(--border-color);
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .cell {
+    position: relative;
   }
   .negative {
     font-weight: 700;
