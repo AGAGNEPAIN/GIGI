@@ -109,7 +109,12 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
     today: '2026-11-20',
     implemented: true,
   },
-  ViveAccueilBandeaux: { screen: 'Home', path: '/home', seed: 'fiction-stale', implemented: true },
+  ViveAccueilBandeaux: {
+    screen: 'Home',
+    path: '/home',
+    seed: 'fiction-banners',
+    implemented: true,
+  },
   ViveAccueilPremier: {
     screen: 'Home',
     path: '/home',
@@ -134,7 +139,7 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   },
   ViveMajSolde: {
     screen: 'Checkpoint',
-    path: '/checkpoint',
+    path: '/checkpoint?amount=118450',
     seed: 'fiction',
     implemented: true,
     // 3,011 € is close to the expected 3,440.71 € on 28 Nov (consistent); 11,840 € is far from it (unusual).
@@ -189,7 +194,7 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   },
   ViveSimulerEtaler: {
     screen: 'SimulateSpread',
-    path: '/simulate/spread?amount=60000&date=2026-11-20',
+    path: '/simulate/spread?amount=79100&date=2026-11-20',
     seed: 'fiction',
     implemented: true,
   },

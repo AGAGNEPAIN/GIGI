@@ -25,7 +25,8 @@
 <style>
   nav {
     flex: none;
-    height: calc(4.75rem + 2.5px);
+    box-sizing: content-box;
+    height: 4.75rem;
     background: var(--card);
     border-top: var(--border);
     display: flex;

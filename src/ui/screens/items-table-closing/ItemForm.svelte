@@ -985,7 +985,9 @@
     font-weight: 700;
     color: var(--ink);
     padding: 0;
-    height: 2rem;
+    /* 44 px touch target, with negative margins so that the line keeps the mockup's 32 px height. */
+    height: 2.75rem;
+    margin-block: -0.375rem;
   }
   .share:focus-within {
     outline: 3px solid var(--focus);
