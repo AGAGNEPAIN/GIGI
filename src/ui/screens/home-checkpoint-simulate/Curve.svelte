@@ -3,11 +3,12 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
-  import { Card, CashCurve, Icon } from '../../components';
+  import { Card } from '../../components';
   import { amountForScreenReader, formatAmount } from '../../format';
   import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import BackLink from './BackLink.svelte';
+  import TraceChart from './TraceChart.svelte';
   import { monthAxis } from './chart-labels';
   import {
     curveModel,
@@ -53,6 +54,16 @@
       : '',
   );
 
+  const iconProps = {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-linecap': 'round' as const,
+    'stroke-linejoin': 'round' as const,
+    'aria-hidden': 'true' as const,
+    focusable: 'false' as const,
+  };
+
   function move(e: Event) {
     const i = Number((e.currentTarget as HTMLInputElement).value);
     if (model) cursorDay = readCursor(model.points, i).date;
@@ -64,6 +75,7 @@
   tab="home"
   state={model ? `ready months-${months}` : 'no-balance'}
   gap={0.875}
+  top={0.75}
 >
   <div class="top">
     <BackLink label={t('hcs.back.home')} onclick={() => router.go('/home')} />
@@ -90,27 +102,25 @@
     </div>
 
     <Card radius={22} padding="0.75rem 0.875rem 0.5rem" element="section">
-      <CashCurve
-        zoneLabel={t('hcs.curve.badge.zero')}
-        zeroLabel={formatAmount(0, currency)}
+      <TraceChart
+        height={230}
+        zeroY={150}
+        zone
+        zoneLabel={{ text: t('hcs.curve.badge.zero'), size: 12, y: 224 }}
+        zeroLabel={{ text: formatAmount(0, currency), y: 144 }}
         cursorIndex={index}
-        series={[{ values: model.points.map((p) => p.balance), variant: 'main' }]}
+        series={[{ values: model.points.map((p) => p.balance), style: 'main' }]}
         label={curveLabel}
         xLabels={monthAxis(model.points)}
-        markers={[
-          {
-            index,
-            tone: cursor.belowZero ? 'coral' : 'yellow',
-            text: `${formatDay(cursor.date)} · ${formatAmount(cursorAmount, currency)}`,
-          },
-        ]}
-        area
-        height={190}
+        axisGap={4}
+        markers={[{ index, tone: cursor.belowZero ? 'coral' : 'yellow', radius: 8 }]}
+        tooltip={{
+          index,
+          text: `${formatDay(cursor.date)} · ${formatAmount(cursorAmount, currency)}`,
+        }}
       />
       <div class="slider">
-        <span class="lbl" aria-hidden="true">
-          {t('hcs.curve.dateLabel')} · {formatDay(cursor.date)}
-        </span>
+        <span class="lbl" aria-hidden="true">{t('hcs.curve.dateLabel')}</span>
         <input
           type="range"
           min="0"
@@ -145,10 +155,14 @@
                     </span>
                   </span>
                   <span class="badge">
-                    <Icon name="warning" size={14} stroke={2.6} />
+                    <svg {...iconProps} width="15" height="15" stroke-width="2.8">
+                      <path d="M12 4l9 16H3z" /><path d="M12 10v4" />
+                    </svg>
                     {r.kind === 'zero' ? t('hcs.curve.badge.zero') : t('hcs.curve.badge.threshold')}
                   </span>
-                  <Icon name="chevron" size={20} />
+                  <svg {...iconProps} width="16" height="16" stroke-width="2.4">
+                    <path d="M9 6l6 6-6 6" />
+                  </svg>
                 </button>
               </li>
             {/each}
@@ -172,8 +186,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    margin: -0.5rem 0 -0.5rem;
-    min-height: 2.75rem;
+    height: 2.75rem;
   }
   .last {
     font-size: 0.8125rem;
@@ -184,6 +197,8 @@
     margin: 0;
     font-size: 2rem;
     font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
   }
   .periods {
     display: flex;
@@ -204,19 +219,29 @@
   .periods button.on {
     background: var(--yellow);
     color: var(--on-accent);
+    box-shadow: var(--shadow-3);
   }
   .slider {
+    --track: var(--bg);
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    padding-top: 0.25rem;
+    margin-top: 0.5rem;
+  }
+  /* The dark mockup's track is the same plum as the area under the curve. */
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme])) .slider {
+      --track: var(--curve-fill);
+    }
+  }
+  :global(:root[data-theme='dark']) .slider {
+    --track: var(--curve-fill);
   }
   .lbl {
     flex: none;
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-secondary);
-    min-width: 5.5rem;
   }
   input[type='range'] {
     -webkit-appearance: none;
@@ -230,7 +255,7 @@
   }
   input[type='range']::-webkit-slider-runnable-track {
     height: 10px;
-    background: var(--bg);
+    background: var(--track);
     border: 2px solid var(--border-color);
     border-radius: 999px;
   }
@@ -245,7 +270,7 @@
   }
   input[type='range']::-moz-range-track {
     height: 10px;
-    background: var(--bg);
+    background: var(--track);
     border: 2px solid var(--border-color);
     border-radius: 999px;
   }
@@ -276,7 +301,7 @@
   }
   li button {
     width: 100%;
-    min-height: 4rem;
+    min-height: 4.25rem;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -297,10 +322,12 @@
   .month {
     font-size: 1rem;
     font-weight: 700;
+    line-height: 1.25;
   }
   .detail {
     font-size: 0.8125rem;
     font-weight: 500;
+    line-height: 1.25;
     color: var(--text-secondary);
   }
   .badge {

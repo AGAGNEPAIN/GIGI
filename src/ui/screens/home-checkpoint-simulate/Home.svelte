@@ -3,21 +3,13 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
-  import {
-    Badge,
-    Banner,
-    Button,
-    Card,
-    CashCurve,
-    Icon,
-    LogoChip,
-    StatTile,
-  } from '../../components';
+  import { Badge, Banner, Button, Card, Icon, LogoChip, StatTile } from '../../components';
   import { amountForScreenReader, formatAmount } from '../../format';
   import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import { monthAxis } from './chart-labels';
   import FitAmount from './FitAmount.svelte';
+  import TraceChart from './TraceChart.svelte';
   import { homeStateTokens, homeView } from './home-model';
   import { incomeWordKey } from './income';
   import { wholeUnits } from './money-text';
@@ -59,6 +51,14 @@
   });
 
   const first = $derived(view?.riskyMonths[0]);
+  // Drawing heights of the mockups: 100 (60 when the two banners take the room, 90 for an estimate); the zero line
+  // sits 10 px above the bottom, 8 px for an estimate, and 34 px above it when a zone below zero is drawn.
+  const chartHeight = $derived(view?.estimate ? 90 : 100);
+  const zeroY = $derived(
+    view && view.lowPoint.balance < 0
+      ? Math.round(chartHeight * 0.66)
+      : chartHeight - (view?.estimate ? 8 : 10),
+  );
 </script>
 
 <ScreenFrame
@@ -66,7 +66,7 @@
   tab="home"
   state={homeStateTokens(view)}
   gap={banners ? 0.5 : 0.875}
-  top={banners ? 0.625 : 1.25}
+  top={banners ? 0.875 : 1.5}
 >
   <div class="top">
     <LogoChip />
@@ -93,7 +93,19 @@
     {/if}
     {#if view.estimate}
       <div class="estimate">
-        <Icon name="warning" size={20} stroke={2.4} />
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="var(--violet-text)"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" />
+        </svg>
         <div>
           <strong>{t('hcs.home.estimate.title')}</strong>
           {t('hcs.home.estimate.body')}
@@ -105,7 +117,11 @@
       {tone}
       radius={26}
       shadow={5}
-      padding={banners ? '1rem 1.25rem 1.125rem' : '1.25rem 1.25rem 1.125rem'}
+      padding={banners
+        ? '1.25rem 1.25rem 1.125rem'
+        : view?.estimate
+          ? '1.125rem 1.25rem'
+          : '1.25rem 1.25rem 1.125rem'}
       element="section"
     >
       <div class="hero">
@@ -117,7 +133,9 @@
           units={wholeUnits(view.endOfMonth.balance, currency.exponent)}
           {currency}
           {negativeWord}
-          max={banners ? '3.75rem' : '4.25rem'}
+          max={banners ? '3.75rem' : view.estimate ? '4rem' : '4.25rem'}
+          tracking={-0.03}
+          leading={1.02}
         />
         <p class="sub">{heroSub}</p>
         {#if first}
@@ -158,19 +176,22 @@
     {/if}
 
     <Card radius={22} padding="0.75rem 0.875rem 0.5rem" element="section">
-      <div class="curve-head">
+      <div class="curve-head" class:est={view.estimate}>
         <h2>{t('hcs.home.next12')}</h2>
         <button type="button" class="link small" onclick={() => router.go('/curve')}>
           {view.estimate ? t('hcs.home.estimateSeeCurve') : t('hcs.home.seeCurve')}
         </button>
       </div>
-      <CashCurve
-        zoneLabel={t('hcs.curve.badge.zero')}
-        zeroLabel={formatAmount(0, currency)}
+      <TraceChart
+        height={chartHeight}
+        displayHeight={banners ? 60 : undefined}
+        {zeroY}
+        zone={view.lowPoint.balance < 0}
+        zoneLabel={{ text: t('hcs.curve.badge.zero'), size: 11, y: chartHeight - 4 }}
         series={[
           {
             values: view.points.map((p) => p.balance),
-            variant: view.estimate ? 'compare' : 'main',
+            style: view.estimate ? 'estimate' : 'main',
           },
         ]}
         label={curveLabel}
@@ -185,12 +206,12 @@
                 : undefined,
           },
         ]}
-        area={!view.estimate}
+        area={!view.estimate && view.lowPoint.balance >= 0}
       />
     </Card>
 
     {#if view.estimate}
-      <Card tone="mint" radius={20} shadow={4} padding="0.75rem 1rem" element="section">
+      <Card tone="mint" radius={20} shadow={0} padding="0.75rem 1rem" element="section">
         <div class="ask">
           <h2>{t('hcs.home.askBalance.title')}</h2>
           <p>{t('hcs.home.askBalance.body')}</p>
@@ -218,8 +239,7 @@
   .top {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    min-height: 2.25rem;
+    height: 2.25rem;
   }
   .link {
     min-height: var(--min-target);
@@ -255,9 +275,9 @@
     font-weight: 600;
   }
   .chip {
-    background: var(--card);
-    color: var(--ink);
-    border: 2px solid var(--border-color);
+    background: #fff;
+    color: #14121f;
+    border: 2px solid #14121f;
     border-radius: 999px;
     padding: 2px 10px;
     font-size: 0.75rem;
@@ -270,13 +290,13 @@
   }
   .risk {
     align-self: flex-start;
-    margin-top: 0.75rem;
+    margin-top: 4px;
     min-height: var(--min-target);
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: var(--card);
-    color: var(--ink);
+    background: #fff;
+    color: #14121f;
     border: 2px solid var(--border-color);
     border-radius: 999px;
     padding: 0 12px 0 8px;
@@ -289,8 +309,9 @@
     margin-top: 0.75rem;
     align-self: flex-start;
   }
-  .estimate :global(svg) {
+  .estimate svg {
     flex: none;
+    margin-top: 1px;
   }
   .estimate {
     display: flex;
@@ -302,6 +323,7 @@
     padding: 0.75rem 0.875rem;
     font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.4;
   }
   .tiles {
     display: grid;
@@ -313,6 +335,13 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 0.25rem;
+  }
+  .curve-head.est {
+    align-items: baseline;
+  }
+  .curve-head.est .link.small {
+    margin-top: -12px;
+    margin-bottom: -12px;
   }
   h2 {
     margin: 0;
@@ -326,10 +355,16 @@
     font-size: 1.0625rem;
     font-weight: 700;
   }
+  .ask {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
   .ask p {
-    margin: 0.25rem 0 0;
+    margin: 0;
     font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.4;
   }
   .actions {
     display: flex;
