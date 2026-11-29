@@ -236,6 +236,8 @@ test.describe('validation', () => {
     const dlg = page.getByRole('dialog');
     await dlg.getByLabel('Montant').fill('1200');
     await dlg.getByRole('button', { name: 'Annuel' }).click();
+    await dlg.getByRole('button', { name: /^Mois de la prochaine échéance/ }).click();
+    await page.getByRole('dialog').last().getByRole('button', { name: 'Mars' }).click();
     await dlg.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByText('1 200 € · le 1er · annuel')).toBeVisible();
     await expect(page.locator('.total').first()).toContainText('100 €');
@@ -636,11 +638,20 @@ test.describe('the saved budget', () => {
   });
 
   test('the chosen currency is kept', async ({ page }) => {
-    await open(page, 'onboarding-full', '/onboarding/language', '&storage=local');
+    // The currency can only be changed before any amount is typed.
+    await open(page, 'none', '/onboarding/language', '&storage=local');
     await page.getByRole('button', { name: /^Devise/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Dollar américain ($)' }).click();
     await expect(page.getByText(/1\s234,56\s\$/)).toBeVisible();
-    await page.goto('/?storage=local#/onboarding/review');
+    await next(page).click();
+    await page.getByRole('button', { name: 'Passer cette étape' }).click();
+    await page.getByLabel('Solde du compte').fill('1200');
+    await next(page).click();
+    await page.getByRole('button', { name: '+ Ajouter un revenu' }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByLabel('Montant').fill('2400');
+    await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+    await advanceToReview(page);
     await page.getByRole('button', { name: 'Voir mon budget' }).click();
     const { data } = (await stored<StoredBudget>(page, 'budget'))!;
     expect(data.budget.currency.code).toBe('USD');

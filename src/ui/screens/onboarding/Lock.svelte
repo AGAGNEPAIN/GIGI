@@ -3,6 +3,7 @@
   import { t } from '../../i18n/index.svelte';
   import Note from './Note.svelte';
   import OnboardingFrame from './OnboardingFrame.svelte';
+  import { radioKeys } from './radio-keys';
   import type { LockChoice } from './onboarding-state';
   import { getSession } from './session.svelte';
 
@@ -22,13 +23,14 @@
   oncontinue={proceed}
   onskip={skip}
 >
-  <div role="radiogroup" aria-label={t('onboarding.lock.group')} class="group">
+  <div role="radiogroup" aria-label={t('onboarding.lock.group')} class="group" use:radioKeys>
     {#each choices as choice (choice)}
       {@const on = session.state.lock === choice}
       <button
         type="button"
         role="radio"
         aria-checked={on}
+        tabindex={on ? 0 : -1}
         class="choice"
         class:on
         onclick={() => session.change((s) => ({ ...s, lock: choice }))}

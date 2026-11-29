@@ -167,6 +167,7 @@
         amount: v.amount,
         day: v.day,
         periodicity: v.periodicity,
+        ...(v.month !== undefined ? { month: v.month } : {}),
       }),
     );
     target = undefined;

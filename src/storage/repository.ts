@@ -32,6 +32,7 @@ export interface AppSettings {
   lastBackupDay?: Day;
   reminderDay?: number;
   lockEnabled: boolean;
+  numberFormat?: string;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
