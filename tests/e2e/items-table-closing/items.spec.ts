@@ -11,6 +11,8 @@ import {
 /** Moves inside the running app without reloading it (the in-memory budget stays). */
 const go = (page: Page, path: string) => page.evaluate((p) => (location.hash = p), path);
 const dialog = (page: Page) => page.getByRole('dialog');
+/** The form's options sheet (spreading, sharing, amount changes, deletion): opened from the header. */
+const openOptions = (page: Page) => page.getByRole('button', { name: 'Options' }).click();
 const cell = (page: Page, text: RegExp) => page.getByRole('button', { name: text });
 
 const FORMS: [string, string][] = [
@@ -207,6 +209,7 @@ test.describe('item form', () => {
   test('amount history: a change at a date leaves the earlier months alone', async ({ page }) => {
     await openScreen(page, '/items/rent');
     await expect(page.getByText('Historique des montants')).toBeVisible();
+    await openOptions(page);
     await page.getByRole('button', { name: /Changer le montant/ }).click();
     await page.getByRole('button', { name: /^À partir du/ }).click();
     await dialog(page).getByRole('button', { name: 'Mois suivant' }).click();
@@ -229,9 +232,11 @@ test.describe('item form', () => {
 
   test('a change of amount can be removed again, never the original amount', async ({ page }) => {
     await openScreen(page, '/items/rent');
+    await openOptions(page);
     await page.getByRole('button', { name: /Changer le montant/ }).click();
     await page.getByLabel('Nouveau montant').fill('900');
     await page.getByRole('button', { name: 'Ajouter ce changement' }).click();
+    await openOptions(page);
     await expect(page.getByRole('button', { name: /Retirer le changement/ })).toHaveCount(1);
     await page.getByRole('button', { name: /Retirer le changement/ }).click();
     await expect(page.getByRole('button', { name: /Retirer le changement/ })).toHaveCount(0);
@@ -261,10 +266,12 @@ test.describe('item form', () => {
 
   test('deleting an item asks for a confirmation first', async ({ page }) => {
     await openScreen(page, '/items/power');
+    await openOptions(page);
     await page.getByRole('button', { name: 'Supprimer ce poste' }).click();
     await expect(dialog(page)).toContainText('Électricité');
     await dialog(page).getByRole('button', { name: 'Garder' }).click();
     await expect(page.locator('[data-screen="ItemForm"]')).toBeVisible();
+    await openOptions(page);
     await page.getByRole('button', { name: 'Supprimer ce poste' }).click();
     await dialog(page).getByRole('button', { name: 'Supprimer', exact: true }).click();
     await expect(page.locator('[data-screen="Table"]')).toBeVisible();
@@ -373,8 +380,10 @@ test.describe('types', () => {
 test.describe('real amount of a month (optional)', () => {
   test('the item opened from a cell offers the real amount of that month', async ({ page }) => {
     await openScreen(page, '/table');
-    await cell(page, /:\s250\s€, Prévu$/)
-      .first()
+    await page
+      .getByRole('row', { name: /Courses/ })
+      .getByRole('button')
+      .nth(1)
       .click();
     await expect(page.getByText('Montant réel de décembre')).toBeVisible();
     await expect(page.getByText(/Prévu : 250\s€/)).toBeVisible();
@@ -447,6 +456,7 @@ test.describe('review fixes', () => {
     page,
   }) => {
     await openScreen(page, '/items/rent');
+    await openOptions(page);
     await page.getByRole('button', { name: /Changer le montant/ }).click();
     await page.getByLabel('Nouveau montant').fill('850');
     await page.getByRole('button', { name: 'Ajouter ce changement' }).click();

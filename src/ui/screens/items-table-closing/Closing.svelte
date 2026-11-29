@@ -3,7 +3,6 @@
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
-  import { Icon } from '../../components';
   import { formatAmount } from '../../format';
   import { formatMonthYear } from '../../format-date';
   import {
@@ -70,13 +69,15 @@
   const rowLabel = (key: string) => mt(`closing.${key}`);
 </script>
 
-<ScreenFrame screen="Closing">
+<ScreenFrame screen="Closing" top={0.75} gap={0.875}>
   <FormHeader
     backLabel={mt('closing.back')}
     title={mt('closing.ended')}
     chevron
     onback={() => router.go('/table')}
-  />
+  >
+    {#snippet trailing()}<span class="pill">{mt('closing.ended')}</span>{/snippet}
+  </FormHeader>
   <div class="intro">
     <h1>{mt('closing.heading', { month: name })}</h1>
     <div class="sub">{mt('closing.intro')}</div>
@@ -85,6 +86,7 @@
   {#if view}
     <div class="card">
       <table>
+        <colgroup><col /><col class="planned" /><col class="actual" /></colgroup>
         <thead>
           <tr>
             <th scope="col" class="first">{formatMonthYear(month, locale)}</th>
@@ -97,7 +99,11 @@
             <tr class:final={row.kind === 'final'}>
               <th scope="row" class="first">{rowLabel(row.key)}</th>
               <td class="num">{signed(row.planned, row.kind)}</td>
-              <td class="num" class:changed={row.actual !== row.planned}>
+              <td
+                class="num"
+                class:changed={row.actual !== row.planned}
+                class:long={row.kind === 'final' && signed(row.actual, row.kind).length > 7}
+              >
                 {signed(row.actual, row.kind)}
               </td>
             </tr>
@@ -117,17 +123,48 @@
     {#if failed}<div class="error" role="alert">{mt('closing.error')}</div>{/if}
   {/if}
 
-  <div class="bar">
-    <button type="button" class="primary" disabled={busy || block !== undefined} onclick={confirm}>
-      <Icon name="lock" size={20} />{mt('closing.confirm', { month: name })}
-    </button>
-    <button type="button" class="later" onclick={() => router.go('/table')}>
-      {mt('closing.later')}
-    </button>
-  </div>
+  {#snippet footer()}
+    <div class="bar">
+      <button
+        type="button"
+        class="primary"
+        disabled={busy || block !== undefined}
+        onclick={confirm}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" />
+        </svg>{mt('closing.confirm', { month: name })}
+      </button>
+      <button type="button" class="later" onclick={() => router.go('/table')}>
+        {mt('closing.later')}
+      </button>
+    </div>
+  {/snippet}
 </ScreenFrame>
 
 <style>
+  /* The dark mockup's table header is #2A2645 (no token has that value in both themes). */
+  @media (prefers-color-scheme: dark) {
+    .card {
+      --head-bg: #2a2645;
+    }
+    :global(:root[data-theme='light']) .card {
+      --head-bg: var(--bg);
+    }
+  }
+  :global(:root[data-theme='dark']) .card {
+    --head-bg: #2a2645;
+  }
   .intro {
     display: flex;
     flex-direction: column;
@@ -154,20 +191,38 @@
   }
   table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+  }
+  col.planned {
+    width: 84px;
+  }
+  col.actual {
+    width: 108px;
   }
   th,
   td {
-    padding: 0 1rem;
+    padding: 0;
     font-size: 0.9375rem;
     text-align: left;
   }
+  th.first {
+    padding-left: 1rem;
+  }
+  td.num:last-child,
+  th.num:last-child {
+    padding-right: 1rem;
+  }
   tbody tr {
+    height: 3rem;
+  }
+  tbody th,
+  tbody td {
     border-top: 2px solid var(--separator);
-    height: 2.875rem;
   }
   thead tr {
-    background: var(--bg);
+    background: var(--head-bg, var(--bg));
     height: 2.25rem;
   }
   thead th {
@@ -178,13 +233,18 @@
   .first {
     font-weight: 600;
   }
-  thead .first {
-    font-weight: 600;
-  }
   .num {
     text-align: right;
-    font-weight: 700;
     white-space: nowrap;
+  }
+  tbody td.num {
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  tbody td.num:last-child {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
   }
   thead .num {
     font-weight: 600;
@@ -197,7 +257,38 @@
   tr.final {
     background: var(--yellow);
     color: var(--on-accent);
-    border-top: 2px solid var(--border-color);
+    height: 3.875rem;
+  }
+  tr.final th,
+  tr.final td {
+    border-top-color: var(--border-color);
+  }
+  tr.final .first {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  tr.final td.num {
+    font-weight: 600;
+    color: var(--on-accent);
+  }
+  tr.final td.num:last-child {
+    font-size: 1.375rem;
+    font-weight: 700;
+  }
+  /* A long final balance ("2 810,05 €") would overflow its 92 px column at 22 px: it shrinks instead. */
+  tr.final td.num.long:last-child {
+    font-size: 1.0625rem;
+  }
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    border: 2px solid var(--border-color);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 0.8125rem;
+    font-weight: 600;
   }
   .perday {
     background: var(--card);
@@ -235,7 +326,7 @@
     font-weight: 600;
   }
   .bar {
-    margin: auto -1.125rem 0;
+    margin: -0.75rem -1.125rem;
     padding: 0.875rem 1.125rem 1.75rem;
     background: var(--card);
     border-top: var(--border);

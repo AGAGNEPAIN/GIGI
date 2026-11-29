@@ -33,6 +33,11 @@ export interface TableRow {
   sub: RowSub;
   /** One amount per column (positive minor units; the block gives the direction). */
   values: number[];
+  /**
+   * How each amount is drawn: the column's status, except that a variable item or the untracked estimate stays
+   * "planned" in a month that is not closed until a real amount replaces it (at closing, or typed in the item form).
+   */
+  statuses: CellStatus[];
   /** Where a tap on a cell leads: the item form for that month, or the income form. */
   target?: (month: Month) => string;
 }
@@ -91,6 +96,22 @@ export function buildTableView(data: BudgetData, today: Day, count = 12): TableV
   const items = new Map(data.items.map((i) => [i.id, i]));
   const incomes = new Map(data.incomes.map((i) => [i.id, i]));
 
+  const hasActual = new Set(data.actuals.map((a) => `${a.itemId}|${a.month}`));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  // How each amount is drawn. A closed or future month is drawn as such. In the other months an amount is real once
+  // its day has passed; a variable item and the untracked estimate stay planned until a real amount replaces them.
+  const statusesOf = (sub: RowSub, id: string, special?: 'untracked' | 'reimbursement') =>
+    table.months.map((m): CellStatus => {
+      const status = cellStatusOf(m.status);
+      if (status !== 'actual') return status;
+      if (special === 'untracked') return 'planned';
+      if (sub.kind === 'variable') return hasActual.has(`${id}|${m.month}`) ? 'actual' : 'planned';
+      if (m.status === 'current' && sub.kind === 'day')
+        return `${m.month}-${pad(sub.day)}` < today ? 'actual' : 'planned';
+      if (sub.kind === 'date') return sub.date < today ? 'actual' : 'planned';
+      return 'actual';
+    });
+
   const rows: Record<BlockId, TableRow[]> = { fixed: [], savings: [], variable: [], income: [] };
   const listed = new Set<string>();
   for (const line of table.lines) {
@@ -105,7 +126,9 @@ export function buildTableView(data: BudgetData, today: Day, count = 12): TableV
       id: itemId,
       sub: subOf(item, income, line),
       values: line.values,
+      statuses: [],
     };
+    row.statuses = statusesOf(row.sub, itemId);
     if (reimbursement) {
       row.special = 'reimbursement';
       row.of = item?.label ?? line.label.replace(/^[^·]*·\s*/, '');
@@ -136,6 +159,7 @@ export function buildTableView(data: BudgetData, today: Day, count = 12): TableV
       special: 'untracked',
       sub: { kind: 'estimate' },
       values: untracked,
+      statuses: statusesOf({ kind: 'estimate' }, 'untracked', 'untracked'),
     });
 
   const blocks: TableBlock[] = (['fixed', 'savings', 'variable', 'income'] as const)
