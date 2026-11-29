@@ -6,11 +6,14 @@ import {
   type Migrations,
   type StoredDocument,
 } from './schema';
-import type { Storage } from './storage';
+import { CorruptValueError, type Storage } from './storage';
 
 const BUDGET_KEY = 'budget';
 const DRAFT_KEY = 'draft';
 const SETTINGS_KEY = 'settings';
+/** Copies kept before anything is overwritten: the previous budget (restore) and an unreadable one. */
+const PREVIOUS_KEY = 'budget.prev';
+const CORRUPT_KEY = 'budget.corrupt';
 
 export type LoadResult =
   | { status: 'empty' }
@@ -55,13 +58,23 @@ export class BudgetRepository {
 
   /** First launch detection: no budget stored. */
   async hasBudget(): Promise<boolean> {
-    return (await this.storage.read(BUDGET_KEY)) !== undefined;
+    return (await this.storage.readText(BUDGET_KEY)) !== undefined;
   }
 
   async load(): Promise<LoadResult> {
-    const doc = await this.storage.read<Partial<StoredDocument>>(BUDGET_KEY);
+    let doc: unknown;
+    try {
+      doc = await this.storage.read(BUDGET_KEY);
+    } catch (e) {
+      if (e instanceof CorruptValueError)
+        return { status: 'corrupt', issues: ['stored budget is not valid JSON'] };
+      throw e;
+    }
     if (doc === undefined) return { status: 'empty' };
-    const migrated = migrate(doc.schemaVersion, doc.data, this.migrations, this.version);
+    if (typeof doc !== 'object' || doc === null || Array.isArray(doc))
+      return { status: 'corrupt', issues: ['stored budget is not an object'] };
+    const stored = doc as Partial<StoredDocument>;
+    const migrated = migrate(stored.schemaVersion, stored.data, this.migrations, this.version);
     if (!migrated.ok) {
       return migrated.reason === 'newer-version'
         ? { status: 'incompatible', version: migrated.version }
@@ -72,17 +85,44 @@ export class BudgetRepository {
     return { status: 'ok', data: migrated.data as BudgetData };
   }
 
-  /** Validates, then writes in a single operation. */
-  async save(data: BudgetData): Promise<void> {
+  /**
+   * Validates, then writes. Nothing is ever destroyed silently: an unreadable stored budget is first copied to
+   * a recovery key, and with `keepPrevious` the budget being replaced is copied too (used by restore).
+   */
+  async save(data: BudgetData, opts: { keepPrevious?: boolean } = {}): Promise<void> {
     const issues = validateBudgetData(data);
     if (issues.length > 0) throw new InvalidDataError(issues);
+    const existing = await this.storage.readText(BUDGET_KEY);
+    if (existing !== undefined) {
+      let readable = true;
+      try {
+        await this.storage.read(BUDGET_KEY);
+      } catch {
+        readable = false;
+      }
+      if (!readable) await this.storage.writeText(CORRUPT_KEY, existing);
+      else if (opts.keepPrevious) await this.storage.writeText(PREVIOUS_KEY, existing);
+    }
     const doc: StoredDocument = { schemaVersion: this.version, data };
     await this.storage.write(BUDGET_KEY, doc);
   }
 
+  /** Raw text of the budget replaced by the last restore, if any. */
+  async previousBudgetText(): Promise<string | undefined> {
+    return this.storage.readText(PREVIOUS_KEY);
+  }
+  /** Raw text of an unreadable budget that was set aside, if any. */
+  async corruptBudgetText(): Promise<string | undefined> {
+    return this.storage.readText(CORRUPT_KEY);
+  }
+
   /** Deletes everything this repository stores (budget, draft, settings). */
   async clearAll(): Promise<void> {
-    await Promise.all([BUDGET_KEY, DRAFT_KEY, SETTINGS_KEY].map((k) => this.storage.remove(k)));
+    await Promise.all(
+      [BUDGET_KEY, DRAFT_KEY, SETTINGS_KEY, PREVIOUS_KEY, CORRUPT_KEY].map((k) =>
+        this.storage.remove(k),
+      ),
+    );
   }
 
   async loadDraft(): Promise<Draft | undefined> {

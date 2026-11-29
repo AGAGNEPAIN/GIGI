@@ -1,3 +1,4 @@
+import { daysInMonth } from './dates';
 import type { BudgetData } from './types';
 
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -9,7 +10,11 @@ const INCOME_TYPES = ['base', 'bonus', 'one-off'];
 type Rec = Record<string, unknown>;
 const isObj = (x: unknown): x is Rec => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x);
-const isDay = (x: unknown): boolean => typeof x === 'string' && DAY.test(x);
+const isDay = (x: unknown): boolean => {
+  if (typeof x !== 'string' || !DAY.test(x)) return false;
+  const [y, m, d] = x.split('-').map(Number);
+  return d! <= daysInMonth(y!, m!);
+};
 const isMonth = (x: unknown): boolean => typeof x === 'string' && MONTH.test(x);
 
 function checkSchedule(r: Rec, path: string, issues: string[]): void {
@@ -129,7 +134,90 @@ export function validateBudgetData(x: unknown): string[] {
       if (!isObj(a) || typeof a.itemId !== 'string' || !isMonth(a.month) || !isInt(a.amount))
         issues.push(`actuals[${i}]: { itemId, month, amount } expected`);
     });
+  checkReferences(x, issues);
   return issues;
+}
+
+const SUMMARY_FIELDS = [
+  'opening',
+  'income',
+  'fixedCharges',
+  'variableSpending',
+  'savings',
+  'untracked',
+  'closingBalance',
+  'leftToLive',
+];
+
+function duplicates(list: unknown, key: string): string[] {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set<unknown>();
+  const dup: string[] = [];
+  for (const e of list) {
+    const k = isObj(e) ? e[key] : undefined;
+    if (seen.has(k)) dup.push(String(k));
+    seen.add(k);
+  }
+  return dup;
+}
+
+/** Cross-checks: unique ids, ids that point to real items, end after start, closed-month shapes. */
+function checkReferences(x: Rec, issues: string[]): void {
+  for (const k of ['items', 'incomes', 'checkpoints', 'events'])
+    for (const id of duplicates(x[k], 'id')) issues.push(`${k}: duplicate id ${id}`);
+  for (const mo of duplicates(x.closedMonths, 'month'))
+    issues.push(`closedMonths: duplicate month ${mo}`);
+  const itemIds = new Set(Array.isArray(x.items) ? x.items.filter(isObj).map((p) => p.id) : []);
+  for (const k of ['items', 'incomes']) {
+    const list = x[k];
+    if (Array.isArray(list))
+      list.forEach((p: unknown, i: number) => {
+        if (isObj(p) && isDay(p.start) && isDay(p.end) && (p.end as string) < (p.start as string))
+          issues.push(`${k}[${i}]: end before start`);
+      });
+  }
+  if (Array.isArray(x.events))
+    x.events.forEach((e: unknown, i: number) => {
+      if (!isObj(e)) return;
+      if (typeof e.name !== 'string') issues.push(`events[${i}].name: string expected`);
+      if (e.end !== undefined && !isDay(e.end))
+        issues.push(`events[${i}].end: YYYY-MM-DD expected`);
+      for (const f of ['activates', 'stops'] as const) {
+        const ids = e[f];
+        if (Array.isArray(ids))
+          for (const id of ids)
+            if (typeof id !== 'string' || !itemIds.has(id))
+              issues.push(`events[${i}].${f}: unknown item ${String(id)}`);
+      }
+    });
+  if (Array.isArray(x.actuals))
+    x.actuals.forEach((a: unknown, i: number) => {
+      if (isObj(a) && typeof a.itemId === 'string' && !itemIds.has(a.itemId))
+        issues.push(`actuals[${i}]: unknown item ${a.itemId}`);
+    });
+  if (Array.isArray(x.closedMonths))
+    x.closedMonths.forEach((m: unknown, i: number) => {
+      if (!isObj(m)) return;
+      for (const part of ['planned', 'actual'] as const) {
+        const s = m[part];
+        if (!isObj(s) || !SUMMARY_FIELDS.every((f) => isInt(s[f])) || s.month !== m.month)
+          issues.push(`closedMonths[${i}].${part}: complete month summary expected`);
+      }
+      if (Array.isArray(m.lines))
+        m.lines.forEach((l: unknown, j: number) => {
+          if (
+            !isObj(l) ||
+            typeof l.id !== 'string' ||
+            typeof l.label !== 'string' ||
+            !['fixed', 'variable', 'income'].includes(l.block as string) ||
+            !isInt(l.amount)
+          )
+            issues.push(`closedMonths[${i}].lines[${j}]: { id, label, block, amount } expected`);
+        });
+    });
+  const cur = isObj(x.budget) && isObj(x.budget.currency) ? x.budget.currency : undefined;
+  if (cur && (typeof cur.code !== 'string' || cur.code === ''))
+    issues.push('budget.currency.code: non-empty string expected');
 }
 
 export const isBudgetData = (x: unknown): x is BudgetData => validateBudgetData(x).length === 0;

@@ -1,44 +1,47 @@
-import { fromDayNumber, monthOf, type Month } from '../engine';
+import { daysInMonth, fromDayNumber, monthOf, type Month } from '../engine';
 
 /**
- * Month names recognised in spreadsheets, by their first 3 letters (French and English).
+ * Month names recognised in spreadsheets, whole words only (French and English, with and without accents).
  * This is parsing data for user files, not UI text.
  */
-const MONTH_PREFIXES: Record<string, number> = {
-  jan: 1,
-  janv: 1,
-  feb: 2,
-  fev: 2,
-  fév: 2,
-  mar: 3,
-  apr: 4,
-  avr: 4,
-  may: 5,
-  mai: 5,
-  jun: 6,
-  juin: 6,
-  jul: 7,
-  juil: 7,
-  aug: 8,
-  aou: 8,
-  aoû: 8,
-  sep: 9,
-  sept: 9,
-  oct: 10,
-  nov: 11,
-  dec: 12,
-  déc: 12,
-};
+const MONTH_WORDS: [number, string[]][] = [
+  [1, ['jan', 'january', 'janv', 'janvier']],
+  [2, ['feb', 'february', 'fev', 'fevr', 'fevrier', 'fév', 'févr', 'février']],
+  [3, ['mar', 'march', 'mars']],
+  [4, ['apr', 'april', 'avr', 'avril']],
+  [5, ['may', 'mai']],
+  [6, ['jun', 'june', 'juin']],
+  [7, ['jul', 'july', 'juil', 'juillet']],
+  [8, ['aug', 'august', 'aou', 'aout', 'aoû', 'août']],
+  [9, ['sep', 'sept', 'september', 'septembre']],
+  [10, ['oct', 'october', 'octobre']],
+  [11, ['nov', 'november', 'novembre']],
+  [12, ['dec', 'december', 'decembre', 'déc', 'décembre']],
+];
+const MONTH_BY_WORD = new Map(
+  MONTH_WORDS.flatMap(([n, words]) => words.map((w) => [w, n] as const)),
+);
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const valid = (y: number, m: number): Month | undefined =>
-  y >= 1900 && y <= 2200 && m >= 1 && m <= 12 ? `${y}-${pad(m)}` : undefined;
+const valid = (y: number, m: number, d?: number): Month | undefined =>
+  y >= 1900 &&
+  y <= 2200 &&
+  m >= 1 &&
+  m <= 12 &&
+  (d === undefined || (d >= 1 && d <= daysInMonth(y, m)))
+    ? `${y}-${pad(m)}`
+    : undefined;
+
+export interface MonthOptions {
+  /** DD/MM/YYYY (default) or MM/DD/YYYY. An unambiguous date (a part above 12) is read correctly either way. */
+  dayFirst?: boolean;
+}
 
 /**
- * Month of a spreadsheet cell: ISO date or month, MM/YYYY, DD/MM/YYYY (day first), "nov. 2026", "November 2026",
- * a Date (read as UTC) or an Excel serial number.
+ * Month of a spreadsheet cell: ISO date or month (also with / or .), MM/YYYY, DD/MM/YYYY, "nov. 2026",
+ * "November 2026", "nov-26", a Date (read as UTC) or an Excel serial number.
  */
-export function parseMonth(value: unknown): Month | undefined {
+export function parseMonth(value: unknown, opts: MonthOptions = {}): Month | undefined {
   if (value instanceof Date)
     return Number.isNaN(value.getTime())
       ? undefined
@@ -48,21 +51,30 @@ export function parseMonth(value: unknown): Month | undefined {
       ? monthOf(fromDayNumber(Math.floor(value) - 25569))
       : undefined;
   if (typeof value !== 'string') return undefined;
-  const s = value
-    .trim()
-    .toLowerCase()
-    .replace(/\u00a0/g, ' ');
-  let m = /^(\d{4})-(\d{1,2})(?:-\d{1,2})?(?:[t ].*)?$/.exec(s);
-  if (m) return valid(Number(m[1]), Number(m[2]));
-  m = /^(?:\d{1,2}[/.-])?(\d{1,2})[/.-](\d{4})$/.exec(s);
+  const s = value.trim().toLowerCase().replace(/ /g, ' ');
+  let m = /^(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?(?:[t ].*)?$/.exec(s);
+  if (m) return valid(Number(m[1]), Number(m[2]), m[3] === undefined ? undefined : Number(m[3]));
+  m = /^(\d{1,2})[/.-](\d{4})$/.exec(s);
   if (m) return valid(Number(m[2]), Number(m[1]));
-  m = /^([a-zéûà]+)\.?\s*[-/]?\s*'?(\d{2}|\d{4})$/.exec(s);
+  m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s);
   if (m) {
-    const name = m[1]!;
-    const month =
-      MONTH_PREFIXES[name] ?? MONTH_PREFIXES[name.slice(0, 3)] ?? MONTH_PREFIXES[name.slice(0, 4)];
-    const year = m[2]!.length === 2 ? 2000 + Number(m[2]) : Number(m[2]);
-    return month ? valid(year, month) : undefined;
+    let [a, b] = [Number(m[1]), Number(m[2])];
+    if (a > 12 && b <= 12)
+      [a, b] = [b, a]; // clearly day-first
+    else if (b > 12 && a <= 12)
+      [a, b] = [a, b]; // clearly month-first
+    else if (opts.dayFirst ?? true) [a, b] = [b, a];
+    // here a = month, b = day
+    return valid(Number(m[3]), a, b);
+  }
+  m = /^([a-zéûèà]+)\.?(?:\s*([-/])\s*|\s*(')|\s+)(\d{4}|\d{2})$/.exec(s);
+  if (m) {
+    const month = MONTH_BY_WORD.get(m[1]!);
+    const year = m[4]!;
+    if (!month) return undefined;
+    // A bare two-digit number after a month name is a day, not a year: "nov 12". Only "nov-26" or "nov'26" are years.
+    if (year.length === 2) return m[2] || m[3] ? valid(2000 + Number(year), month) : undefined;
+    return valid(Number(year), month);
   }
   return undefined;
 }

@@ -29,6 +29,7 @@ export type BackupError =
   | 'newer-version'
   | 'invalid-version'
   | 'missing-migration'
+  | 'migration-failed'
   | 'invalid-data';
 
 export type BackupInspection =
@@ -104,6 +105,7 @@ export async function restoreBackup(
   version?: number,
 ): Promise<BackupInspection> {
   const r = inspectBackup(text, migrations, version);
-  if (r.ok) await repository.save(r.data);
+  // The budget being replaced is kept (budget.prev) so an older backup can never silently destroy newer work.
+  if (r.ok) await repository.save(r.data, { keepPrevious: true });
   return r;
 }

@@ -18,7 +18,7 @@ export type MigrationResult =
   | { ok: true; data: unknown }
   | {
       ok: false;
-      reason: 'newer-version' | 'invalid-version' | 'missing-migration';
+      reason: 'newer-version' | 'invalid-version' | 'missing-migration' | 'migration-failed';
       version: number;
     };
 
@@ -33,11 +33,21 @@ export function migrate(
     return { ok: false, reason: 'invalid-version', version: Number(version) };
   let v = version as number;
   if (v > target) return { ok: false, reason: 'newer-version', version: v };
-  let current = data;
+  // Steps run on a deep copy: a migration can never alter the caller's data, and a throwing one is reported, not propagated.
+  let current: unknown;
+  try {
+    current = structuredClone(data);
+  } catch {
+    return { ok: false, reason: 'migration-failed', version: v };
+  }
   while (v < target) {
     const step = migrations[v];
     if (!step) return { ok: false, reason: 'missing-migration', version: v };
-    current = step(current);
+    try {
+      current = step(current);
+    } catch {
+      return { ok: false, reason: 'migration-failed', version: v };
+    }
     v += 1;
   }
   return { ok: true, data: current };

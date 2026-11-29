@@ -40,4 +40,48 @@ describe('validateBudgetData', () => {
     bad((d) => (d.budget.overdraft = -1), 'overdraft');
     bad((d) => ((d.items[0] as { type: string }).type = 'weird'), 'type');
   });
+  it('checks the real calendar, duplicate ids and dangling references', () => {
+    const bad = (mutate: (d: ReturnType<typeof datasetA>) => void, expected: string) => {
+      const d = datasetA();
+      mutate(d);
+      expect(validateBudgetData(d).join()).toContain(expected);
+    };
+    bad((d) => (d.checkpoints[0]!.date = '2026-02-31'), 'checkpoints[0]');
+    bad((d) => (d.checkpoints[0]!.date = '2026-04-31'), 'checkpoints[0]');
+    bad((d) => (d.items[1]!.id = d.items[0]!.id), 'duplicate id');
+    bad((d) => (d.actuals = [{ itemId: 'nope', month: '2026-11', amount: 1 }]), 'unknown item');
+    bad(
+      (d) =>
+        (d.events = [{ id: 'e', name: 'e', date: '2026-12-01', activates: ['nope'], stops: [] }]),
+      'unknown item',
+    );
+    bad(
+      (d) =>
+        (d.events = [
+          {
+            id: 'e',
+            name: 'e',
+            date: '2026-12-01',
+            activates: [1 as unknown as string],
+            stops: [],
+          },
+        ]),
+      'unknown item',
+    );
+    bad((d) => (d.items[0]!.end = '2025-01-01'), 'end before start');
+    bad((d) => (d.checkpoints[1]!.id = d.checkpoints[0]!.id), 'duplicate id');
+    bad((d) => (d.budget.currency.code = ''), 'currency.code');
+  });
+  it('checks the shape of closed months', () => {
+    const d = closeMonth(datasetA(), '2026-11');
+    const broken = structuredClone(d);
+    (broken.closedMonths[0] as unknown as { actual: object }).actual = { closingBalance: 1 };
+    expect(validateBudgetData(broken).join()).toContain('complete month summary');
+    const dup = structuredClone(d);
+    dup.closedMonths.push(structuredClone(dup.closedMonths[0]!));
+    expect(validateBudgetData(dup).join()).toContain('duplicate month');
+    const badLine = structuredClone(d);
+    (badLine.closedMonths[0]!.lines as unknown[]).push({ id: 1 });
+    expect(validateBudgetData(badLine).join()).toContain('lines[');
+  });
 });

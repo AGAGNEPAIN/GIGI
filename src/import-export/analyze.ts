@@ -5,23 +5,29 @@ import { parseMonth } from './months';
 import type { Table } from './table';
 
 export type AnomalyKind =
-  'invalid-amount' | 'missing-label' | 'duplicate' | 'high-value' | 'total-mismatch';
+  | 'invalid-amount'
+  | 'missing-label'
+  | 'duplicate'
+  | 'high-value'
+  | 'total-mismatch'
+  | 'negative-amount';
 
 export interface Anomaly {
   kind: AnomalyKind;
-  /** 1-based row number in the file (including the header row). */
+  /** 1-based line in the file when the source lines are known (see AnalyzeOptions.sourceLines), else 1-based row of the table. */
   row?: number;
   label?: string;
   month?: Month;
-  /** Kind-specific numbers: declared and computed totals, or the duplicate amounts. */
+  /** Kind-specific numbers: declared and computed totals, or the amount and the median for a high value. */
   declared?: number;
   computed?: number;
+  /** Duplicate rows: whether the repeated row had the same amount (it is then ignored) or a different one (it is added up). */
   sameAmount?: boolean;
 }
 
 export interface ProposedItem {
   label: string;
-  /** Amount of the most recent month (minor units). */
+  /** Amount of the most recent month (minor units). Negative rows are kept negative here and flagged. */
   amount: number;
   firstMonth?: Month;
   months: Month[];
@@ -38,12 +44,19 @@ export interface ImportReport {
 export interface AnalyzeOptions {
   hasHeader: boolean;
   exponent?: number;
-  /** An item above this multiple of the median amount is flagged (annual amount in a monthly item?). */
+  /** An item above this multiple of the median amount is flagged (annual amount in a monthly item?). Default 10. */
   highValueRatio?: number;
+  /** Source line of each table row (from parseCsvDetailed), so anomalies point at real file lines. */
+  sourceLines?: number[];
+  /** DD/MM/YYYY (default) or MM/DD/YYYY for ambiguous dates. */
+  dayFirst?: boolean;
 }
 
-const TOTAL_LABEL = /^(total|totaux|somme|sum)\b/i;
+/** A file total: the label is exactly "total" (or similar), optionally followed by ":" or "-" and a note. "Total Energies" is an item. */
+const TOTAL_LABEL = /^(?:grand\s+)?(?:total|totaux|somme|sum)\s*(?:[:\-–].*)?$/i;
 const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+
+type Entry = { row: number; label: string; key: string; amount: number; month?: Month };
 
 /** Reads the rows through the column mapping and reports items and anomalies. Pure: no I/O. */
 export function analyzeTable(
@@ -54,17 +67,20 @@ export function analyzeTable(
   const exponent = opts.exponent ?? 2;
   const ratio = opts.highValueRatio ?? 10;
   const anomalies: Anomaly[] = [];
-  const entries: { row: number; label: string; key: string; amount: number; month?: Month }[] = [];
+  const entries: Entry[] = [];
   const totals: { row: number; amount: number; month?: Month }[] = [];
   let skipped = 0;
 
   rows.forEach((r, i) => {
     if (i === 0 && opts.hasHeader) return;
-    const row = i + 1;
+    const row = opts.sourceLines?.[i] ?? i + 1;
     const rawLabel = r[mapping.label];
     const label = rawLabel === null || rawLabel === undefined ? '' : String(rawLabel).trim();
-    const amount = parseAmount(r[mapping.amount] as string | number | undefined, exponent);
-    const month = mapping.month === undefined ? undefined : parseMonth(r[mapping.month]);
+    const amount = parseAmount(r[mapping.amount], exponent);
+    const month =
+      mapping.month === undefined
+        ? undefined
+        : parseMonth(r[mapping.month], { dayFirst: opts.dayFirst });
     if (label === '' && (r[mapping.amount] === null || r[mapping.amount] === undefined))
       return void skipped++;
     if (label === '') {
@@ -82,28 +98,29 @@ export function analyzeTable(
     entries.push({ row, label, key: norm(label), amount, month });
   });
 
-  // Duplicates: same label in the same month (or twice with no month information).
-  const seen = new Map<string, (typeof entries)[number]>();
-  const kept: typeof entries = [];
+  // Duplicates (same label, same month): an identical repeat is ignored; a different amount is added up, so no money is lost.
+  const first = new Map<string, Entry>();
+  const kept: Entry[] = [];
   for (const e of entries) {
     const k = `${e.key}|${e.month ?? ''}`;
-    const first = seen.get(k);
-    if (first) {
+    const prev = first.get(k);
+    if (prev) {
       anomalies.push({
         kind: 'duplicate',
         row: e.row,
         label: e.label,
         month: e.month,
-        sameAmount: first.amount === e.amount,
+        sameAmount: prev.amount === e.amount,
       });
+      if (prev.amount !== e.amount) prev.amount += e.amount;
       continue;
     }
-    seen.set(k, e);
-    kept.push(e);
+    const copy = { ...e };
+    first.set(k, copy);
+    kept.push(copy);
   }
 
-  // Group by label.
-  const groups = new Map<string, { label: string; entries: typeof entries }>();
+  const groups = new Map<string, { label: string; entries: Entry[] }>();
   for (const e of kept) {
     const g = groups.get(e.key) ?? { label: e.label, entries: [] };
     g.entries.push(e);
@@ -122,6 +139,10 @@ export function analyzeTable(
     };
   });
 
+  for (const p of items)
+    if (p.amount < 0)
+      anomalies.push({ kind: 'negative-amount', label: p.label, declared: p.amount });
+
   // High values against the median of all items (needs a few items to mean anything).
   if (items.length >= 4) {
     const med = median(items.map((p) => Math.abs(p.amount)));
@@ -130,10 +151,13 @@ export function analyzeTable(
         anomalies.push({ kind: 'high-value', label: p.label, declared: p.amount, computed: med });
   }
 
-  // Totals: compare each declared total with the sum of the rows of the same month (or of the whole file).
+  // Totals: compare each declared total with the rows of its month; a total without a month is compared with the latest month of the file.
+  const months = kept.map((e) => e.month).filter((m): m is Month => m !== undefined);
+  const latestMonth = months.length > 0 ? months.reduce((a, b) => (a > b ? a : b)) : undefined;
   for (const t of totals) {
+    const month = t.month ?? latestMonth;
     const computed = kept
-      .filter((e) => t.month === undefined || e.month === t.month)
+      .filter((e) => month === undefined || e.month === month)
       .reduce((s, e) => s + e.amount, 0);
     if (computed !== t.amount)
       anomalies.push({
@@ -153,12 +177,27 @@ export interface ImportedItems {
   needsDay: string[];
 }
 
-/** Turns proposed items into monthly recurring items. No day is invented: `needsDay` lists what is missing. */
-export function buildImportedItems(proposed: ProposedItem[], fallbackStart: Day): ImportedItems {
-  const items = proposed.map((p, i): Item => {
+/**
+ * Turns proposed items into monthly recurring items. No day is invented: `needsDay` lists what is missing.
+ * Amounts become positive (negative rows are flagged by the analysis). Ids never collide with `existingIds`.
+ */
+export function buildImportedItems(
+  proposed: ProposedItem[],
+  fallbackStart: Day,
+  existingIds: string[] = [],
+): ImportedItems {
+  const taken = new Set(existingIds);
+  let n = 0;
+  const nextId = () => {
+    do n++;
+    while (taken.has(`imported-${n}`));
+    taken.add(`imported-${n}`);
+    return `imported-${n}`;
+  };
+  const items = proposed.map((p): Item => {
     const start = p.firstMonth ? `${p.firstMonth}-01` : fallbackStart;
     return {
-      id: `imported-${i + 1}`,
+      id: nextId(),
       label: p.label,
       category: 'imported',
       type: 'recurring',

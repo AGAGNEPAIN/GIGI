@@ -1,4 +1,4 @@
-import type { Storage as AppStorage } from './storage';
+import { CorruptValueError, type Storage as AppStorage } from './storage';
 
 type Backend = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
@@ -20,7 +20,17 @@ export class BrowserStorage implements AppStorage {
     try {
       return JSON.parse(raw) as T;
     } catch {
-      return undefined; // corrupted value: treated as missing
+      throw new CorruptValueError(key);
+    }
+  }
+  async readText(key: string): Promise<string | undefined> {
+    return this.backend().getItem(this.prefix + key) ?? undefined;
+  }
+  async writeText(key: string, text: string): Promise<void> {
+    try {
+      this.backend().setItem(this.prefix + key, text);
+    } catch (e) {
+      throw new StorageError(`Cannot write (${key}): ${String(e)}`);
     }
   }
   async write(key: string, value: unknown): Promise<void> {

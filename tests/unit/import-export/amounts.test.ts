@@ -21,11 +21,34 @@ describe('parseAmount', () => {
     ['+7', 700],
     ['$ 3.99', 399],
     ['0,05', 5],
+    ['(12,50) €', -1250],
+    ['$(12.50)', -1250],
+    ['-€0.01', -1],
+    ['0,500', undefined],
+    ['0.5', 50],
   ])('%s', (text, expected) => {
     expect(parseAmount(text)).toBe(expected);
   });
-  it.each(['', 'abc', '1.2.3', '12,3456', '--', '€', '1,2,3,4'])('rejects %j', (text) => {
+  it.each([
+    '',
+    'abc',
+    '1.2.3',
+    '12,3456',
+    '--',
+    '€',
+    '1,2,3,4',
+    'Note 3',
+    '1e3',
+    '11/2026 x',
+    '12 EUR 50',
+    '1,23,456',
+  ])('rejects %j', (text) => {
     expect(parseAmount(text)).toBeUndefined();
+  });
+  it('rejects values that are not text or numbers instead of throwing', () => {
+    expect(parseAmount(new Date() as unknown as string)).toBeUndefined();
+    expect(parseAmount(true as unknown as string)).toBeUndefined();
+    expect(parseAmount(null)).toBeUndefined();
   });
   it('handles spreadsheet numbers and other exponents', () => {
     expect(parseAmount(12.3)).toBe(1230);
@@ -59,7 +82,9 @@ describe('parseMonth', () => {
     ['November 2026', '2026-11'],
     ['Novembre 2026', '2026-11'],
     ['janv. 2027', '2027-01'],
-    ['févr. 27', '2027-02'],
+    ['févr-27', '2027-02'],
+    ['2026/11/05', '2026-11'],
+    ['2026.11', '2026-11'],
     ['déc 2026', '2026-12'],
   ])('%s', (text, expected) => {
     expect(parseMonth(text)).toBe(expected);
@@ -69,7 +94,19 @@ describe('parseMonth', () => {
     expect(parseMonth(46327)).toBe('2026-11'); // 2026-11-01
     expect(parseMonth(1)).toBeUndefined();
   });
-  it.each(['', 'hello', '2026-13', '13/2026', null, undefined, true])('rejects %j', (v) => {
+  it.each([
+    '',
+    'hello',
+    '2026-13',
+    '13/2026',
+    '2026-02-31',
+    'marketing 2026',
+    'Decor 24',
+    'nov 12',
+    null,
+    undefined,
+    true,
+  ])('rejects %j', (v) => {
     expect(parseMonth(v)).toBeUndefined();
   });
 });

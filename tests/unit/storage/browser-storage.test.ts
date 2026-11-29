@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { BrowserStorage } from '../../../src/storage/browser-storage';
+import { CorruptValueError } from '../../../src/storage/storage';
 
 function fake(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'> {
   const m = new Map<string, string>();
@@ -23,12 +24,13 @@ it('reads, writes, lists and clears', async () => {
   expect(await s.read('a')).toBeUndefined();
 });
 
-it('corrupted value reads as missing; clear() keeps keys outside the prefix', async () => {
+it('a corrupted value is reported, never read as missing; clear() keeps keys outside the prefix', async () => {
   const b = fake();
   b.setItem('t:bad', '{not json');
   b.setItem('gigi:native:lock', '1');
   const s = new BrowserStorage('t:', b);
-  expect(await s.read('bad')).toBeUndefined();
+  await expect(s.read('bad')).rejects.toBeInstanceOf(CorruptValueError);
+  expect(await s.readText('bad')).toBe('{not json');
   await s.clear();
   expect(b.getItem('gigi:native:lock')).toBe('1');
 });
