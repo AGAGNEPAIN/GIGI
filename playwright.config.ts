@@ -10,7 +10,7 @@ export default defineConfig({
     deviceScaleFactor: 1,
   },
   webServer: {
-    command: 'npm run build && npm run preview -- --strictPort',
+    command: 'VITE_TEST_HOOKS=1 npm run build && npm run preview -- --strictPort',
     url: 'http://localhost:4173',
     reuseExistingServer: false,
   },

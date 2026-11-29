@@ -1,6 +1,8 @@
 <script lang="ts">
   import {
     Amount,
+    DateSheet,
+    OptionSheet,
     Badge,
     Banner,
     Button,
@@ -45,6 +47,10 @@
   let label = $state('Loyer ou crédit');
   let rent = $state(true);
   let water = $state(false);
+  let dateOpen = $state(false);
+  let optionOpen = $state(false);
+  let date = $state('2026-11-20');
+  let option = $state<'monthly' | 'yearly'>('monthly');
   let tab = $state<'home' | 'table' | 'simulate' | 'settings'>('home');
 
   const positive = [1200, 900, 700, 320, 1500, 2100, 1800, 1500, 1200, 1400, 1700, 2460];
@@ -218,6 +224,48 @@
         <Icon name="lock" size={14} />
       </MonthCell>
     </div>
+  </div>
+
+  <div class="block">
+    <SectionTitle>Feuilles</SectionTitle>
+    <PickerField label="Date" value={date} onclick={() => (dateOpen = true)} />
+    <PickerField
+      label="Périodicité"
+      value={option === 'monthly' ? 'Mensuelle' : 'Annuelle'}
+      onclick={() => (optionOpen = true)}
+    />
+    <DateSheet
+      open={dateOpen}
+      title="Choisir une date ({themeName})"
+      closeLabel="Fermer"
+      value={date}
+      previousMonthLabel="Mois précédent"
+      nextMonthLabel="Mois suivant"
+      clearLabel="Sans fin"
+      onselect={(d) => {
+        date = d;
+        dateOpen = false;
+      }}
+      onclear={() => {
+        dateOpen = false;
+      }}
+      onclose={() => (dateOpen = false)}
+    />
+    <OptionSheet
+      open={optionOpen}
+      title="Périodicité ({themeName})"
+      closeLabel="Fermer"
+      options={[
+        { value: 'monthly', label: 'Mensuelle' },
+        { value: 'yearly', label: 'Annuelle' },
+      ]}
+      value={option}
+      onselect={(v) => {
+        option = v;
+        optionOpen = false;
+      }}
+      onclose={() => (optionOpen = false)}
+    />
   </div>
 
   <div class="block">

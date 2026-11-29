@@ -26,6 +26,7 @@ for (const scheme of ['light', 'dark'] as const) {
       );
       const out: string[] = [];
       targets.forEach((el) => {
+        if (el.closest('dialog:not([open])')) return; // closed sheets are not on screen
         const r = el.getBoundingClientRect();
         if (r.width < 43.5 || r.height < 43.5)
           out.push(
@@ -250,4 +251,32 @@ test('text scales: at a larger root font size nothing overflows sideways', async
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     ),
   ).toBe(true);
+});
+
+test('date sheet: opens as a dialog, moves between months, picks a day, closes with Escape', async ({
+  page,
+}) => {
+  await open(page, 'light');
+  const panel = page.locator('section.panel').first();
+  await panel.getByRole('button', { name: /^Date/ }).click();
+  const dialog = page.getByRole('dialog', { name: /Choisir une date \(clair\)/ });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Novembre 2026')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Mois suivant' }).click();
+  await expect(dialog.getByText('Décembre 2026')).toBeVisible();
+  await dialog.getByRole('button', { name: '15', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(panel.getByRole('button', { name: /^Date/ })).toContainText('2026-12-15');
+  await panel.getByRole('button', { name: /^Date/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('option sheet: choose a value and the field shows it', async ({ page }) => {
+  await open(page, 'light');
+  const panel = page.locator('section.panel').first();
+  await panel.getByRole('button', { name: /^Périodicité/ }).click();
+  const dialog = page.getByRole('dialog', { name: /Périodicité \(clair\)/ });
+  await dialog.getByRole('button', { name: 'Annuelle' }).click();
+  await expect(panel.getByRole('button', { name: /^Périodicité/ })).toContainText('Annuelle');
 });
