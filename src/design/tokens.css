@@ -1,0 +1,55 @@
+/* Style C: exact tokens from the mockups README. */
+:root {
+  --font-heading: 'Space Grotesk Variable', 'Space Grotesk', Inter, system-ui, sans-serif;
+  --font-body: 'Inter Variable', Inter, system-ui, sans-serif;
+
+  --bg: #f1ecff;
+  --card: #ffffff;
+  --ink: #14121f;
+  --yellow: #ffd84d;
+  --violet: #6c4cf1;
+  --violet-text: #4b2fc9;
+  --violet-light: #c9bdfb;
+  --coral: #ff9b7a;
+  --coral-light: #ffc9b8;
+  --mint: #a7f0cf;
+  --text-secondary: #4a4658;
+  --separator: #e3dcf7;
+  --border-color: var(--ink);
+  color-scheme: light dark;
+
+  --border: 2.5px solid var(--border-color);
+  --shadow-4: 4px 4px 0 var(--ink);
+  --shadow-5: 5px 5px 0 var(--ink);
+  --radius-s: 16px;
+  --radius-m: 20px;
+  --radius-l: 26px;
+  --min-target: 44px;
+}
+
+/* Dark mode: follows the system unless data-theme is set explicitly. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #14121f;
+    --card: #221f36;
+    --ink: #f6f3ff;
+    --border-color: #f6f3ff;
+    --text-secondary: #c4bfd6;
+    --violet-text: #b9a9ff;
+    --separator: #3a3555;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #14121f;
+  --card: #221f36;
+  --ink: #f6f3ff;
+  --border-color: #f6f3ff;
+  --text-secondary: #c4bfd6;
+  --violet-text: #b9a9ff;
+  --separator: #3a3555;
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}

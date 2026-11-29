@@ -20,13 +20,29 @@ export default ts.config(
   { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
   { files: ['**/*.svelte'], languageOptions: { parserOptions: { parser: ts.parser } } },
   {
-    // Le moteur est pur : aucune dépendance à l'UI, au stockage ni au navigateur.
-    files: ['src/moteur/**/*.ts'],
+    // The engine is pure: no dependency on the UI, storage or the browser.
+    files: ['src/engine/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: ['**/ui/**', '**/stockage/**', '**/tauri/**', 'svelte*'] },
+        { patterns: ['**/ui/**', '**/storage/**', '**/tauri/**', 'svelte*', 'dinero.js'] },
+      ],
+      'no-restricted-globals': [
+        'error',
+        'window',
+        'document',
+        'localStorage',
+        'sessionStorage',
+        'navigator',
+        'Date',
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Math', property: 'random' },
+        { object: 'Date', property: 'now' },
       ],
     },
   },
+  // Only the Money layer may import Dinero.
+  { files: ['src/engine/money.ts'], rules: { 'no-restricted-imports': 'off' } },
 );

@@ -1,0 +1,128 @@
+import type { Currency } from './money';
+import type { Day, Month } from './dates';
+
+/** Amounts are minor units (safe integers). Dates are ISO strings (see dates.ts). */
+export type ItemType = 'recurring' | 'one-off' | 'variable' | 'savings';
+export type Periodicity = 'monthly' | 'quarterly' | 'yearly' | 'every-n-months' | 'one-off';
+
+export interface AmountVersion {
+  effectiveFrom: Day;
+  amount: number;
+}
+
+export interface Sharing {
+  person: string;
+  /** The other person's share, in basis points (5000 = 50 %). */
+  rateBp: number;
+  start: Day;
+  end?: Day;
+}
+
+export interface Schedule {
+  periodicity: Periodicity;
+  /** For 'every-n-months'. */
+  n?: number;
+  /** Day of the month; absent for a variable item. */
+  dayOfMonth?: number;
+  start: Day;
+  end?: Day;
+  versions: AmountVersion[];
+}
+
+export interface Item extends Schedule {
+  id: string;
+  label: string;
+  category: string;
+  type: ItemType;
+  sharing?: Sharing;
+  /** The total (first version) is split over n monthly installments. */
+  spread?: { installments: number };
+}
+
+export interface Income extends Schedule {
+  id: string;
+  label: string;
+  type: 'base' | 'bonus' | 'one-off';
+}
+
+export interface Checkpoint {
+  id: string;
+  date: Day;
+  amount: number;
+}
+
+export interface Budget {
+  currency: Currency;
+  startMonth: Month;
+  periodStartDay: number;
+  minBalance: number;
+  overdraft: number;
+  provisionEnabled: boolean;
+}
+
+export interface BudgetEvent {
+  id: string;
+  name: string;
+  date: Day;
+  end?: Day;
+  activates: string[];
+  stops: string[];
+}
+
+export interface ActualOverride {
+  itemId: string;
+  month: Month;
+  amount: number;
+}
+
+export interface MonthSummary {
+  month: Month;
+  opening: number;
+  income: number;
+  fixedCharges: number;
+  variableSpending: number;
+  savings: number;
+  untracked: number;
+  closingBalance: number;
+  leftToLive: number;
+}
+
+export interface MonthLine {
+  id: string;
+  label: string;
+  block: 'fixed' | 'variable' | 'income';
+  amount: number;
+}
+
+export interface ClosedMonth {
+  month: Month;
+  planned: MonthSummary;
+  actual: MonthSummary;
+  lines: MonthLine[];
+}
+
+export interface BudgetData {
+  budget: Budget;
+  items: Item[];
+  incomes: Income[];
+  checkpoints: Checkpoint[];
+  closedMonths: ClosedMonth[];
+  events: BudgetEvent[];
+  actuals: ActualOverride[];
+}
+
+export type Nature = 'expense' | 'savings' | 'income' | 'reimbursement';
+
+export interface Occurrence {
+  itemId: string;
+  month: Month;
+  /** Absent for a variable item (spread over the days of the month). */
+  date?: Day;
+  /** Positive amount; the direction comes from `nature`. */
+  amount: number;
+  nature: Nature;
+  /** Variable items only, when the item is active for part of the month: full monthly envelope and active days (1-based, inclusive). */
+  envelope?: number;
+  fromDay?: number;
+  toDay?: number;
+}

@@ -1,81 +1,81 @@
 import type {
-  Natif,
+  AppLock,
+  FileSharing,
+  NativeServices,
+  NotificationPermission,
   Notifications,
-  PartageFichier,
-  PermissionNotification,
-  Verrouillage,
-} from './natif';
+} from './native';
 
-const CLE_RAPPEL = 'gigi:natif:rappel';
-const CLE_VERROU = 'gigi:natif:verrou';
+const REMINDER_KEY = 'gigi:native:reminder';
+const LOCK_KEY = 'gigi:native:lock';
 
-export class NotificationsWeb implements Notifications {
-  async permission(): Promise<PermissionNotification> {
-    if (typeof Notification === 'undefined') return 'refusee';
-    if (Notification.permission === 'granted') return 'accordee';
-    if (Notification.permission === 'denied') return 'refusee';
-    return 'non-demandee';
+export class WebNotifications implements Notifications {
+  async permission(): Promise<NotificationPermission> {
+    if (typeof Notification === 'undefined') return 'denied';
+    if (Notification.permission === 'granted') return 'granted';
+    if (Notification.permission === 'denied') return 'denied';
+    return 'not-requested';
   }
-  async demanderPermission(): Promise<PermissionNotification> {
-    if (typeof Notification === 'undefined') return 'refusee';
+  async requestPermission(): Promise<NotificationPermission> {
+    if (typeof Notification === 'undefined') return 'denied';
     const r = await Notification.requestPermission();
-    return r === 'granted' ? 'accordee' : r === 'denied' ? 'refusee' : 'non-demandee';
+    return r === 'granted' ? 'granted' : r === 'denied' ? 'denied' : 'not-requested';
   }
-  async programmerRappelMensuel(jourDuMois: number, message: string): Promise<void> {
-    // Simulation : on mémorise le rappel ; aucune planification réelle sur le web.
-    localStorage.setItem(CLE_RAPPEL, JSON.stringify({ jourDuMois, message }));
+  async scheduleMonthlyReminder(dayOfMonth: number, message: string): Promise<void> {
+    // Simulation: the reminder is remembered; nothing is actually scheduled on the web.
+    localStorage.setItem(REMINDER_KEY, JSON.stringify({ dayOfMonth, message }));
   }
-  async annulerRappel(): Promise<void> {
-    localStorage.removeItem(CLE_RAPPEL);
+  async cancelReminder(): Promise<void> {
+    localStorage.removeItem(REMINDER_KEY);
   }
 }
 
-/** Simulation pour le dev et les tests : n'authentifie rien. Ne jamais l'utiliser pour protéger de vraies données. */
-export class VerrouillageSimule implements Verrouillage {
-  async estActif() {
-    return localStorage.getItem(CLE_VERROU) === '1';
+/** Simulation for dev and tests: authenticates nothing. Never use it to protect real data. */
+export class SimulatedAppLock implements AppLock {
+  async isEnabled() {
+    return localStorage.getItem(LOCK_KEY) === '1';
   }
-  async activer() {
-    localStorage.setItem(CLE_VERROU, '1');
+  async enable() {
+    localStorage.setItem(LOCK_KEY, '1');
   }
-  async desactiver() {
-    localStorage.removeItem(CLE_VERROU);
+  async disable() {
+    localStorage.removeItem(LOCK_KEY);
   }
-  async deverrouiller() {
+  async unlock() {
     return true;
   }
 }
 
-export class PartageWeb implements PartageFichier {
-  async exporter(nom: string, contenu: string, typeMime: string): Promise<void> {
-    const url = URL.createObjectURL(new Blob([contenu], { type: typeMime }));
+export class WebFileSharing implements FileSharing {
+  async exportFile(name: string, content: string, mimeType: string): Promise<void> {
+    const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = nom;
+    a.download = name;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  importer(accept: string): Promise<{ nom: string; contenu: string } | undefined> {
+  importFile(accept: string): Promise<{ name: string; content: string } | undefined> {
     return new Promise((resolve) => {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = accept;
       input.style.display = 'none';
       document.body.append(input);
-      const fin = (v?: { nom: string; contenu: string }) => {
+      const done = (v?: { name: string; content: string }) => {
         input.remove();
         resolve(v);
       };
-      input.addEventListener('cancel', () => fin());
+      input.addEventListener('cancel', () => done());
       input.addEventListener('change', async () => {
         const f = input.files?.[0];
-        if (!f) return fin();
+        if (!f) return done();
         try {
-          fin({ nom: f.name, contenu: await f.text() });
+          done({ name: f.name, content: await f.text() });
         } catch {
-          fin();
+          done();
         }
       });
       input.click();
@@ -83,10 +83,10 @@ export class PartageWeb implements PartageFichier {
   }
 }
 
-export function creerNatifWeb(): Natif {
+export function createWebNative(): NativeServices {
   return {
-    notifications: new NotificationsWeb(),
-    verrouillage: new VerrouillageSimule(),
-    partage: new PartageWeb(),
+    notifications: new WebNotifications(),
+    lock: new SimulatedAppLock(),
+    sharing: new WebFileSharing(),
   };
 }

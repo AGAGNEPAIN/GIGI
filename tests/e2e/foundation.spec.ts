@@ -1,31 +1,31 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-for (const [scheme, fond] of [
+for (const [scheme, bg] of [
   ['light', 'rgb(241, 236, 255)'],
   ['dark', 'rgb(20, 18, 31)'],
 ] as const) {
-  test(`socle 390×844, préférence système ${scheme}, sans violation d'accessibilité`, async ({
+  test(`foundation 390×844, system preference ${scheme}, no accessibility violation`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'GIGI' })).toBeVisible();
     expect(await page.evaluate(() => [innerWidth, innerHeight])).toEqual([390, 844]);
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(fond);
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(bg);
     const r = await new AxeBuilder({ page }).analyze();
     expect(r.violations).toEqual([]);
   });
 }
 
-test('tous les jetons de texte restent lisibles en sombre (contraste axe)', async ({ page }) => {
+test('every text token stays readable in dark mode (axe contrast)', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   await page.evaluate(() => {
-    for (const j of ['--texte-secondaire', '--violet-texte']) {
+    for (const t of ['--text-secondary', '--violet-text']) {
       const p = document.createElement('p');
-      p.textContent = `Texte ${j}`;
-      p.style.cssText = `color:var(${j});background:var(--carte);margin:0;padding:8px`;
+      p.textContent = `Text ${t}`;
+      p.style.cssText = `color:var(${t});background:var(--card);margin:0;padding:8px`;
       document.body.append(p);
     }
   });

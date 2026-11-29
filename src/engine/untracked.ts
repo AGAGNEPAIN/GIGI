@@ -1,0 +1,111 @@
+import { diffDays, shiftMonths, type Day } from './dates';
+import { flowBetween } from './recurrence';
+import type { BudgetData, Checkpoint } from './types';
+
+export interface Measure {
+  from: Day;
+  to: Day;
+  days: number;
+  /** Untracked spending measured over the interval (minor units, may be negative). */
+  untracked: number;
+  /** Minor units per day (a float: only rounded when converted to money). */
+  rate: number;
+}
+
+export interface Rate {
+  rate: number;
+  active: boolean;
+  measures: Measure[];
+  reason?: 'disabled' | 'no-checkpoint' | 'insufficient-history';
+}
+
+export const MIN_INTERVAL_DAYS = 7;
+export const MIN_HISTORY_DAYS = 30;
+export const WINDOW_MONTHS = 6;
+
+/** Expected balance at d2 starting from (d1, b1), before any provision (§8). */
+export function expectedBalance(d: BudgetData, d1: Day, b1: number, d2: Day): number {
+  return b1 + flowBetween(d, d1, d2).net;
+}
+
+export function sortCheckpoints(cps: Checkpoint[]): Checkpoint[] {
+  const byDate = new Map<string, Checkpoint>();
+  for (const p of [...cps].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)))
+    byDate.set(p.date, p);
+  return [...byDate.values()];
+}
+
+/** Checkpoints kept for measuring: an interval shorter than 7 days is merged with the next one. */
+export function effectiveCheckpoints(cps: Checkpoint[]): Checkpoint[] {
+  const out: Checkpoint[] = [];
+  for (const p of sortCheckpoints(cps)) {
+    const prev = out.at(-1);
+    if (!prev || diffDays(prev.date, p.date) >= MIN_INTERVAL_DAYS) out.push(p);
+  }
+  return out;
+}
+
+export function measures(d: BudgetData): Measure[] {
+  const eff = effectiveCheckpoints(d.checkpoints);
+  const out: Measure[] = [];
+  for (let i = 1; i < eff.length; i++) {
+    const a = eff[i - 1]!;
+    const b = eff[i]!;
+    const days = diffDays(a.date, b.date);
+    const untracked = expectedBalance(d, a.date, a.amount, b.date) - b.amount;
+    out.push({ from: a.date, to: b.date, days, untracked, rate: untracked / days });
+  }
+  return out;
+}
+
+export function median(xs: number[]): number {
+  if (xs.length === 0) return 0;
+  const t = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(t.length / 2);
+  return t.length % 2 ? t[m]! : (t[m - 1]! + t[m]!) / 2;
+}
+
+/** Daily untracked-spending rate: median of the measures over at most 6 months; 0 without a month of history. */
+export function dailyRate(d: BudgetData): Rate {
+  if (!d.budget.provisionEnabled)
+    return { rate: 0, active: false, measures: [], reason: 'disabled' };
+  const eff = effectiveCheckpoints(d.checkpoints);
+  if (eff.length < 2) return { rate: 0, active: false, measures: [], reason: 'no-checkpoint' };
+  const all = measures(d);
+  const latest = eff.at(-1)!.date;
+  if (diffDays(eff[0]!.date, latest) < MIN_HISTORY_DAYS)
+    return { rate: 0, active: false, measures: all, reason: 'insufficient-history' };
+  const windowStart = shiftMonths(latest, -WINDOW_MONTHS);
+  const inWindow = all.filter((m) => m.to > windowStart);
+  return {
+    rate: Math.max(0, median(inWindow.map((m) => m.rate))),
+    active: true,
+    measures: inWindow,
+  };
+}
+
+export type BalanceState = 'first' | 'consistent' | 'unusual' | 'recent';
+
+export interface BalanceAssessment {
+  state: BalanceState;
+  entered: number;
+  expected?: number;
+  untracked?: number;
+  days?: number;
+}
+
+/** Guard rail on entry: is the balance plausible? (more than 3 times the median measured rate asks for confirmation) */
+export function assessBalance(d: BudgetData, date: Day, amount: number): BalanceAssessment {
+  const prev = sortCheckpoints(d.checkpoints)
+    .filter((p) => p.date < date)
+    .at(-1);
+  if (!prev) return { state: 'first', entered: amount };
+  const days = diffDays(prev.date, date);
+  const expected = expectedBalance(d, prev.date, prev.amount, date);
+  const untracked = expected - amount;
+  const base = { entered: amount, expected, untracked, days };
+  if (days < MIN_INTERVAL_DAYS) return { state: 'recent', ...base };
+  const med = median(measures(d).map((m) => m.rate));
+  if (med > 0 && untracked / days > 3 * med) return { state: 'unusual', ...base };
+  return { state: 'consistent', ...base };
+}

@@ -1,6 +1,6 @@
 @import '@fontsource-variable/space-grotesk';
 @import '@fontsource-variable/inter';
-@import './jetons.css';
+@import './tokens.css';
 
 *,
 *::before,
@@ -8,21 +8,21 @@
   box-sizing: border-box;
 }
 html {
-  font-size: 100%; /* texte agrandissable : tout en rem */
+  font-size: 100%; /* scalable text: everything in rem */
   -webkit-text-size-adjust: 100%;
 }
 body {
   margin: 0;
-  background: var(--fond);
-  color: var(--encre);
-  font-family: var(--police-texte);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
 }
 h1,
 h2,
 h3,
 .chiffre {
-  font-family: var(--police-titre);
+  font-family: var(--font-heading);
 }
 button,
 input,
@@ -30,8 +30,8 @@ select {
   font-family: inherit;
 }
 button {
-  min-height: var(--cible-min);
-  min-width: var(--cible-min);
+  min-height: var(--min-target);
+  min-width: var(--min-target);
 }
 :focus-visible {
   outline: 3px solid var(--violet);

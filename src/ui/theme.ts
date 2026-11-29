@@ -1,6 +1,6 @@
-export type Theme = 'clair' | 'sombre' | 'systeme';
+export type Theme = 'light' | 'dark' | 'system';
 
-export function appliquerTheme(theme: Theme, racine: HTMLElement = document.documentElement): void {
-  if (theme === 'systeme') racine.removeAttribute('data-theme');
-  else racine.setAttribute('data-theme', theme === 'sombre' ? 'dark' : 'light');
+export function applyTheme(theme: Theme, root: HTMLElement = document.documentElement): void {
+  if (theme === 'system') root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme', theme);
 }
