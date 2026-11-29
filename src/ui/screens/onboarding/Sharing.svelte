@@ -27,6 +27,8 @@
   const unshared = $derived(items.filter((i) => !sharing.shares.some((x) => x.itemId === i.id)));
   const issues = $derived(validateStep('sharing', session.state, session.today));
   const parts = $derived(myParts(session.state));
+  /** "Loyer ou crédit" reads "de loyer" in the sentence: only the first name of a generic label is kept. */
+  const mainName = (label: string) => label.split(/\s+ou\s+/)[0] ?? label;
   const percent = (bp: number) => `${bp / 100}`.replace('.', ',');
 
   const rateOptions = [
@@ -46,12 +48,14 @@
   canContinue={issues.length === 0}
   hint={issues.includes('share-person-missing') ? t('onboarding.sharing.hintPerson') : undefined}
 >
-  <Card radius={16} shadow={0} padding="0 0.875rem">
-    <Toggle
-      label={t('onboarding.sharing.toggle')}
-      checked={sharing.enabled}
-      onchange={(on) => session.change((s) => ({ ...s, sharing: { ...s.sharing, enabled: on } }))}
-    />
+  <Card radius={22} padding="0 1rem">
+    <div class="toggle">
+      <Toggle
+        label={t('onboarding.sharing.toggle')}
+        checked={sharing.enabled}
+        onchange={(on) => session.change((s) => ({ ...s, sharing: { ...s.sharing, enabled: on } }))}
+      />
+    </div>
   </Card>
 
   {#if sharing.enabled}
@@ -62,6 +66,7 @@
     />
     <Rows
       chevron
+      shadow={false}
       rows={shared.map(({ share, item }) => ({
         id: item.id,
         label: item.label,
@@ -77,10 +82,10 @@
       <Note>{t('onboarding.sharing.empty')}</Note>
     {/if}
     {#if parts.length > 0}
-      <Note>
+      <Note tone="yellow">
         {t('onboarding.sharing.summary', {
           list: parts
-            .map((p) => `${formatAmount(p.amount, currency, locale)} ${ofLabel(p.label)}`)
+            .map((p) => `${formatAmount(p.amount, currency, locale)} ${ofLabel(mainName(p.label))}`)
             .join(t('onboarding.sharing.and')),
         })}
       </Note>
@@ -119,3 +124,10 @@
   }}
   onclose={() => (adding = false)}
 />
+
+<style>
+  .toggle :global(.row) {
+    min-height: 3.5rem;
+    font-size: 1rem;
+  }
+</style>

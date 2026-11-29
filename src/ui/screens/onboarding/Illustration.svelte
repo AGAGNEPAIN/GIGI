@@ -110,7 +110,7 @@
       text-anchor="middle"
       font-size="13"
       font-weight="600"
-      fill="var(--on-violet)"
+      fill="var(--card)"
       font-family={font}
     >
       {t('onboarding.intro2.realBalance')}
@@ -121,7 +121,7 @@
       text-anchor="middle"
       font-size="20"
       font-weight="700"
-      fill="var(--on-violet)"
+      fill="var(--card)"
       font-family={font}
     >
       {t('onboarding.intro2.exampleAmount')}
@@ -224,7 +224,7 @@
       text-anchor="middle"
       font-size="13"
       font-weight="600"
-      fill="var(--on-accent)"
+      fill="var(--ink)"
       font-family={font}
     >
       {t('onboarding.intro3.untracked')}
@@ -235,7 +235,7 @@
       text-anchor="middle"
       font-size="20"
       font-weight="700"
-      fill="var(--on-accent)"
+      fill="var(--ink)"
       font-family={font}
     >
       {t('onboarding.intro3.exampleRate')}

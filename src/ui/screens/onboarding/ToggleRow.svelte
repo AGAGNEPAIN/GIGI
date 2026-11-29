@@ -52,6 +52,8 @@
     height: 1.5rem;
     margin: 0;
     accent-color: var(--violet);
+    /* The mockups' native checkbox stays light in dark mode too. */
+    color-scheme: light;
   }
   .main {
     flex: 1;

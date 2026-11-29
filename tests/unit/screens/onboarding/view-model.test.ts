@@ -27,6 +27,7 @@ import {
   splitStamp,
   startDayFor,
   textToUnits,
+  unitsToGroupedText,
   unitsToText,
 } from '../../../../src/ui/screens/onboarding/view-model';
 
@@ -39,6 +40,16 @@ describe('amount text', () => {
     expect(unitsToText(80000, 2)).toBe('800');
     expect(unitsToText(80050, 2)).toBe('800,50');
     expect(unitsToText(80005, 2)).toBe('800,05');
+  });
+
+  it('groups the thousands with a plain space and reads back as the same amount', () => {
+    expect(unitsToGroupedText(null, 2)).toBe('');
+    expect(unitsToGroupedText(80000, 2)).toBe('800');
+    expect(unitsToGroupedText(120000, 2)).toBe('1 200');
+    expect(unitsToGroupedText(-123456789, 2)).toBe('-1 234 567,89');
+    for (const units of [0, 5, 100050, 123456700, -300000]) {
+      expect(textToUnits(unitsToGroupedText(units, 2), 2)).toBe(units);
+    }
     expect(unitsToText(5, 2)).toBe('0,05');
     expect(unitsToText(-118450, 2)).toBe('-1184,50');
     expect(unitsToText(0, 2)).toBe('0');

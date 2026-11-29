@@ -50,8 +50,8 @@
         {t('onboarding.monthStart.first')}
         <span class="sub">{t('onboarding.monthStart.firstSub')}</span>
       </span>
-      <span class="mark">
-        {#if mode === 'first'}<Icon name="check" size={22} stroke={3} />{/if}
+      <span class="mark" class:on={mode === 'first'}>
+        {#if mode === 'first'}<Icon name="check" size={16} stroke={3} />{/if}
       </span>
     </button>
     <button
@@ -70,13 +70,13 @@
           {t('onboarding.monthStart.salarySub', { day: dayLabel(salaryDay ?? 1) })}
         </span>
       </span>
-      <span class="mark">
-        {#if mode === 'salary'}<Icon name="check" size={22} stroke={3} />{/if}
+      <span class="mark" class:on={mode === 'salary'}>
+        {#if mode === 'salary'}<Icon name="check" size={16} stroke={3} />{/if}
       </span>
     </button>
   </div>
 
-  <Card radius={16} shadow={0} padding="0.75rem 0.875rem">
+  <Card radius={22} padding="0.75rem 1rem">
     <div class="example">
       <span class="caption">{t('onboarding.monthStart.example')}</span>
       <strong>
@@ -87,7 +87,7 @@
         })}
       </strong>
       <div class="track" aria-hidden="true">
-        <div class="fill" style:width="{example.elapsed * 100}%"></div>
+        <div class="fill"></div>
       </div>
       <div class="ends" aria-hidden="true">
         <span>{formatDay(example.from)}</span><span>{formatDay(example.to)}</span>
@@ -114,21 +114,20 @@
     background: var(--card);
     border: var(--border);
     border-radius: var(--radius-m);
-    box-shadow: var(--shadow-4);
     display: flex;
     align-items: center;
     gap: 0.875rem;
     padding: 0.625rem 1rem;
   }
   .choice.on {
-    background: var(--surface-2);
+    box-shadow: var(--shadow-4);
   }
   .text {
     flex: 1;
     min-width: 0;
     font-size: 1.0625rem;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.2;
     overflow-wrap: anywhere;
   }
   .sub {
@@ -136,6 +135,7 @@
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--text-secondary);
+    margin-top: 0.125rem;
   }
   .tag {
     background: var(--yellow);
@@ -149,31 +149,48 @@
     white-space: nowrap;
   }
   .mark {
-    width: 1.375rem;
+    width: 1.625rem;
+    height: 1.625rem;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: var(--border);
+    background: var(--card);
     flex: none;
     display: flex;
-    color: var(--violet-text);
+    align-items: center;
+    justify-content: center;
+    color: var(--on-violet);
+  }
+  /* The mockup's checked mark is drawn without border-box: 26 px plus the border. */
+  .mark.on {
+    box-sizing: content-box;
+    background: var(--violet);
   }
   .example {
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: 0.5rem;
+  }
+  .example strong {
+    font-size: 1.0625rem;
   }
   .caption {
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text-secondary);
   }
   .track {
-    height: 0.625rem;
+    height: 1.125rem;
+    box-sizing: border-box;
+    display: flex;
     border: 2px solid var(--border-color);
     border-radius: 999px;
     background: var(--card);
     overflow: hidden;
   }
   .fill {
-    height: 100%;
-    background: var(--violet);
+    width: 100%;
+    background: var(--yellow);
   }
   .ends {
     display: flex;

@@ -1,10 +1,15 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  /** The dashed explanation box under a question ("Un solde négatif est possible..."). */
-  let { children }: { children: Snippet } = $props();
+  interface Props {
+    /** "yellow": the solid yellow box of a computed sentence ("Soit 400 € de loyer..."). */
+    tone?: 'plain' | 'yellow';
+    children: Snippet;
+  }
+  /** The explanation box under a question ("Un solde négatif est possible..."), dashed by default. */
+  let { tone = 'plain', children }: Props = $props();
 </script>
 
-<div class="note">{@render children()}</div>
+<div class="note" class:yellow={tone === 'yellow'}>{@render children()}</div>
 
 <style>
   .note {
@@ -16,5 +21,10 @@
     font-weight: 500;
     line-height: 1.4;
     color: var(--ink);
+  }
+  .yellow {
+    background: var(--yellow);
+    color: var(--on-accent);
+    border-style: solid;
   }
 </style>

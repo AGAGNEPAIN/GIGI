@@ -28,38 +28,51 @@
 </script>
 
 {#if draft}
-  <ScreenFrame screen="ResumeDraft" state={step}>
-    <div class="top">
-      <div class="logo" aria-hidden="true"><Icon name="check" size={34} stroke={3} /></div>
-      <h1>
-        {t('onboarding.resume.title')} <span class="mark">{t('onboarding.resume.mark')}</span>
-      </h1>
-      <p class="lead">{t('onboarding.resume.lead')}</p>
-    </div>
-
-    <section class="card" aria-label={t('onboarding.resume.progress')}>
-      <div class="row">
-        <span class="name">{t(`onboarding.stepName.${step}`)}</span>
-        <span class="count">{t('onboarding.stepOf', { n, total: TOTAL_STEPS })}</span>
+  <ScreenFrame screen="ResumeDraft" state={step} top={4} gap={0}>
+    <div class="wrap">
+      <div class="top">
+        <div class="logo history" aria-hidden="true">
+          <svg
+            width="42"
+            height="42"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 12a8 8 0 108-8H8M8 4L5 7l3 3M12 8v4l3 2" />
+          </svg>
+        </div>
+        <h1>
+          {t('onboarding.resume.title')} <span class="mark">{t('onboarding.resume.mark')}</span>
+        </h1>
+        <p class="lead">{t('onboarding.resume.lead')}</p>
       </div>
-      <ProgressBar label={t('onboarding.resume.progress')} value={n} max={TOTAL_STEPS} />
-      <ul class="chips">
-        {#each doneSteps(step) as done (done)}
-          <li><Icon name="check" size={14} stroke={3} />{t(`onboarding.stepName.${done}`)}</li>
-        {/each}
-      </ul>
-      {#if when}
-        <p class="stamp">
-          {t('onboarding.resume.lastEdit', {
-            day: formatDay(when.day),
-            hour: when.hour,
-            minute: when.minute,
-          })}
-        </p>
-      {/if}
-    </section>
 
-    {#snippet footer()}
+      <section class="card" aria-label={t('onboarding.resume.progress')}>
+        <div class="row">
+          <span class="name">{t(`onboarding.stepName.${step}`)}</span>
+          <span class="count">{t('onboarding.stepOf', { n, total: TOTAL_STEPS })}</span>
+        </div>
+        <ProgressBar label={t('onboarding.resume.progress')} value={n} max={TOTAL_STEPS} />
+        <ul class="chips">
+          {#each doneSteps(step) as done (done)}
+            <li><Icon name="check" size={14} stroke={3} />{t(`onboarding.stepName.${done}`)}</li>
+          {/each}
+        </ul>
+        {#if when}
+          <p class="stamp">
+            {t('onboarding.resume.lastEdit', {
+              day: formatDay(when.day),
+              hour: when.hour,
+              minute: when.minute,
+            })}
+          </p>
+        {/if}
+      </section>
+
       <div class="actions">
         <button type="button" class="primary" onclick={() => router.go(stepPath(step))}>
           {t('onboarding.resume.continue', { n })}
@@ -69,98 +82,114 @@
         </button>
         <p class="note">{t('onboarding.resume.restartNote')}</p>
       </div>
-    {/snippet}
+    </div>
   </ScreenFrame>
 {:else}
-  <ScreenFrame screen="Welcome">
-    <div class="top welcome">
-      <div class="logo big" aria-hidden="true">
-        <svg width="46" height="46" viewBox="0 0 44 44" fill="none">
-          <path
-            d="M5 30 L13 33 L16 12 L25 31 L29 10 L39 18"
-            stroke="var(--yellow)"
-            stroke-width="3.5"
+  <ScreenFrame screen="Welcome" top={4} gap={0}>
+    <div class="wrap welcomewrap">
+      <div class="top welcome">
+        <div class="logo big" aria-hidden="true">
+          <svg width="46" height="46" viewBox="0 0 44 44" fill="none">
+            <path
+              d="M5 30 L13 33 L16 12 L25 31 L29 10 L39 18"
+              stroke="var(--yellow)"
+              stroke-width="3.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+        <h1 class="big-title">
+          {t('onboarding.welcome.title')} <span class="mark">{t('onboarding.welcome.mark')}</span>
+        </h1>
+        <p class="lead">{t('onboarding.welcome.lead')}</p>
+      </div>
+
+      <div class="paths">
+        <button type="button" class="path violet" onclick={() => void startFromScratch()}>
+          <Icon name="plus" size={26} stroke={2.4} />
+          <span class="text">
+            {t('onboarding.welcome.start')}<span class="sub">
+              {t('onboarding.welcome.startSub')}
+            </span>
+          </span>
+        </button>
+        <button type="button" class="path" onclick={() => router.go('/import/file')}>
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
             stroke-linecap="round"
             stroke-linejoin="round"
-          />
-        </svg>
+            aria-hidden="true"
+          >
+            <path d="M12 15V4M8 8l4-4 4 4M5 15v4h14v-4" />
+          </svg>
+          <span class="text">
+            {t('onboarding.welcome.import')}<span class="sub">
+              {t('onboarding.welcome.importSub')}
+            </span>
+          </span>
+        </button>
+        <button type="button" class="path" onclick={() => router.go('/restore')}>
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 12a8 8 0 108-8H8M8 4L5 7l3 3" />
+          </svg>
+          <span class="text">
+            {t('onboarding.welcome.restore')}<span class="sub">
+              {t('onboarding.welcome.restoreSub')}
+            </span>
+          </span>
+        </button>
       </div>
-      <h1 class="big-title">
-        {t('onboarding.welcome.title')} <span class="mark">{t('onboarding.welcome.mark')}</span>
-      </h1>
-      <p class="lead">{t('onboarding.welcome.lead')}</p>
-    </div>
 
-    <div class="paths">
-      <button type="button" class="path violet" onclick={() => void startFromScratch()}>
-        <Icon name="plus" size={26} stroke={2.4} />
-        <span class="text">
-          {t('onboarding.welcome.start')}<span class="sub">
-            {t('onboarding.welcome.startSub')}
-          </span>
+      <div class="privacy">
+        <span class="pill">
+          <Icon name="lock" size={16} stroke={2.6} />{t('onboarding.welcome.local')}
         </span>
-      </button>
-      <button type="button" class="path" onclick={() => router.go('/import/file')}>
-        <svg
-          width="26"
-          height="26"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 15V4M8 8l4-4 4 4M5 15v4h14v-4" />
-        </svg>
-        <span class="text">
-          {t('onboarding.welcome.import')}<span class="sub">
-            {t('onboarding.welcome.importSub')}
-          </span>
-        </span>
-      </button>
-      <button type="button" class="path" onclick={() => router.go('/restore')}>
-        <svg
-          width="26"
-          height="26"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M4 12a8 8 0 108-8H8M8 4L5 7l3 3" />
-        </svg>
-        <span class="text">
-          {t('onboarding.welcome.restore')}<span class="sub">
-            {t('onboarding.welcome.restoreSub')}
-          </span>
-        </span>
-      </button>
-    </div>
-
-    <div class="privacy">
-      <span class="pill">
-        <Icon name="lock" size={16} stroke={2.6} />{t('onboarding.welcome.local')}
-      </span>
-      <p class="free">{t('onboarding.welcome.noAccount')}</p>
+        <p class="free">{t('onboarding.welcome.noAccount')}</p>
+      </div>
     </div>
   </ScreenFrame>
 {/if}
 
 <style>
+  /* The mockups pad the content by 22 px (the frame gives 18 px) and put the buttons at the bottom of the content. */
+  .wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1.375rem;
+    padding: 0 0.25rem;
+  }
+  .welcomewrap {
+    gap: 1.625rem;
+  }
   .top {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    padding-top: 2.5rem;
+    gap: 1.25rem;
+  }
+  .top > p {
+    margin-top: -0.625rem;
   }
   .logo {
-    width: 4.75rem;
-    height: 4.75rem;
+    width: 5rem;
+    height: 5rem;
+    box-sizing: border-box;
     border-radius: 1.5rem;
     background: var(--violet);
     color: var(--yellow);
@@ -170,21 +199,21 @@
     align-items: center;
     justify-content: center;
   }
-  .welcome {
-    padding-top: 2.75rem;
-    gap: 1.25rem;
+  .logo.history {
+    background: var(--yellow);
+    color: var(--on-accent);
   }
   h1 {
     margin: 0;
-    font-size: 2rem;
-    line-height: 1.06;
+    font-size: 2.375rem;
+    line-height: 1.05;
     font-weight: 700;
     letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
   }
   .big-title {
     font-size: 2.5rem;
     line-height: 1.04;
-    overflow-wrap: anywhere;
   }
   .mark {
     background: var(--yellow);
@@ -203,19 +232,18 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    margin-top: 0.75rem;
   }
   .path {
     min-height: 4.125rem;
     border: var(--border);
-    border-radius: var(--radius-m);
+    border-radius: 1.25rem;
     background: var(--card);
     color: var(--ink);
     box-shadow: var(--shadow-4);
     display: flex;
     align-items: center;
     gap: 0.875rem;
-    padding: 0.5rem 1.125rem;
+    padding: 0 1.125rem;
     text-align: left;
     cursor: pointer;
     font-family: inherit;
@@ -250,7 +278,7 @@
   }
   .privacy {
     margin-top: auto;
-    padding-bottom: 1.5rem;
+    padding-bottom: 2.25rem;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -280,10 +308,13 @@
     border: var(--border);
     border-radius: 1.375rem;
     box-shadow: var(--shadow-4);
-    padding: 1rem 1.125rem;
+    padding: 0.875rem 1rem;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.625rem;
+  }
+  .card :global([role='progressbar']) {
+    height: 1rem;
   }
   .row {
     display: flex;
@@ -310,14 +341,14 @@
     gap: 0.5rem;
   }
   .chips li {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0.25rem;
     background: var(--mint);
     color: var(--on-accent);
     border: 2px solid var(--border-color);
     border-radius: 999px;
-    padding: 0.25rem 0.625rem;
+    padding: 0.1875rem 0.625rem;
     font-size: 0.8125rem;
     font-weight: 700;
   }
@@ -328,26 +359,29 @@
     color: var(--text-secondary);
   }
   .actions {
+    margin-top: auto;
+    padding-bottom: 2.25rem;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    padding-bottom: 1rem;
   }
   .actions button {
-    min-height: 3.375rem;
     border: var(--border);
     border-radius: 1rem;
     font-family: inherit;
-    font-size: 1.0625rem;
     font-weight: 700;
     cursor: pointer;
   }
   .primary {
+    min-height: 3.375rem;
+    font-size: 1.0625rem;
     background: var(--violet);
     color: var(--on-violet);
     box-shadow: var(--shadow-4);
   }
   .secondary {
+    min-height: 3rem;
+    font-size: 1rem;
     background: var(--card);
     color: var(--ink);
     box-shadow: var(--shadow-4);
