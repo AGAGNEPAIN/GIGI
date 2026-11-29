@@ -1,0 +1,64 @@
+<script lang="ts">
+  import type { Currency } from '../../../../engine';
+  import { applyKey, entryToMinorUnits } from '../../../amount-entry';
+  import { Button, Keypad, MoneyField, Sheet } from '../../../components';
+  import { m } from '../msg';
+  import { amountToText, currencySymbol } from './amount-text';
+
+  interface Props {
+    open: boolean;
+    title: string;
+    hint?: string;
+    /** Current amount in minor units. */
+    value: number;
+    currency: Currency;
+    /** Whether the minus key may produce a negative amount (the minimum balance can be below zero). */
+    allowNegative?: boolean;
+    onsave: (units: number) => void;
+    onclose: () => void;
+  }
+  let {
+    open,
+    title,
+    hint,
+    value,
+    currency,
+    allowNegative = false,
+    onsave,
+    onclose,
+  }: Props = $props();
+
+  let text = $state('');
+  $effect(() => {
+    if (open) text = amountToText(value, currency.exponent);
+  });
+  const units = $derived(entryToMinorUnits(text, currency.exponent));
+  const valid = $derived(units !== undefined && (allowNegative || units >= 0));
+</script>
+
+<Sheet {open} {title} closeLabel={m('common.close')} {onclose}>
+  {#if hint}<p class="hint">{hint}</p>{/if}
+  <MoneyField
+    label={title}
+    variant="compact"
+    keypad
+    currencySymbol={currencySymbol(currency)}
+    bind:value={text}
+  />
+  <Keypad
+    minusLabel={m('amount.minus')}
+    backspaceLabel={m('amount.backspace')}
+    decimalLabel={m('amount.decimal')}
+    onpress={(key) => (text = applyKey(text, key, currency.exponent))}
+  />
+  <Button disabled={!valid} onclick={() => valid && onsave(units!)}>{m('common.save')}</Button>
+</Sheet>
+
+<style>
+  .hint {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+</style>

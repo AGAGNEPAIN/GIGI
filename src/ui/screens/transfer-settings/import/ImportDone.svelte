@@ -1,0 +1,107 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { getApp } from '../../../app/app.svelte';
+  import { router } from '../../../app/router.svelte';
+  import ScreenFrame from '../ui/Frame.svelte';
+  import ScreenHeader from '../ui/Header.svelte';
+  import { Button, Card, Icon } from '../../../components';
+  import { demoParam } from '../demo-hooks';
+  import { m, mp } from '../msg';
+  import Footer from '../ui/Footer.svelte';
+  import Hero from '../ui/Hero.svelte';
+  import Note from '../ui/Note.svelte';
+  import { remainingSteps } from './import-model';
+  import { wizard } from './import-store.svelte';
+
+  const app = getApp();
+
+  onMount(async () => {
+    if (wizard.report) return;
+    if (demoParam(router.query) && (await wizard.loadDemo()) && wizard.analyze(2)) return;
+    router.replace(wizard.source ? '/import/columns' : '/import/file');
+  });
+
+  const count = $derived(wizard.report?.items.length ?? 0);
+  const steps = $derived(remainingSteps(app.data));
+</script>
+
+<ScreenFrame screen="ImportDone">
+  <ScreenHeader backLabel={m('common.back')} onback={() => router.go('/import/anomalies')} />
+  <Hero title={m('import.done.title')} subtitle={mp('import.done.subtitle', count)} />
+
+  <Card radius={22} padding="0">
+    <ul class="list">
+      <li class="done">
+        <span class="check"><Icon name="check" size={16} stroke={3} /></span>
+        <span class="label">{mp('import.done.items', count)}</span>
+        <span class="detail">{m('import.done.done')}</span>
+      </li>
+      {#each steps as step (step.id)}
+        <li data-step={step.id} data-done={step.done}>
+          <span class="check empty" aria-hidden="true"></span>
+          <span class="label">{m(`import.done.step.${step.id}`)}</span>
+          <span class="detail" class:muted={!step.done}>
+            {step.done ? m('import.done.done') : m('import.done.todo')}
+          </span>
+        </li>
+      {/each}
+    </ul>
+  </Card>
+  <Note tone="yellow">{m('import.done.note')}</Note>
+
+  {#snippet footer()}
+    <Footer>
+      <Button onclick={() => router.go('/onboarding/balance')}>{m('import.done.continue')}</Button>
+    </Footer>
+  {/snippet}
+</ScreenFrame>
+
+<style>
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    min-height: 3.125rem;
+    padding: 0 1rem;
+    border-top: 2px solid var(--separator);
+  }
+  li:first-child {
+    border-top: 0;
+  }
+  .check {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    border: 2px solid var(--border-color);
+    background: var(--mint);
+    color: #14121f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .check.empty {
+    background: transparent;
+  }
+  .label {
+    flex: 1;
+    font-size: 1rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .detail {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .muted {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--violet-text);
+  }
+</style>
