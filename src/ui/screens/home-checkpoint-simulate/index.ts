@@ -1,14 +1,14 @@
 import type { RouteDef } from '../../app/routes';
 import { registerMessages } from '../../i18n/index.svelte';
-import Checkpoint from './Checkpoint.svelte';
-import CheckpointSaved from './CheckpointSaved.svelte';
-import ConfirmBalance from './ConfirmBalance.svelte';
-import Curve from './Curve.svelte';
+import Checkpoint from './CheckpointRoute.svelte';
+import CheckpointSaved from './CheckpointSavedRoute.svelte';
+import ConfirmBalance from './ConfirmBalanceRoute.svelte';
+import Curve from './CurveRoute.svelte';
 import Home from './Home.svelte';
 import { homeCheckpointSimulateFr } from './messages';
 import RiskyMonth from './RiskyMonth.svelte';
-import Simulate from './Simulate.svelte';
-import SimulateSpread from './SimulateSpread.svelte';
+import Simulate from './SimulateRoute.svelte';
+import SimulateSpread from './SimulateSpreadRoute.svelte';
 import Today from './Today.svelte';
 import './seeds';
 

@@ -18,8 +18,16 @@
   const app = getApp();
   const data = $derived(app.data);
   // The month is the last segment of the path ("/risky-month/2026-11").
-  const month = $derived(decodeURIComponent(router.path.split('/').pop() ?? ''));
-  const model = $derived(data ? riskyMonthModel(data, app.today, month) : undefined);
+  const month = $derived.by(() => {
+    try {
+      return decodeURIComponent(router.path.split('/').pop() ?? '');
+    } catch {
+      return undefined; // a malformed escape ("%E0%A4%A") is a month that does not exist
+    }
+  });
+  const model = $derived(
+    data && month !== undefined ? riskyMonthModel(data, app.today, month) : undefined,
+  );
   const currency = $derived(data?.budget.currency ?? { code: 'EUR', exponent: 2 });
   const negativeWord = $derived(t('common.negativeWord'));
   const exponent = $derived(currency.exponent);

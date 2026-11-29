@@ -62,7 +62,7 @@ describe('entry text', () => {
   it('cleans what is typed or pasted: spaces, symbols, a second comma, extra decimals', () => {
     expect(cleanEntry('1 184,50')).toBe('1184,50');
     expect(cleanEntry('1 184.5 €')).toBe('1184,5');
-    expect(cleanEntry('12,3,4')).toBe('12,34');
+    expect(cleanEntry('12,3,4')).toBe('1234');
     expect(cleanEntry('0,123')).toBe('0,12');
     expect(cleanEntry('−42')).toBe('-42');
     expect(cleanEntry('abc')).toBe('');
@@ -274,7 +274,7 @@ describe('saved screen model', () => {
   });
   it('shows the balance just saved when an id is given', () => {
     expect(savedModel(d, 'cp-oct')!.saved.date).toBe('2026-10-15');
-    expect(savedModel(d, 'unknown')!.saved.id).toBe('cp-nov');
+    expect(savedModel(d, 'unknown')).toBeUndefined(); // deleted: nothing else is described
   });
   it('a balance less than 7 days after the previous one is merged with the next', () => {
     const { data, id } = applyCheckpoint(d, { date: '2026-11-18', amount: 118450 });

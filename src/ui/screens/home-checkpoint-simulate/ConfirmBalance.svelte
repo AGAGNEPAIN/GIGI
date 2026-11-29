@@ -18,11 +18,14 @@
   const query = router.query;
   const amount = parseQuerySigned(query.amount);
   const date = parseQueryDay(query.date);
-  const editId = query.edit;
   const data = app.data;
+  // Only an existing balance can be edited; anything else in the query is ignored.
+  const editId = data?.checkpoints.some((c) => c.id === query.edit) ? query.edit : undefined;
+  // A balance cannot be dated in the future (the form checks it, but the query can be written by hand).
+  const validDate = date !== undefined && date <= app.today ? date : undefined;
   const assessment =
-    data && amount !== undefined && date !== undefined
-      ? assessEntry(data, date, amount, editId)
+    data && amount !== undefined && validDate !== undefined
+      ? assessEntry(data, validDate, amount, editId)
       : undefined;
   const currency = data?.budget.currency ?? { code: 'EUR', exponent: 2 };
   const negativeWord = t('common.negativeWord');
@@ -38,10 +41,14 @@
   }
 
   async function confirm() {
-    if (saving || amount === undefined || date === undefined) return;
+    if (saving || amount === undefined || validDate === undefined) return;
     saving = true;
-    const id = await saveCheckpoint(app, { id: editId, date, amount });
-    router.go(`/checkpoint/saved?id=${encodeURIComponent(id)}`);
+    try {
+      const id = await saveCheckpoint(app, { id: editId, date: validDate, amount });
+      router.go(`/checkpoint/saved?id=${encodeURIComponent(id)}`);
+    } finally {
+      saving = false;
+    }
   }
 
   const gap = $derived(
@@ -53,7 +60,7 @@
   <ScreenBody gap={1.125}>
     <FlowHeader backLabel={t('common.back')} onback={back} title={t('hcs.checkpoint.title')} />
 
-    {#if assessment && assessment.expected !== undefined && amount !== undefined && date}
+    {#if assessment && assessment.expected !== undefined && amount !== undefined && validDate}
       <div class="intro">
         <span class="mark" aria-hidden="true"><Icon name="warning" size={28} stroke={2.6} /></span>
         <h1>{t('hcs.confirm.title')}</h1>
@@ -67,7 +74,7 @@
             <span class="value">
               <Amount units={assessment.expected} {currency} {negativeWord} />
             </span>
-            <span class="label">{t('hcs.onDay', { date: formatDay(date) })}</span>
+            <span class="label">{t('hcs.onDay', { date: formatDay(validDate) })}</span>
           </div>
         </Card>
         <Card tone="yellow" radius={22} shadow={0} padding="0.875rem 1rem" element="section">

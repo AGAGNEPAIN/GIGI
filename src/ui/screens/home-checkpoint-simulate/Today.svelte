@@ -3,7 +3,7 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
-  import { Badge, Card, StatTile } from '../../components';
+  import { Badge, Banner, Card, StatTile } from '../../components';
   import Amount from '../../components/Amount.svelte';
   import { formatAmount } from '../../format';
   import { formatDay, formatMonthShort, formatWeekdayDay } from '../../format-date';
@@ -13,7 +13,8 @@
   import { incomeWordKey } from './income';
   import { wholeUnits } from './money-text';
   import ScreenBody from './ScreenBody.svelte';
-  import { ceilingParts, todayModel } from './today-model';
+  import { agoText } from './text';
+  import { todayModel, todayParts } from './today-model';
 
   const app = getApp();
   const data = $derived(app.data);
@@ -22,14 +23,18 @@
   const negativeWord = $derived(t('common.negativeWord'));
   const exponent = $derived(currency.exponent);
   let detailOpen = $state(false);
-  const parts = $derived(
-    model
-      ? ceilingParts(model.roomPerDay, model.provisionActive ? model.untrackedPerDay : 0, exponent)
-      : undefined,
-  );
+  const parts = $derived(model ? todayParts(model, exponent) : undefined);
 </script>
 
-<ScreenFrame screen="Today" tab="home" state={model ? 'ready' : 'no-balance'}>
+<ScreenFrame
+  screen="Today"
+  tab="home"
+  state={model
+    ? model.staleBalanceDays !== undefined
+      ? 'ready stale-balance'
+      : 'ready'
+    : 'no-balance'}
+>
   <ScreenBody gap={0.75}>
     <div class="back">
       <BackLink label={t('hcs.back.home')} onclick={() => router.go('/home')} />
@@ -40,8 +45,17 @@
     </div>
 
     {#if model}
+      {#if model.staleBalanceDays !== undefined}
+        <Banner
+          tone="warning"
+          actionLabel={t('hcs.home.staleBalanceAction')}
+          onaction={() => router.go('/checkpoint')}
+        >
+          {t('hcs.home.staleBalance', { ago: agoText(model.staleBalanceDays) })}
+        </Banner>
+      {/if}
       <Card
-        tone={model.roomPerDay > 0 ? 'mint' : 'coral'}
+        tone={model.roomPerDay > 0 && !model.belowMinimum ? 'mint' : 'coral'}
         radius={26}
         shadow={5}
         padding="1.125rem 1.25rem"
@@ -64,7 +78,11 @@
         </div>
       </Card>
 
-      {#if model.provisionActive}
+      {#if model.belowMinimum}
+        <p class="note" role="status">
+          {t('hcs.today.belowMinimum', { date: formatDay(model.lowPoint.date) })}
+        </p>
+      {:else if model.provisionActive}
         <div class="detail">
           <button
             type="button"

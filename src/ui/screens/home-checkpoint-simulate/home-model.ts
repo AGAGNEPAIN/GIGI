@@ -4,7 +4,6 @@ import {
   lowPoint,
   monthOf,
   riskyMonths,
-  todayView,
   type BudgetData,
   type Checkpoint,
   type CurvePoint,
@@ -12,7 +11,7 @@ import {
   type Month,
   type RiskyMonth,
 } from '../../../engine';
-import { horizonCurve } from './horizon';
+import { horizonCurve, todayViewOrHorizon } from './horizon';
 import { incomeOn, type IncomeInfo } from './income';
 import { staleDays } from './text';
 
@@ -45,7 +44,7 @@ export interface HomeView {
 /** Everything the home screen shows, from the data alone; undefined while there is no balance to start from. */
 export function homeView(d: BudgetData, today: Day, lastBackupDay?: Day): HomeView | undefined {
   const anchor = latestCheckpoint(d);
-  const tv = todayView(d, today);
+  const tv = todayViewOrHorizon(d, today);
   if (!anchor || !tv) return undefined;
   const points = horizonCurve(d, today, 12);
   if (points.length === 0) return undefined;

@@ -14,3 +14,8 @@ export function withQuery(
   const q = buildQuery(params);
   return q ? `${path}?${q}` : path;
 }
+
+/** A stable text for a query ("amount=60000&date=2026-11-20"), whatever the order of its parameters. */
+export function queryKey(query: Record<string, string>): string {
+  return buildQuery(Object.fromEntries(Object.entries(query).sort(([a], [b]) => (a < b ? -1 : 1))));
+}
