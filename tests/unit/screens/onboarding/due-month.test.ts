@@ -123,7 +123,8 @@ describe('due month of quarterly and yearly entries', () => {
   });
   it('keeps a monthly entry starting at the budget start', () => {
     const data = buildBudget(withCharge(baseState(), 'monthly', undefined, 5), TODAY);
-    expect(data.items.find((i) => i.id === 'ins')!.start).toBe('2026-11-01');
+    // The month starts on the 28th: the budget starts with the period that contains today.
+    expect(data.items.find((i) => i.id === 'ins')!.start).toBe('2026-11-28');
   });
   it('leaves annual amounts (one-off) unaffected', () => {
     const s = upsertAnnual(withCharge(baseState(), 'yearly', 3, 15), {

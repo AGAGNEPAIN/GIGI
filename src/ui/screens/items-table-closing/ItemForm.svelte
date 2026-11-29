@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { startOfMonth, type BudgetData, type ItemType, type Periodicity } from '../../../engine';
+  import { periodStart, type BudgetData, type ItemType, type Periodicity } from '../../../engine';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
@@ -154,7 +154,7 @@
   });
 
   // A changed amount of an item with several versions is a new version from this day (the viewed month, or today).
-  const amountFrom = month ? startOfMonth(month) : app.today;
+  const amountFrom = month ? periodStart(month, data?.budget.periodStartDay ?? 1) : app.today;
   const history = $derived.by(() => {
     // One-off and spread items have a single amount: no history.
     if (v.versions.length === 0 || v.type === 'one-off') return [];

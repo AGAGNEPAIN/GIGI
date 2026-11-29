@@ -1,5 +1,5 @@
 import { expectedBalance, type BudgetData } from '../../../engine';
-import { fictionalBudget } from '../../../demo/fiction';
+import { fictionalBudget, fictionalBudgetWithoutProvision } from '../../../demo/fiction';
 import { registerSeed } from '../../app/seeds';
 
 /** Day used by the overdraft seed: five days after the last balance, before the end of the month. */
@@ -62,3 +62,24 @@ registerSeed('fiction-banners', () => ({
   today: '2026-11-28',
   settings: { lastBackupDay: '2026-10-25' },
 }));
+
+/**
+ * A salary of 2,700 on the 31st with the month starting on the 31st, and 200 on 29 Nov 2026, the last day before the
+ * November salary (paid on the 30th in a 30-day month). The balance at the end of the budget period is the one just
+ * before the salary: 200, not 2,900.
+ */
+export function salaryOn31Budget(): BudgetData {
+  const base = fictionalBudgetWithoutProvision();
+  return {
+    ...base,
+    budget: { ...base.budget, periodStartDay: 31 },
+    incomes: base.incomes.map((i) =>
+      i.id === 'salary'
+        ? { ...i, dayOfMonth: 31, versions: [{ effectiveFrom: '2026-01-01', amount: 270000 }] }
+        : i,
+    ),
+    checkpoints: [{ id: 'cp-nov', date: '2026-11-29', amount: 20000 }],
+  };
+}
+
+registerSeed('salary-on-31', () => ({ data: salaryOn31Budget(), today: '2026-11-29' }));

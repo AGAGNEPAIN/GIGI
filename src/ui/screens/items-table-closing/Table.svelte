@@ -67,7 +67,8 @@
     <button
       type="button"
       class="action"
-      onclick={() => router.go(`/closing/${defaultClosingMonth(app.today)}`)}
+      onclick={() =>
+        router.go(`/closing/${defaultClosingMonth(app.today, app.data?.budget.periodStartDay)}`)}
     >
       <Icon name="lock" size={18} />{mt('table.close')}
     </button>
