@@ -250,19 +250,51 @@ export function buildIncome(
   return { id: existing.id, ...schedule, versions };
 }
 
-function nextVersions(existing: Income, start: Day, amount: number, today: Day): AmountVersion[] {
-  const sorted = [...existing.versions].sort((a, b) =>
-    a.effectiveFrom < b.effectiveFrom ? -1 : 1,
-  );
-  // The first version follows the start date when the user moves it.
-  const moved = sorted.map((v, i) =>
-    i === 0 && existing.start !== start ? { ...v, effectiveFrom: start } : v,
-  );
+/**
+ * Versions for a new start date. The amount in force at the start (the latest version on or before it, else the
+ * first) becomes the first version, dated at the start; versions after the start are kept, sorted, one per day
+ * (the later one wins). Versions before a start moved later are therefore not kept.
+ */
+export function moveStart(versions: AmountVersion[], start: Day): AmountVersion[] {
+  const sorted = versions
+    .map((v, i) => ({ v, i }))
+    .sort((a, b) =>
+      a.v.effectiveFrom < b.v.effectiveFrom
+        ? -1
+        : a.v.effectiveFrom > b.v.effectiveFrom
+          ? 1
+          : a.i - b.i,
+    )
+    .map((x) => x.v);
+  const upToStart = sorted.filter((v) => v.effectiveFrom <= start);
+  const base = upToStart[upToStart.length - 1] ?? sorted[0];
+  if (!base) return [];
+  const byDay = new Map<Day, AmountVersion>();
+  for (const v of sorted) if (v !== base && v.effectiveFrom > start) byDay.set(v.effectiveFrom, v);
+  return [{ ...base, effectiveFrom: start }, ...byDay.values()];
+}
+
+/**
+ * A new amount becomes a version from the current month. Versions dated after that month are kept (a planned
+ * raise is not erased by an edit) unless `replaceFuture` is set.
+ */
+export function nextVersions(
+  existing: Income,
+  start: Day,
+  amount: number,
+  today: Day,
+  replaceFuture = false,
+): AmountVersion[] {
+  const moved = moveStart(existing.versions, start);
   const current = amountAt(moved, today > start ? today : start);
   if (current === amount) return moved;
   const thisMonth = startOfMonth(monthOf(today));
   const from = thisMonth > start ? thisMonth : start;
-  return [...moved.filter((v) => v.effectiveFrom < from), { effectiveFrom: from, amount }];
+  return [
+    ...moved.filter((v) => v.effectiveFrom < from),
+    { effectiveFrom: from, amount },
+    ...(replaceFuture ? [] : moved.filter((v) => v.effectiveFrom > from)),
+  ];
 }
 
 export interface HistoryLine {

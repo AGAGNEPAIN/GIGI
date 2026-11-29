@@ -1,3 +1,4 @@
+import { onDestroy } from 'svelte';
 import { monthOf, startOfMonth, type Day } from '../../../../engine';
 import {
   analyzeTable,
@@ -10,6 +11,10 @@ import type { App } from '../../../app/app.svelte';
 import { loadDemoFiles } from '../demo-hooks';
 import {
   guessMapping,
+  normLabel,
+  planImport,
+  stable,
+  type ImportPlan,
   isMappingComplete,
   looksLikeHeader,
   sourceFromCsv,
@@ -33,8 +38,8 @@ class ImportWizard {
   basis = $state<MappingBasis>('none');
   report = $state.raw<ImportReport | undefined>(undefined);
   error = $state<LoadError | undefined>(undefined);
-  /** Ids of the items this import already stored, so importing twice never duplicates them. */
-  committedIds = $state.raw<string[]>([]);
+  /** The items this import already stored (with their content then), so importing twice never duplicates them. */
+  committed = $state.raw<{ id: string; label: string; snapshot: string }[]>([]);
 
   get sheet(): SourceSheet | undefined {
     return this.source?.sheets[this.sheetIndex];
@@ -51,13 +56,13 @@ class ImportWizard {
     this.basis = 'none';
     this.report = undefined;
     this.error = undefined;
-    this.committedIds = [];
+    this.committed = [];
   }
 
   setSource(source: ImportSource): void {
     this.source = source;
     this.error = undefined;
-    this.committedIds = [];
+    this.committed = [];
     this.chooseSheet(0);
   }
 
@@ -134,10 +139,22 @@ export interface CommitResult {
   count: number;
 }
 
+/** Clears the wizard when the user leaves the import screens for another part of the app. Call at component init. */
+export function resetWhenLeavingImport(): void {
+  onDestroy(() => {
+    // The address itself, not `router.path`: while a screen is torn down the router's reactive path may still
+    // show the old one.
+    if (!location.hash.startsWith('#/import/')) wizard.reset();
+  });
+}
+
 /**
- * Stores the proposed items. With a budget they are added to it (after removing what an earlier "import" press
- * stored). Without a budget (first launch) they are kept in the onboarding draft:
- * `{ step: 'import', state: { items: Item[], needsDay: string[] } }`, which the onboarding finishes.
+ * Stores the proposed items. With a budget they are added to it, each on day 1 of the month (the file has no day;
+ * the table lets the user edit it), after removing what an earlier "import" press stored, but only the items the
+ * user has not touched since: an edited or deleted imported item is left alone and its proposed twin is skipped.
+ * Without a budget (first launch) they are kept in the onboarding draft:
+ * `{ step: 'import', state: { items: Item[], needsDay: string[] } }`, which the onboarding finishes. Answers
+ * already in an existing draft are kept.
  */
 export async function commitImport(
   app: App,
@@ -146,23 +163,39 @@ export async function commitImport(
 ): Promise<CommitResult> {
   const report = wizard.report;
   if (!report) return { count: 0 };
-  const previous = wizard.committedIds;
-  const existing = app.data?.items.filter((p) => !previous.includes(p.id)).map((p) => p.id) ?? [];
-  const built = buildImportedItems(report.items, startOfMonth(monthOf(today)), existing);
-  if (app.data) {
-    await app.update((d) => ({
-      ...d,
-      items: [...d.items.filter((p) => !previous.includes(p.id)), ...built.items],
-    }));
-  } else {
+  const previous = wizard.committed;
+  const start = startOfMonth(monthOf(today));
+
+  if (!app.data) {
+    const built = buildImportedItems(report.items, start, []);
+    const old = app.draft;
+    const oldState =
+      old && typeof old.state === 'object' && old.state !== null && !Array.isArray(old.state)
+        ? (old.state as Record<string, unknown>)
+        : {};
     await app.saveDraft({
-      step: 'import',
-      state: { items: built.items, needsDay: built.needsDay },
+      step: old && old.step !== 'import' ? old.step : 'import',
+      state: { ...oldState, items: built.items, needsDay: built.needsDay },
     });
+    wizard.committed = built.items.map((p) => ({ id: p.id, label: p.label, snapshot: '' }));
+    return {
+      count: built.items.length,
+      firstId: built.items[flaggedIndex ?? 0]?.id,
+    };
   }
-  wizard.committedIds = built.items.map((p) => p.id);
-  return {
-    count: built.items.length,
-    firstId: flaggedIndex === undefined ? built.items[0]?.id : built.items[flaggedIndex]?.id,
-  };
+
+  let plan: ImportPlan | undefined;
+  await app.update((d) => {
+    plan = planImport(d.items, previous, report.items, start);
+    return { ...d, items: plan.items };
+  });
+  const done = plan!;
+  wizard.committed = done.built.map((p) => ({ id: p.id, label: p.label, snapshot: stable(p) }));
+  const target = report.items[flaggedIndex ?? 0];
+  const key = target ? normLabel(target.label) : undefined;
+  const firstId =
+    key === undefined
+      ? undefined
+      : (done.built.find((p) => normLabel(p.label) === key)?.id ?? done.kept[key]);
+  return { count: done.built.length, firstId };
 }

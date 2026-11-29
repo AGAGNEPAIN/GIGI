@@ -1,4 +1,6 @@
 import { diffDays, type Day } from '../../../../engine';
+import { frenchKeys } from '../../../i18n/index.svelte';
+import { m } from '../msg';
 
 /** A backup older than this many days triggers the warning banner (F9: "alerte si plus de 30 jours"). */
 export const BACKUP_STALE_DAYS = 30;
@@ -21,13 +23,18 @@ export function backupMessage(status: BackupStatus): { key: string; count: numbe
   return { key: 'settings.backup.ago', count: status.days };
 }
 
-const CURRENCY_NAMES: Record<string, string> = { EUR: 'Euro' };
-const LANGUAGE_NAMES: Record<string, string> = { fr: 'Français' };
+const known = (key: string): boolean => frenchKeys().includes(`transferSettings.${key}`);
+
+/** "Euro", or the code itself when it has no name in the messages. */
+export const currencyName = (code: string): string =>
+  known(`settings.currencyName.${code}`) ? m(`settings.currencyName.${code}`) : code;
+export const languageName = (code: string): string =>
+  known(`settings.languageName.${code}`) ? m(`settings.languageName.${code}`) : code;
 
 /** "Euro · Français". Unknown codes are shown as they are. */
 export function currencyAndLanguage(currencyCode: string, language: string): string {
-  return `${CURRENCY_NAMES[currencyCode] ?? currencyCode} · ${LANGUAGE_NAMES[language] ?? language}`;
+  return m('settings.currencyAndLanguage', {
+    currency: currencyName(currencyCode),
+    language: languageName(language),
+  });
 }
-
-export const currencyName = (code: string): string => CURRENCY_NAMES[code] ?? code;
-export const languageName = (code: string): string => LANGUAGE_NAMES[code] ?? code;

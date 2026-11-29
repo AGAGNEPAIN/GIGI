@@ -16,6 +16,7 @@
   import { LOCALE, m, mp } from '../msg';
   import AmountSheet from '../ui/AmountSheet.svelte';
   import Note from '../ui/Note.svelte';
+  import { wizard } from '../import/import-store.svelte';
   import { readExtras } from '../extras';
   import {
     backupMessage,
@@ -48,8 +49,16 @@
   const extras = $derived(readExtras(app.settings));
   const money = (units: number) => (data ? formatAmount(units, data.budget.currency, LOCALE) : '');
 
+  /** Message key of the last failed action, shown on the page and in the sheet that started it. */
+  let error = $state<string | undefined>(undefined);
+
   async function setBudget(change: Partial<NonNullable<typeof data>['budget']>): Promise<void> {
-    await app.update((d) => ({ ...d, budget: { ...d.budget, ...change } }));
+    error = undefined;
+    try {
+      await app.update((d) => ({ ...d, budget: { ...d.budget, ...change } }));
+    } catch {
+      error = 'settings.failed';
+    }
     close();
   }
 
@@ -57,10 +66,17 @@
   const reminderOn = $derived(app.settings.reminderDay !== undefined);
   let reminderDay = $state(1);
   let reminderDenied = $state(false);
-  function askReminder(on: boolean): void {
+  let reminderBusy = $state(false);
+  async function askReminder(on: boolean): Promise<void> {
+    error = undefined;
     if (!on) {
-      void app.native.notifications.cancelReminder();
-      void app.updateSettings({ reminderDay: undefined });
+      try {
+        await app.native.notifications.cancelReminder();
+        await app.updateSettings({ reminderDay: undefined });
+      } catch {
+        error = 'settings.reminder.failed';
+      }
+      toggleKey++;
       return;
     }
     reminderDay = data?.budget.periodStartDay ?? 1;
@@ -68,29 +84,66 @@
     sheet = 'reminder';
   }
   async function enableReminder(): Promise<void> {
-    const permission = await app.native.notifications.requestPermission();
-    if (permission !== 'granted') {
-      reminderDenied = true;
-      return;
+    if (reminderBusy) return;
+    reminderBusy = true;
+    error = undefined;
+    try {
+      const permission = await app.native.notifications.requestPermission();
+      if (permission !== 'granted') {
+        reminderDenied = true;
+        return;
+      }
+      await app.native.notifications.scheduleMonthlyReminder(
+        reminderDay,
+        m('settings.reminder.message'),
+      );
+      await app.updateSettings({ reminderDay });
+      close();
+    } catch {
+      error = 'settings.reminder.failed';
+    } finally {
+      reminderBusy = false;
     }
-    await app.native.notifications.scheduleMonthlyReminder(
-      reminderDay,
-      m('settings.reminder.message'),
-    );
-    await app.updateSettings({ reminderDay });
-    close();
   }
 
   async function toggleLock(on: boolean): Promise<void> {
-    if (on) await app.native.lock.enable();
-    else await app.native.lock.disable();
-    await app.updateSettings({ lockEnabled: on });
+    error = undefined;
+    try {
+      if (on) await app.native.lock.enable();
+      else await app.native.lock.disable();
+      await app.updateSettings({ lockEnabled: on });
+    } catch {
+      error = 'settings.lock.failed';
+    }
+    // Re-creates the switch from the stored value: it must not stay on when enabling failed.
+    toggleKey++;
   }
 
+  let erasing = $state(false);
+  /** The data goes first: if that fails nothing else is touched. Native cleanup is best effort afterwards. */
   async function eraseEverything(): Promise<void> {
-    await app.native.notifications.cancelReminder();
-    await app.native.lock.disable();
-    await app.deleteEverything();
+    if (erasing) return;
+    erasing = true;
+    error = undefined;
+    try {
+      await app.deleteEverything();
+    } catch {
+      error = 'settings.delete.failed';
+      erasing = false;
+      return;
+    }
+    wizard.reset();
+    try {
+      await app.native.notifications.cancelReminder();
+    } catch {
+      // nothing left to remind about; the user can remove the reminder in the system settings
+    }
+    try {
+      await app.native.lock.disable();
+    } catch {
+      // the lock only protects data that no longer exists
+    }
+    erasing = false;
     close();
     router.go('/start');
   }
@@ -98,6 +151,7 @@
 
 <ScreenFrame screen="Settings" tab="settings">
   <h1>{m('settings.title')}</h1>
+  {#if error && sheet === undefined}<Note role="alert">{m(error)}</Note>{/if}
 
   {#if data}
     <section>
@@ -180,12 +234,20 @@
           {m('settings.backup.restore')}
         </Button>
       </div>
+      <Note>{m('settings.backup.notIncluded')}</Note>
     </section>
 
     <section>
       <Card radius={22} padding="0">
         <SettingsRow first label={m('settings.redo')} onclick={() => router.go('/start')} />
-        <button type="button" class="danger" onclick={() => (sheet = 'delete')}>
+        <button
+          type="button"
+          class="danger"
+          onclick={() => {
+            error = undefined;
+            sheet = 'delete';
+          }}
+        >
           <svg
             width="18"
             height="18"
@@ -275,7 +337,10 @@
       <p class="hint">{m('settings.reminder.explain')}</p>
       <DayGrid label={m('settings.reminder.day')} bind:value={reminderDay} />
       {#if reminderDenied}<Note role="alert">{m('settings.reminder.denied')}</Note>{/if}
-      <Button onclick={enableReminder}>{m('settings.reminder.enable')}</Button>
+      {#if error}<Note role="alert">{m(error)}</Note>{/if}
+      <Button disabled={reminderBusy} onclick={enableReminder}>
+        {m('settings.reminder.enable')}
+      </Button>
       <Button variant="link" onclick={close}>{m('common.cancel')}</Button>
     </Sheet>
 
@@ -286,7 +351,8 @@
       onclose={close}
     >
       <p class="hint">{m('settings.delete.body')}</p>
-      <button type="button" class="confirm" onclick={eraseEverything}>
+      {#if error}<Note role="alert">{m(error)}</Note>{/if}
+      <button type="button" class="confirm" disabled={erasing} onclick={eraseEverything}>
         {m('settings.delete.confirm')}
       </button>
       <Button variant="link" onclick={close}>{m('common.cancel')}</Button>

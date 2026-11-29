@@ -12,10 +12,16 @@
   import Footer from '../ui/Footer.svelte';
   import Hero from '../ui/Hero.svelte';
   import Note from '../ui/Note.svelte';
-  import { describeAnomaly, firstFlaggedItem, sortAnomalies } from './import-model';
-  import { commitImport, wizard } from './import-store.svelte';
+  import {
+    budgetDuplicates,
+    describeAnomaly,
+    firstFlaggedItem,
+    sortAnomalies,
+  } from './import-model';
+  import { commitImport, resetWhenLeavingImport, wizard } from './import-store.svelte';
 
   const app = getApp();
+  resetWhenLeavingImport();
   let busy = $state(false);
   let failed = $state(false);
 
@@ -27,8 +33,19 @@
 
   const currency = $derived(app.data?.budget.currency ?? EUR);
   const report = $derived(wizard.report);
+  /** The items an earlier "import" press stored and left untouched are replaced, so they do not count as present. */
+  const inBudget = $derived(
+    report && app.data
+      ? budgetDuplicates(
+          report.items,
+          app.data.items,
+          app.today,
+          wizard.committed.map((c) => c.id),
+        )
+      : [],
+  );
   const views = $derived(
-    sortAnomalies(report?.anomalies ?? []).map((a) =>
+    sortAnomalies([...(report?.anomalies ?? []), ...inBudget]).map((a) =>
       describeAnomaly(a, (units) => formatAmount(units, currency, LOCALE)),
     ),
   );

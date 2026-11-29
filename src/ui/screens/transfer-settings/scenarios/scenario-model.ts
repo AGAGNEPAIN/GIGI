@@ -11,6 +11,7 @@ import {
   type Periodicity,
   type Scenario,
 } from '../../../../engine';
+import { CURRENT_ID } from '../extras';
 import { uniqueId } from '../ids';
 
 export type ScenarioChange = Scenario['changes'][number];
@@ -162,7 +163,7 @@ export function buildScenario(
 ): Scenario {
   const known = new Set(itemIds);
   return {
-    id: existing?.id ?? uniqueId(f.name, takenIds, 'scenario'),
+    id: existing?.id ?? uniqueId(f.name, [...takenIds, CURRENT_ID], 'scenario'),
     name: f.name.trim(),
     remove: f.remove.filter((id) => known.has(id)),
     changes: f.changes.filter((c) => known.has(c.itemId)),
