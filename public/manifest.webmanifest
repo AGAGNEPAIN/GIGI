@@ -1,4 +1,5 @@
 {
+  "id": "gigi",
   "name": "GIGI",
   "short_name": "GIGI",
   "description": "Voyez venir la fin du mois.",
@@ -10,7 +11,30 @@
   "orientation": "portrait",
   "background_color": "#f1ecff",
   "theme_color": "#14121f",
+  "categories": ["finance", "productivity"],
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tableau",
+      "short_name": "Tableau",
+      "url": "./#/table",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Simuler",
+      "short_name": "Simuler",
+      "url": "./#/simulate",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }
