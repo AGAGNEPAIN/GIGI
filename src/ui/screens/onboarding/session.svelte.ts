@@ -80,7 +80,13 @@ export class OnboardingSession {
       this.step = sanitizeStep(draft.step);
       if (isImportDraft(draft)) void this.save(this.step);
     } else if (this.app.data) {
-      this.state = stateFromBudget(this.app.data, this.app.settings, deviceLocale(), templateOf);
+      this.state = stateFromBudget(
+        this.app.data,
+        this.app.settings,
+        deviceLocale(),
+        templateOf,
+        this.today,
+      );
     } else {
       this.state = initialState(deviceLocale());
     }
@@ -159,6 +165,7 @@ export class OnboardingSession {
         );
       await this.app.updateSettings({
         language: s.language,
+        numberFormat: s.numberFormat,
         lockEnabled: s.lock !== 'none',
         reminderDay: reminderOn ? s.reminder.day : undefined,
       });

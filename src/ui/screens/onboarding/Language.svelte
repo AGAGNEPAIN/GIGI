@@ -4,14 +4,14 @@
   import { t } from '../../i18n/index.svelte';
   import Note from './Note.svelte';
   import OnboardingFrame from './OnboardingFrame.svelte';
-  import { CURRENCIES, LANGUAGES, NUMBER_FORMATS } from './onboarding-state';
+  import { CURRENCIES, LANGUAGES, NUMBER_FORMATS, hasAnyAmount } from './onboarding-state';
   import { getSession } from './session.svelte';
 
   const session = getSession();
   type Which = 'language' | 'currency' | 'format';
   let open = $state<Which | undefined>();
-  // The currency of an existing budget cannot change.
-  const locked = session.app.hasBudget;
+  // The currency of an existing budget cannot change, nor once an amount has been typed (nothing converts it).
+  const locked = $derived(session.app.hasBudget || hasAnyAmount(session.state));
 
   // "always": French would otherwise write four digits without a group ("1234,56"); the mockup shows "1 234,56".
   const always = 'always' as unknown as boolean;
@@ -64,6 +64,7 @@
   </Card>
 
   <Note>{t('onboarding.language.note')}</Note>
+  {#if locked}<Note>{t('onboarding.language.currencyLocked')}</Note>{/if}
 </OnboardingFrame>
 
 <OptionSheet

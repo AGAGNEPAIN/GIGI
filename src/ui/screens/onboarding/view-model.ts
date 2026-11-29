@@ -39,6 +39,8 @@ export interface EntryValue {
   amount: number;
   day: number;
   periodicity: EntryPeriodicity;
+  /** Month (1 to 12) of the next due date; only set when the periodicity is not monthly. */
+  month?: number;
   type: 'base' | 'bonus';
 }
 

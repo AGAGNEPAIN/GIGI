@@ -4,6 +4,7 @@
   import { t } from '../../i18n/index.svelte';
   import Note from './Note.svelte';
   import OnboardingFrame from './OnboardingFrame.svelte';
+  import { radioKeys } from './radio-keys';
   import { proposedMonthStartDay } from './onboarding-state';
   import { getSession } from './session.svelte';
   import { dayLabel, uiLocale } from './labels';
@@ -35,11 +36,12 @@
   title={t('onboarding.monthStart.title')}
   subtitle={t('onboarding.monthStart.lead')}
 >
-  <div role="radiogroup" aria-label={t('onboarding.monthStart.group')} class="group">
+  <div role="radiogroup" aria-label={t('onboarding.monthStart.group')} class="group" use:radioKeys>
     <button
       type="button"
       role="radio"
       aria-checked={mode === 'first'}
+      tabindex={mode === 'first' ? 0 : -1}
       class="choice"
       class:on={mode === 'first'}
       onclick={() => choose('first')}
@@ -56,6 +58,7 @@
       type="button"
       role="radio"
       aria-checked={mode === 'salary'}
+      tabindex={mode === 'salary' ? 0 : -1}
       class="choice"
       class:on={mode === 'salary'}
       onclick={() => choose('salary')}

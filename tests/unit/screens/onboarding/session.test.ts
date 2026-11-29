@@ -121,6 +121,19 @@ describe('onboarding session', () => {
     expect(app.notifications.scheduleMonthlyReminder).not.toHaveBeenCalled();
     expect(app.settings.reminderDay).toBeUndefined();
   });
+  it('persists the number format with the language at the end', async () => {
+    const { app, session } = make();
+    session.state = { ...sampleAnswers(), language: 'en', numberFormat: 'de-DE' };
+    await session.finish();
+    expect(app.settings).toMatchObject({ language: 'en', numberFormat: 'de-DE' });
+  });
+  it('starts again from the stored number format', async () => {
+    const { app, session } = make();
+    session.state = { ...sampleAnswers(), numberFormat: 'en-US' };
+    await session.finish();
+    const again = new OnboardingSession(app as unknown as App);
+    expect(again.state.numberFormat).toBe('en-US');
+  });
   it('turns the lock off for "none"', async () => {
     const { app, session } = make();
     session.state = { ...sampleAnswers(), lock: 'none' };
