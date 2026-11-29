@@ -2,7 +2,7 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
-  import { Button, Card, Icon } from '../../components';
+  import { Button, Card } from '../../components';
   import Amount from '../../components/Amount.svelte';
   import { formatAmount } from '../../format';
   import { formatDay } from '../../format-date';
@@ -56,26 +56,52 @@
 </script>
 
 <ScreenFrame screen="ConfirmBalance" state="unusual" gap={1.125}>
-  <FlowHeader backLabel={t('common.back')} onback={back} title={t('hcs.checkpoint.title')} />
+  {#snippet footer()}
+    {#if assessment && assessment.expected !== undefined && amount !== undefined && validDate}
+      <div class="actions">
+        <Button size="lg" onclick={confirm}>{t('hcs.confirm.yes')}</Button>
+        <Button variant="secondary" size="md" onclick={back}>{t('hcs.confirm.no')}</Button>
+      </div>
+    {/if}
+  {/snippet}
+  <FlowHeader
+    backLabel={t('common.back')}
+    onback={back}
+    title={t('hcs.checkpoint.title')}
+    spacer={4}
+  />
 
   {#if assessment && assessment.expected !== undefined && amount !== undefined && validDate}
     <div class="intro">
-      <span class="mark" aria-hidden="true"><Icon name="warning" size={28} stroke={2.6} /></span>
+      <span class="mark" aria-hidden="true">
+        <svg
+          width="30"
+          height="30"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v9M12 19h.01" />
+        </svg>
+      </span>
       <h1>{t('hcs.confirm.title')}</h1>
       <p>{t('hcs.confirm.body')}</p>
     </div>
 
     <div class="cards">
-      <Card radius={22} shadow={0} padding="0.875rem 1rem" element="section">
+      <Card radius={22} shadow={4} padding="0.875rem 1rem" element="section">
         <div class="figure">
-          <span class="label">{t('hcs.confirm.expected')}</span>
+          <span class="label semi">{t('hcs.confirm.expected')}</span>
           <span class="value">
             <Amount units={assessment.expected} {currency} {negativeWord} />
           </span>
           <span class="label">{t('hcs.onDay', { date: formatDay(validDate) })}</span>
         </div>
       </Card>
-      <Card tone="yellow" radius={22} shadow={0} padding="0.875rem 1rem" element="section">
+      <Card tone="yellow" radius={22} shadow={4} padding="0.875rem 1rem" element="section">
         <div class="figure">
           <span class="label strong">{t('hcs.confirm.entered')}</span>
           <span class="value"><Amount units={amount} {currency} {negativeWord} /></span>
@@ -89,11 +115,6 @@
     </div>
 
     <p class="note">{t('hcs.confirm.note')}</p>
-
-    <div class="actions">
-      <Button size="lg" onclick={confirm}>{t('hcs.confirm.yes')}</Button>
-      <Button variant="secondary" size="md" onclick={back}>{t('hcs.confirm.no')}</Button>
-    </div>
   {/if}
 </ScreenFrame>
 
@@ -104,12 +125,14 @@
     gap: 0.625rem;
   }
   .mark {
+    box-sizing: content-box;
     width: 3.5rem;
     height: 3.5rem;
     border-radius: 50%;
     background: var(--yellow);
     color: var(--on-accent);
     border: var(--border);
+    box-shadow: var(--shadow-3);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -118,17 +141,19 @@
     margin: 0.375rem 0 0;
     font-size: 2.125rem;
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
   }
   .intro p {
     margin: 0;
     font-size: 1rem;
     font-weight: 500;
+    line-height: 1.45;
     color: var(--text-secondary);
   }
   .cards {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.875rem;
   }
   .figure {
@@ -140,6 +165,9 @@
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--text-secondary);
+  }
+  .label.semi {
+    font-weight: 600;
   }
   .label.strong,
   .label.bold {
@@ -162,12 +190,16 @@
     padding: 0.75rem 0.875rem;
     font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.45;
   }
+  /* Pinned at the bottom: 30 px under the buttons, the frame's footer already adds 12. */
   .actions {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    margin-top: auto;
-    padding-bottom: 0.75rem;
+    margin-bottom: 1.125rem;
+  }
+  .actions :global(.md) {
+    min-height: 3.25rem;
   }
 </style>

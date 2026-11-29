@@ -86,18 +86,27 @@
   state={view ? view.verdict : outcome?.kind === 'out-of-range' ? 'out-of-range' : 'empty'}
   gap={0.75}
 >
+  {#snippet footer()}
+    {#if view}
+      <Button variant="secondary" size="md" onclick={() => router.go(itemLink(input))}>
+        {t('hcs.sim.addItem')}
+      </Button>
+    {/if}
+  {/snippet}
   <h1>{t('hcs.sim.title')}</h1>
 
-  <Segmented
-    label={t('hcs.sim.frequency')}
-    options={[
-      { value: 'once', label: t('hcs.sim.once') },
-      { value: 'recurring', label: t('hcs.sim.monthly') },
-      { value: 'spread', label: t('hcs.sim.spread') },
-    ]}
-    bind:value={mode}
-    onchange={changeMode}
-  />
+  <div class="frequency">
+    <Segmented
+      label={t('hcs.sim.frequency')}
+      options={[
+        { value: 'once', label: t('hcs.sim.once') },
+        { value: 'recurring', label: t('hcs.sim.monthly') },
+        { value: 'spread', label: t('hcs.sim.spread') },
+      ]}
+      bind:value={mode}
+      onchange={changeMode}
+    />
+  </div>
 
   <div class="form">
     <MoneyField
@@ -174,12 +183,6 @@
         </p>
       </div>
     {/if}
-
-    <div class="add">
-      <Button variant="secondary" size="md" onclick={() => router.go(itemLink(input))}>
-        {t('hcs.sim.addItem')}
-      </Button>
-    </div>
   {:else if outcome?.kind === 'out-of-range'}
     <p class="card" role="alert">
       {t('hcs.sim.outOfRange', { date: formatDay(outcome.lastDay) })}
@@ -210,11 +213,27 @@
     margin: 0;
     font-size: 1.625rem;
     font-weight: 700;
+    line-height: 34px;
+    letter-spacing: -0.02em;
+  }
+  /* The mockup's segmented control uses 14 px labels. */
+  .frequency :global(button) {
+    font-size: 0.875rem;
   }
   .form {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     gap: 0.625rem;
+  }
+  /* The mockup's two fields: no gap under the label, and the date value on a 38 px line like the amount. */
+  .form :global(.money) {
+    gap: 0;
+  }
+  .form :global(.picker) {
+    border-radius: 18px;
+  }
+  .form :global(.picker .value) {
+    line-height: 2.375rem;
   }
   .hint {
     margin: 0;
@@ -230,16 +249,18 @@
     border-radius: 18px;
     padding: 0.75rem 1rem;
     font-size: 0.9375rem;
+    line-height: 1.35;
   }
   .card.row {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 0.5rem;
     padding: 0.5rem 0.5rem 0.5rem 1rem;
+    line-height: 1.3;
   }
   .card.row p {
     margin: 0;
-    flex: 1;
   }
   mark {
     background: var(--yellow);
@@ -268,6 +289,7 @@
     margin: 0;
     font-size: 0.8125rem;
     font-weight: 500;
+    line-height: 1.4;
     color: var(--text-secondary);
     padding: 0 2px;
   }
@@ -282,6 +304,7 @@
     padding: 0.625rem 0.875rem;
     font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.35;
   }
   .warning p {
     margin: 0;
@@ -298,9 +321,5 @@
     justify-content: center;
     font-size: 0.875rem;
     font-weight: 700;
-  }
-  .add {
-    margin-top: auto;
-    padding-bottom: 0.75rem;
   }
 </style>

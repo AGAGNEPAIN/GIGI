@@ -20,8 +20,8 @@
   focusable="false"
 >
   {#if name === 'edit'}
-    <path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" />
+    <path d="M4 20l1-4L16 5l3 3L8 19z" />
   {:else}
-    <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /><path d="M10 11v5M14 11v5" />
+    <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
   {/if}
 </svg>

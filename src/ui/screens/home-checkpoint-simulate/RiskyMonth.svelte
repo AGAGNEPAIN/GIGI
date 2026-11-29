@@ -1,18 +1,20 @@
 <script lang="ts">
+  import { dayOfMonthOf } from '../../../engine';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
-  import { Button, Card, CashCurve } from '../../components';
+  import { Button, Card } from '../../components';
   import Amount from '../../components/Amount.svelte';
   import { amountForScreenReader, formatAmount } from '../../format';
   import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import BackLink from './BackLink.svelte';
   import { dayAxis } from './chart-labels';
+  import TraceChart from './TraceChart.svelte';
   import FitAmount from './FitAmount.svelte';
   import { incomeWordKey } from './income';
   import { wholeUnits } from './money-text';
-  import { riskyMonthModel, rowsTotal } from './risky-month-model';
+  import { riskyMonthModel } from './risky-month-model';
 
   const app = getApp();
   const data = $derived(app.data);
@@ -56,14 +58,32 @@
       : '',
   );
 
-  const total = $derived(model ? rowsTotal(model.rows) : 0);
+  const negative = $derived(model ? model.low.balance < 0 : false);
+  // "− 280 € le 27": the day of the month, "1er" for the first.
+  const markerText = $derived(
+    model
+      ? t('hcs.risky.marker', {
+          amount: formatAmount(lowWhole, currency),
+          day: dayOfMonthOf(model.low.date) === 1 ? '1er' : String(dayOfMonthOf(model.low.date)),
+        })
+      : '',
+  );
 </script>
 
 <ScreenFrame
   screen="RiskyMonth"
   state={model ? (model.atRisk ? 'risk' : 'ok') : 'not-found'}
   gap={0.625}
+  top={0.5}
 >
+  {#snippet footer()}
+    <div class="actions">
+      <Button size="lg" onclick={() => router.go('/checkpoint')}>{t('hcs.update')}</Button>
+      <Button variant="secondary" size="md" onclick={() => router.go('/simulate')}>
+        {t('hcs.canIAfford')}
+      </Button>
+    </div>
+  {/snippet}
   <div class="top">
     <BackLink label={t('hcs.back.curve')} onclick={() => router.go('/curve')} />
     {#if model?.atRisk}
@@ -83,24 +103,38 @@
     >
       <div class="hero">
         <p class="label">{t('hcs.risky.lowPoint')}</p>
-        <FitAmount units={lowWhole} {currency} {negativeWord} max="3.25rem" />
+        <FitAmount
+          units={lowWhole}
+          {currency}
+          {negativeWord}
+          max="3.25rem"
+          tracking={-0.03}
+          leading={1.05}
+        />
         <p class="sub">{caption}</p>
       </div>
     </Card>
 
     <Card radius={22} padding="0.625rem 0.875rem 0.375rem" element="section">
-      <CashCurve
-        series={[{ values: model.points.map((p) => p.balance), variant: 'main' }]}
+      <TraceChart
+        height={110}
+        zeroY={negative ? 70 : 100}
+        zone={negative}
+        series={[{ values: model.points.map((p) => p.balance), style: 'main' }]}
         label={curveLabel}
         xLabels={dayAxis(model.points)}
+        axisGap={2}
         markers={[
           {
             index: model.lowIndex,
-            tone: model.low.balance < 0 ? 'coral' : 'yellow',
-            text: formatAmount(lowWhole, currency),
+            tone: negative ? 'coral' : 'yellow',
+            text: markerText,
+            side: 'left',
+            textGap: 10,
+            textDy: -28,
           },
         ]}
-        area
+        area={!negative}
       />
     </Card>
 
@@ -134,10 +168,6 @@
             </span>
           </li>
         {/each}
-        <li class="total">
-          <span class="what">{t('hcs.risky.total', { date: formatDay(model.low.date) })}</span>
-          <span class="value"><Amount units={total} {currency} {negativeWord} /></span>
-        </li>
       </ul>
     </Card>
 
@@ -149,13 +179,6 @@
   {:else}
     <h1>{t('hcs.risky.notFound')}</h1>
   {/if}
-
-  <div class="actions">
-    <Button size="lg" onclick={() => router.go('/checkpoint')}>{t('hcs.update')}</Button>
-    <Button variant="secondary" size="md" onclick={() => router.go('/simulate')}>
-      {t('hcs.canIAfford')}
-    </Button>
-  </div>
 </ScreenFrame>
 
 <style>
@@ -163,8 +186,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 2.75rem;
-    margin-top: -0.75rem;
+    height: 2.75rem;
   }
   .badge {
     background: var(--coral-light);
@@ -179,6 +201,8 @@
     margin: 0;
     font-size: 1.875rem;
     font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
   }
   .hero {
     display: flex;
@@ -197,7 +221,7 @@
     font-weight: 500;
   }
   h2 {
-    margin: 0.25rem 0 0;
+    margin: 0 0 -4px;
     font-size: 1rem;
     font-weight: 700;
   }
@@ -207,8 +231,9 @@
     padding: 0;
   }
   li {
-    min-height: 3rem;
-    padding: 0.375rem 1rem;
+    box-sizing: content-box;
+    min-height: 2.75rem;
+    padding: 0 1rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -224,11 +249,6 @@
     font-weight: 700;
     flex: none;
   }
-  li.total {
-    border-top: 2px solid var(--border-color);
-    background: var(--surface-2);
-    border-radius: 0 0 20px 20px;
-  }
   .basis {
     margin: 0;
     background: var(--card);
@@ -237,12 +257,13 @@
     padding: 0.75rem 0.875rem;
     font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.4;
   }
+  /* 14 px under the buttons: the frame's footer adds 12. */
   .actions {
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
-    margin-top: auto;
-    padding-bottom: 0.75rem;
+    margin-bottom: 2px;
   }
 </style>

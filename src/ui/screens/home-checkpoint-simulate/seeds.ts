@@ -37,3 +37,28 @@ registerSeed('fiction-no-balance', () => ({
   today: '2026-11-28',
 }));
 registerSeed('fiction-overdraft', () => ({ data: overdraftBudget(), today: OVERDRAFT_TODAY }));
+
+/**
+ * The fictional budget whose last balance (1,200 EUR on 18 Oct) is 41 days old on 28 Nov, with the last backup 34 days
+ * old (25 Oct): the home screen shows both reminder banners while still being in November. The earlier balance is
+ * tuned so the untracked-spending rate stays 33 EUR per day.
+ */
+export function staleBannersBudget(): BudgetData {
+  const base = fictionalBudget();
+  const bare: BudgetData = { ...base, checkpoints: [] };
+  const base0 = expectedBalance(bare, '2026-09-18', 0, '2026-10-18');
+  const earlier = 120000 + 3300 * 30 - base0;
+  return {
+    ...bare,
+    checkpoints: [
+      { id: 'cp-sep', date: '2026-09-18', amount: earlier },
+      { id: 'cp-oct', date: '2026-10-18', amount: 120000 },
+    ],
+  };
+}
+
+registerSeed('fiction-banners', () => ({
+  data: staleBannersBudget(),
+  today: '2026-11-28',
+  settings: { lastBackupDay: '2026-10-25' },
+}));

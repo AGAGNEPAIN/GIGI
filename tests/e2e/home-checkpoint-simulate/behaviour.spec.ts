@@ -115,7 +115,8 @@ test.describe('today', () => {
     await expect(today).toContainText('Prochaines échéances');
     await expect(today).toContainText('Loyer ou crédit');
     await expect(today).toContainText('− 800 €');
-    await expect(today.getByRole('listitem')).toHaveCount(5);
+    // The mockup lists the next four due dates.
+    await expect(today.getByRole('listitem')).toHaveCount(4);
   });
 
   test('without a provision it says the figure is less reliable', async ({ page }) => {
@@ -206,9 +207,7 @@ test.describe('curve', () => {
 });
 
 test.describe('risky month', () => {
-  test('explains why: last balance, charges, untracked spending, adding up to the lowest point', async ({
-    page,
-  }) => {
+  test('explains why: last balance, charges, untracked spending', async ({ page }) => {
     await open(page, 'fiction-overdraft', '/risky-month/2026-11', '2026-11-20');
     const r = screen(page, 'RiskyMonth');
     await expect(r.getByRole('heading', { name: 'Novembre 2026' })).toBeVisible();
@@ -223,7 +222,6 @@ test.describe('risky month', () => {
     await expect(r).toContainText('− 179,95 €');
     await expect(r).toContainText('Dépenses non suivies (15 j)');
     await expect(r).toContainText('− 495 €');
-    await expect(r).toContainText('− 574,95 €');
     await expect(r).toContainText('Calcul basé sur 33 € par jour de dépenses non suivies.');
   });
 

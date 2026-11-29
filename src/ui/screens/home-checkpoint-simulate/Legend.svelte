@@ -9,31 +9,22 @@
 <!-- Legend of the two curves: dashed violet is "without the purchase", solid dark is "with the purchase". -->
 <ul>
   <li>
-    <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true">
+    <svg width="22" height="6" aria-hidden="true">
       <line
-        x1="1"
-        y1="4"
-        x2="21"
-        y2="4"
+        x1="0"
+        y1="3"
+        x2="22"
+        y2="3"
         stroke="var(--compare)"
         stroke-width="2.5"
-        stroke-dasharray="6 4"
-        stroke-linecap="round"
+        stroke-dasharray="5 3"
       />
     </svg>
     {withoutLabel}
   </li>
   <li>
-    <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true">
-      <line
-        x1="1"
-        y1="4"
-        x2="21"
-        y2="4"
-        stroke="var(--ink)"
-        stroke-width="3"
-        stroke-linecap="round"
-      />
+    <svg width="22" height="6" aria-hidden="true">
+      <line x1="0" y1="3" x2="22" y2="3" stroke="var(--ink)" stroke-width="3.5" />
     </svg>
     {withLabel}
   </li>

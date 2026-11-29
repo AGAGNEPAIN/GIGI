@@ -38,7 +38,12 @@
   }
 </script>
 
-<ScreenFrame screen="CheckpointSaved" state={model?.feedback.kind ?? 'empty'} gap={1}>
+<ScreenFrame screen="CheckpointSaved" state={model?.feedback.kind ?? 'empty'} gap={1} top={2.5}>
+  {#snippet footer()}
+    <div class="actions">
+      <Button size="lg" onclick={() => router.go('/home')}>{t('hcs.saved.forecast')}</Button>
+    </div>
+  {/snippet}
   <div class="head">
     <span class="check" aria-hidden="true"><Icon name="check" size={30} stroke={3} /></span>
     <h1>{t('hcs.saved.title')}</h1>
@@ -83,7 +88,7 @@
 
   <section class="history">
     <h2>{t('hcs.saved.history')}</h2>
-    <Card radius={20} shadow={0} padding="0" element="div">
+    <Card radius={20} shadow={4} padding="0" element="div">
       <ul>
         {#each rows as r (r.id)}
           <li>
@@ -115,10 +120,6 @@
     </Card>
     {#if onlyOne}<p class="note">{t('hcs.saved.keepOne')}</p>{/if}
   </section>
-
-  <div class="actions">
-    <Button size="lg" onclick={() => router.go('/home')}>{t('hcs.saved.forecast')}</Button>
-  </div>
 </ScreenFrame>
 
 <Sheet
@@ -145,11 +146,12 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    margin-top: 0.875rem;
   }
   .check {
+    box-sizing: content-box;
     width: 3.5rem;
     height: 3.5rem;
+    box-shadow: var(--shadow-3);
     border-radius: 50%;
     background: var(--mint);
     color: var(--on-accent);
@@ -162,7 +164,8 @@
     margin: 0.375rem 0 0;
     font-size: 2.125rem;
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
   }
   .summary {
     margin: 0;
@@ -184,6 +187,7 @@
     margin: 0;
     font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.4;
   }
   .learned p.strong {
     font-size: 1.0625rem;
@@ -221,9 +225,10 @@
     padding: 0;
   }
   li {
+    box-sizing: content-box;
     display: flex;
     align-items: center;
-    min-height: 4rem;
+    min-height: 3.75rem;
     padding: 0 0.375rem 0 1rem;
     border-top: 2px solid var(--separator);
   }
@@ -251,6 +256,8 @@
     border: 0;
     background: transparent;
     color: var(--ink);
+    /* The mockup's inline icons sit 2 px above the middle of their button (they rest on the text baseline). */
+    padding: 0 0 4px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -266,9 +273,9 @@
     color: var(--text-secondary);
     padding: 0 2px;
   }
+  /* Pinned at the bottom: 30 px under the button, the frame's footer already adds 12. */
   .actions {
-    margin-top: auto;
-    padding-bottom: 0.75rem;
+    margin-bottom: 1.125rem;
   }
   .sheet-text {
     margin: 0;

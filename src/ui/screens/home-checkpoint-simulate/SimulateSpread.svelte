@@ -66,7 +66,15 @@
   tab="simulate"
   state={view ? view.verdict : outcome?.kind === 'out-of-range' ? 'out-of-range' : 'empty'}
   gap={0.75}
+  top={0.75}
 >
+  {#snippet footer()}
+    {#if amount !== undefined && view && plan}
+      <div class="add">
+        <Button size="lg" onclick={() => router.go(itemLink(input))}>{t('hcs.spread.add')}</Button>
+      </div>
+    {/if}
+  {/snippet}
   <div class="top">
     <BackLink label={t('hcs.back.simulate')} onclick={backToSimulate} />
   </div>
@@ -94,7 +102,7 @@
       {/each}
     </div>
 
-    <Card radius={22} shadow={0} padding="0.75rem 1rem" element="section">
+    <Card radius={22} shadow={0} padding="0 1rem" element="section">
       <div class="plan">
         <span>
           {plan.equal
@@ -107,17 +115,25 @@
       </div>
     </Card>
 
-    <Verdict verdict={view.verdict} {title}>
-      {t('hcs.sim.lowest')}
-      <strong><Amount units={lowWhole} {currency} {negativeWord} /></strong>
-      {t('hcs.onDay', { date: formatDay(view.low.date) })}
-    </Verdict>
+    <div class="verdict">
+      <Verdict verdict={view.verdict} {title}>
+        {t('hcs.sim.lowest')}
+        <strong><Amount units={lowWhole} {currency} {negativeWord} /></strong>
+        {t('hcs.onDay', { date: formatDay(view.low.date) })}
+      </Verdict>
+    </div>
 
     {#if view.moved}
       <p class="basis">{t('hcs.sim.movedTo', { date: formatDay(view.effectiveDate) })}</p>
     {/if}
 
-    <SimChart {view} {currency} label={curveLabel} withLabel={t('hcs.sim.legendWithSpread')} />
+    <SimChart
+      {view}
+      {currency}
+      label={curveLabel}
+      withLabel={t('hcs.sim.legendWithSpread')}
+      spread
+    />
 
     {#if view.verdict === 'no' && view.suggestedDate}
       <p class="basis">
@@ -135,10 +151,6 @@
           : t('hcs.sim.unreliable.body')}
       </p>
     {/if}
-
-    <div class="add">
-      <Button size="lg" onclick={() => router.go(itemLink(input))}>{t('hcs.spread.add')}</Button>
-    </div>
   {:else if amount !== undefined && outcome?.kind === 'out-of-range'}
     <p class="basis" role="alert">
       {t('hcs.sim.outOfRange', { date: formatDay(outcome.lastDay) })}
@@ -152,18 +164,22 @@
 
 <style>
   .top {
-    margin: -0.75rem 0 -0.25rem;
-    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+    height: 2.75rem;
   }
   h1 {
     margin: 0;
     font-size: 1.875rem;
     font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
   }
   .intro {
     margin: 0;
     font-size: 0.9375rem;
     font-weight: 500;
+    line-height: 1.4;
     color: var(--text-secondary);
   }
   .choices {
@@ -184,15 +200,16 @@
     justify-content: center;
     cursor: pointer;
     padding: 0;
+    line-height: 1;
   }
   .choices button.on {
     background: var(--yellow);
     color: var(--on-accent);
+    box-shadow: var(--shadow-3);
   }
   .n {
     font-size: 1.375rem;
     font-weight: 700;
-    line-height: 1.1;
   }
   .unit {
     font-size: 0.6875rem;
@@ -203,12 +220,18 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+    min-height: 3.25rem;
     font-size: 0.9375rem;
     font-weight: 600;
   }
   .part {
     font-size: 1.375rem;
     font-weight: 700;
+  }
+  /* This screen's mockup sets "Oui, mais juste" in 30 px, not the 32 px of the simulation screen. */
+  .verdict :global(.tight .title) {
+    font-size: 1.875rem;
+    letter-spacing: -0.02em;
   }
   .basis {
     margin: 0;
@@ -224,8 +247,8 @@
     border-radius: 4px;
     padding: 0 4px;
   }
+  /* 14 px under the button: the frame's footer adds 12. */
   .add {
-    margin-top: auto;
-    padding-bottom: 0.75rem;
+    margin-bottom: 2px;
   }
 </style>
