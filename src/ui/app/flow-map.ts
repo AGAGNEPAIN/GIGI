@@ -70,26 +70,100 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   ViveScenarioNouveau: todo('ScenarioForm', '/settings/scenarios/new'),
 
   // Group 3 — home, checkpoint, simulate, curve (src/ui/screens/home-checkpoint-simulate)
-  PisteVive: todo('Home', '/home'),
-  ViveAccueilRisque: todo('Home', '/home?demo=risk'),
-  ViveAccueilBandeaux: todo('Home', '/home', 'fiction-stale'),
-  ViveAccueilPremier: todo('Home', '/home', 'fiction-no-provision'),
-  ViveAujourdhui: todo('Today', '/today'),
-  ViveCourbe: todo('Curve', '/curve'),
-  ViveMoisRisque: todo('RiskyMonth', '/risky-month/2026-11'),
-  ViveMajSolde: todo('Checkpoint', '/checkpoint'),
-  ViveMajSoldeRecent: todo('Checkpoint', '/checkpoint?demo=recent'),
-  ViveConfirmer: todo('ConfirmBalance', '/checkpoint/confirm'),
-  ViveEnregistre: todo('CheckpointSaved', '/checkpoint/saved'),
-  ViveSimulerOui: todo('Simulate', '/simulate?amount=30000&date=2026-11-20'),
-  ViveSimulerJuste: todo('Simulate', '/simulate?amount=60000&date=2026-11-20'),
-  ViveSimulerNon: todo('Simulate', '/simulate?amount=70000&date=2026-11-20'),
-  ViveSimulerSansProvision: todo(
-    'Simulate',
-    '/simulate?amount=60000&date=2026-11-20',
-    'fiction-no-provision',
-  ),
-  ViveSimulerEtaler: todo('SimulateSpread', '/simulate/spread?amount=60000&date=2026-11-20'),
+  // The states come from the data (seeds) and from real inputs (`amount` in minor units, `date`), never from flags.
+  PisteVive: { screen: 'Home', path: '/home', seed: 'fiction', implemented: true },
+  // "fiction-overdraft" (src/ui/screens/home-checkpoint-simulate/seeds.ts): low balance, the end of the month is below zero.
+  ViveAccueilRisque: {
+    screen: 'Home',
+    path: '/home',
+    seed: 'fiction-overdraft',
+    today: '2026-11-20',
+    implemented: true,
+  },
+  ViveAccueilBandeaux: { screen: 'Home', path: '/home', seed: 'fiction-stale', implemented: true },
+  ViveAccueilPremier: {
+    screen: 'Home',
+    path: '/home',
+    seed: 'fiction-no-provision',
+    implemented: true,
+  },
+  ViveAujourdhui: { screen: 'Today', path: '/today', seed: 'fiction', implemented: true },
+  // The curve lists "Novembre 2026" only when that month is at risk: it needs the overdraft data.
+  ViveCourbe: {
+    screen: 'Curve',
+    path: '/curve',
+    seed: 'fiction-overdraft',
+    today: '2026-11-20',
+    implemented: true,
+  },
+  ViveMoisRisque: {
+    screen: 'RiskyMonth',
+    path: '/risky-month/2026-11',
+    seed: 'fiction-overdraft',
+    today: '2026-11-20',
+    implemented: true,
+  },
+  ViveMajSolde: {
+    screen: 'Checkpoint',
+    path: '/checkpoint',
+    seed: 'fiction',
+    implemented: true,
+    // 3,011 € is close to the expected 3,440.71 € on 28 Nov (consistent); 11,840 € is far from it (unusual).
+    edgeOverrides: {
+      'Valider mon solde (cohérent)→ViveEnregistre': { path: '/checkpoint?amount=301100' },
+      'Valider mon solde (inhabituel)→ViveConfirmer': { path: '/checkpoint?amount=1184000' },
+    },
+  },
+  // Three days after the previous balance (15 Nov): the form shows the "recent" message.
+  ViveMajSoldeRecent: {
+    screen: 'Checkpoint',
+    path: '/checkpoint?amount=118450&date=2026-11-18',
+    seed: 'fiction',
+    implemented: true,
+  },
+  ViveConfirmer: {
+    screen: 'ConfirmBalance',
+    path: '/checkpoint/confirm?amount=1184000&date=2026-11-28',
+    seed: 'fiction',
+    implemented: true,
+  },
+  ViveEnregistre: {
+    screen: 'CheckpointSaved',
+    path: '/checkpoint/saved',
+    seed: 'fiction',
+    implemented: true,
+  },
+  // With the fiction data 300 € is "yes", 600 € is "tight" and 700 € is "no" (tests/unit/screens/home-checkpoint-simulate).
+  ViveSimulerOui: {
+    screen: 'Simulate',
+    path: '/simulate?amount=30000&date=2026-11-20',
+    seed: 'fiction',
+    implemented: true,
+  },
+  ViveSimulerJuste: {
+    screen: 'Simulate',
+    path: '/simulate?amount=60000&date=2026-11-20',
+    seed: 'fiction',
+    implemented: true,
+  },
+  ViveSimulerNon: {
+    screen: 'Simulate',
+    path: '/simulate?amount=70000&date=2026-11-20',
+    seed: 'fiction',
+    implemented: true,
+  },
+  ViveSimulerSansProvision: {
+    screen: 'Simulate',
+    path: '/simulate?amount=60000&date=2026-11-20',
+    seed: 'fiction-no-provision',
+    implemented: true,
+  },
+  ViveSimulerEtaler: {
+    screen: 'SimulateSpread',
+    path: '/simulate/spread?amount=60000&date=2026-11-20',
+    seed: 'fiction',
+    implemented: true,
+  },
 
   // Group 4 — items, monthly table, closing (src/ui/screens/items-table-closing)
   ViveTableau: todo('Table', '/table'),
