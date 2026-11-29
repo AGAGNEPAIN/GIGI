@@ -53,8 +53,10 @@ export const homeCheckpointSimulateFr = {
   'hcs.today.canSpend': 'Vous pouvez dépenser',
   'hcs.today.until': 'jusqu’au {income} du {date}, en gardant votre marge.',
   'hcs.today.untilNone': 'sur les 12 prochains mois, en gardant votre marge.', // added: no later income
-  'hcs.today.alreadyCounted':
-    'En plus de vos dépenses non suivies, déjà comptées : {amount} par jour.', // added: honest reading of the engine figure
+  'hcs.today.detail': 'Voir le détail', // added
+  'hcs.today.detailHide': 'Masquer le détail', // added
+  'hcs.today.detailBody':
+    'Dont {rate} par jour de dépenses courantes prévues (déjà comptées dans vos prévisions) et {room} par jour de marge en plus.', // added
   'hcs.today.notEstimated':
     'Vos dépenses non suivies ne sont pas encore estimées : le chiffre ci-dessus est moins fiable.', // added
   'hcs.today.endOfMonth': 'Fin de mois',

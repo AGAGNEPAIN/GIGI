@@ -21,8 +21,8 @@ import { parseAmount } from '../../../import-export';
 
 const EXPONENT = 2;
 
-/** An item as stored, with the optional savings goal (minor units). */
-export type StoredItem = Item & { goal?: number };
+/** An item as stored (the optional savings goal, in minor units, is `Item.goal`). */
+export type StoredItem = Item;
 
 export interface ItemFormValues {
   label: string;

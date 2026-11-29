@@ -75,12 +75,12 @@
       {#if card.name === undefined}
         <div class="card static" data-scenario="current">{@render body()}</div>
       {:else}
-        <!-- FLOWS: a scenario card leads to "Puis-je me le permettre ?" (flagged as questionable in the report). -->
+        <!-- A scenario card selects the scenario compared on the chart below. -->
         <button
           type="button"
           class="card"
           data-scenario={card.id}
-          onclick={() => router.go('/simulate')}
+          onclick={() => (shownId = card.id)}
         >
           {@render body()}
         </button>

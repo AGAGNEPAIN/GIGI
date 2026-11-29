@@ -8,7 +8,27 @@ import {
 } from '../../../engine';
 import { incomeOn, type IncomeInfo } from './income';
 
+/**
+ * Splits the ceiling (rounded down to whole units, never overstated) into the untracked rate (rounded to the nearest
+ * whole unit) and the margin (the rest), so that the two parts shown add up exactly to the figure shown.
+ */
+export function ceilingParts(
+  roomPerDay: number,
+  untrackedPerDay: number,
+  exponent = 2,
+): { ceiling: number; rate: number; room: number } {
+  const unit = 10 ** exponent;
+  const ceiling = Math.floor((roomPerDay + untrackedPerDay) / unit) * unit;
+  const rate = Math.min(Math.round(untrackedPerDay / unit) * unit, ceiling);
+  return { ceiling, rate, room: ceiling - rate };
+}
+
 export interface TodayModel {
+  /**
+   * The one figure shown large: the most that can be spent per day (untracked spending included) until the next
+   * income without going under the safety minimum = `roomPerDay` + the untracked rate already counted.
+   */
+  ceilingPerDay: number;
   /** Room above the safety minimum, per day, until the next income (engine `roomPerDay`). */
   roomPerDay: number;
   /** The next income, which ends the period the room per day is spread over. */
@@ -24,15 +44,16 @@ export interface TodayModel {
 }
 
 /**
- * The "Today" figures. The mockup shows the untracked rate ("33 € par jour") as the daily budget; the engine's
- * daily budget is `roomPerDay` (what is left above the safety minimum until the next income, after the provision).
- * Both are returned so the screen can present them separately and honestly.
+ * The "Today" figures. The screen shows one daily figure, the ceiling: the engine's `roomPerDay` (what is left above
+ * the safety minimum until the next income, after the provision) plus the untracked rate the provision already counts.
+ * The two parts are returned too, for the "see the detail" explanation.
  */
 export function todayModel(d: BudgetData, today: Day): TodayModel | undefined {
   const tv = todayView(d, today);
   if (!tv) return undefined;
   const rate = dailyRate(d);
   return {
+    ceilingPerDay: tv.roomPerDay + (rate.active ? tv.dailyRate : 0),
     roomPerDay: tv.roomPerDay,
     nextIncome: tv.nextIncome ? incomeOn(d, tv.nextIncome) : undefined,
     endOfMonth: tv.endOfMonth,

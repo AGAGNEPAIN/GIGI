@@ -13,7 +13,7 @@
   import { incomeWordKey } from './income';
   import { wholeUnits } from './money-text';
   import ScreenBody from './ScreenBody.svelte';
-  import { todayModel } from './today-model';
+  import { ceilingParts, todayModel } from './today-model';
 
   const app = getApp();
   const data = $derived(app.data);
@@ -21,6 +21,12 @@
   const currency = $derived(data?.budget.currency ?? { code: 'EUR', exponent: 2 });
   const negativeWord = $derived(t('common.negativeWord'));
   const exponent = $derived(currency.exponent);
+  let detailOpen = $state(false);
+  const parts = $derived(
+    model
+      ? ceilingParts(model.roomPerDay, model.provisionActive ? model.untrackedPerDay : 0, exponent)
+      : undefined,
+  );
 </script>
 
 <ScreenFrame screen="Today" tab="home" state={model ? 'ready' : 'no-balance'}>
@@ -44,13 +50,7 @@
         <div class="hero">
           <p class="label">{t('hcs.today.canSpend')}</p>
           <div class="amount-row">
-            <FitAmount
-              units={wholeUnits(model.roomPerDay, exponent)}
-              {currency}
-              {negativeWord}
-              max="3.75rem"
-              inline
-            />
+            <FitAmount units={parts?.ceiling ?? 0} {currency} {negativeWord} max="3.75rem" inline />
             <span class="per-day">{t('hcs.perDay')}</span>
           </div>
           <p class="sub">
@@ -64,13 +64,29 @@
         </div>
       </Card>
 
-      <p class="note">
-        {#if model.provisionActive}
-          {t('hcs.today.alreadyCounted', { amount: formatAmount(model.untrackedPerDay, currency) })}
-        {:else}
-          {t('hcs.today.notEstimated')}
-        {/if}
-      </p>
+      {#if model.provisionActive}
+        <div class="detail">
+          <button
+            type="button"
+            class="detail-link"
+            aria-expanded={detailOpen}
+            aria-controls="today-detail"
+            onclick={() => (detailOpen = !detailOpen)}
+          >
+            {detailOpen ? t('hcs.today.detailHide') : t('hcs.today.detail')}
+          </button>
+          {#if detailOpen}
+            <p id="today-detail" class="note">
+              {t('hcs.today.detailBody', {
+                rate: formatAmount(parts?.rate ?? 0, currency),
+                room: formatAmount(parts?.room ?? 0, currency),
+              })}
+            </p>
+          {/if}
+        </div>
+      {:else}
+        <p class="note">{t('hcs.today.notEstimated')}</p>
+      {/if}
 
       <div class="tiles">
         <StatTile
@@ -175,6 +191,24 @@
     font-weight: 500;
     color: var(--text-secondary);
     padding: 0 2px;
+  }
+  .detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .detail-link {
+    align-self: flex-start;
+    min-height: 2.75rem;
+    padding: 0 2px;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: underline;
+    cursor: pointer;
   }
   .tiles {
     display: grid;

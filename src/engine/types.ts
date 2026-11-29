@@ -37,6 +37,8 @@ export interface Item extends Schedule {
   sharing?: Sharing;
   /** The total (first version) is split over n monthly installments. */
   spread?: { installments: number };
+  /** Savings target, in minor units (only for a savings item). */
+  goal?: number;
 }
 
 export interface Income extends Schedule {

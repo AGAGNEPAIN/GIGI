@@ -99,17 +99,18 @@ test.describe('home', () => {
 });
 
 test.describe('today', () => {
-  test('shows the room per day and the untracked rate separately, and the next charges', async ({
-    page,
-  }) => {
+  test('shows the daily ceiling, its detail on demand, and the next charges', async ({ page }) => {
     await open(page, 'fiction', '/today');
     const today = screen(page, 'Today');
     await expect(today.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
     await expect(today).toContainText('Sam. 28 nov.');
     await expect(today).toContainText('Vous pouvez dépenser');
-    await expect(today).toContainText('25 €');
+    await expect(today).toContainText('58 €');
     await expect(today).toContainText('jusqu’au salaire du 28 déc., en gardant votre marge.');
-    await expect(today).toContainText('déjà comptées : 33 € par jour');
+    await expect(today).not.toContainText('déjà comptées');
+    await today.getByRole('button', { name: 'Voir le détail' }).click();
+    await expect(today).toContainText('33 € par jour de dépenses courantes prévues');
+    await expect(today).toContainText('25 € par jour de marge en plus');
     await expect(today).toContainText('2 925 €');
     await expect(today).toContainText('Prochaines échéances');
     await expect(today).toContainText('Loyer ou crédit');

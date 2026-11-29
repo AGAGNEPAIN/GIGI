@@ -82,6 +82,8 @@ export function validateBudgetData(x: unknown): string[] {
         !(isObj(p.spread) && isInt(p.spread.installments) && p.spread.installments >= 1)
       )
         issues.push(`${path}.spread.installments: integer >= 1 expected`);
+      if (p.goal !== undefined && !(isInt(p.goal) && p.goal > 0))
+        issues.push(`${path}.goal: integer > 0 expected`);
       if (p.sharing !== undefined) {
         const s = p.sharing;
         if (

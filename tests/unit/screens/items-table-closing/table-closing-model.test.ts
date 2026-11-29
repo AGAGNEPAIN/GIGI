@@ -74,9 +74,9 @@ describe('monthly table', () => {
       expect(total).toBe(rows.reduce((sum, r) => sum + r.values[i]!, 0));
     });
   });
-  it('rest of the month is the closing balance of the engine', () => {
+  it('rest to live of the month is opening + income − spending − savings (engine leftToLive)', () => {
     view.rests.forEach((rest, i) => {
-      expect(rest).toBe(monthSummary(d, view.columns[i]!.month).actual.closingBalance);
+      expect(rest).toBe(monthSummary(d, view.columns[i]!.month).actual.leftToLive);
     });
   });
   it('cells are planned after the last checkpoint month and actual before it', () => {

@@ -334,10 +334,13 @@ test.describe('scenarios', () => {
     ).toBeVisible();
   });
 
-  test('a scenario card leads to "Can I afford it?" as the flow map declares', async ({ page }) => {
+  test('a scenario card selects that scenario on the chart', async ({ page }) => {
     await open(page, '/settings/scenarios');
     await page.locator('[data-scenario="no-car"]').click();
-    await expect(page).toHaveURL(/#\/simulate/);
+    await expect(page).toHaveURL(/#\/settings\/scenarios$/);
+    await expect(
+      page.getByRole('img', { name: /Courbe du solde : budget actuel et scénario Sans voiture/ }),
+    ).toBeVisible();
   });
 
   test('another scenario can be shown on the chart', async ({ page }) => {

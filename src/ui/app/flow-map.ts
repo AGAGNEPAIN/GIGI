@@ -93,10 +93,7 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
     'EventForm',
     `/settings/events/new?name=${encodeURIComponent('Déménagement')}&date=2027-03-01&items=rent`,
   ),
-  ViveScenarios: {
-    ...built('Scenarios', '/settings/scenarios'),
-    edgeOverrides: { 'Sans voiture→ViveSimulerNon': { seed: 'transfer-settings' } },
-  },
+  ViveScenarios: built('Scenarios', '/settings/scenarios'),
   ViveScenarioNouveau: built(
     'ScenarioForm',
     `/settings/scenarios/new?name=${encodeURIComponent('Sans voiture')}&remove=car,fuel`,

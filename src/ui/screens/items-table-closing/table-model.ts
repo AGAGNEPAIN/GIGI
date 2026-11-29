@@ -146,6 +146,6 @@ export function buildTableView(data: BudgetData, today: Day, count = 12): TableV
     totals: table.months.map(
       (m) => m.summary.fixedCharges + m.summary.variableSpending + m.summary.untracked,
     ),
-    rests: table.months.map((m) => m.summary.closingBalance),
+    rests: table.months.map((m) => m.summary.leftToLive),
   };
 }
