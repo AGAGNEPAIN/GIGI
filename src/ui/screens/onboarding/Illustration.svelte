@@ -1,0 +1,244 @@
+<script lang="ts">
+  import { t } from '../../i18n/index.svelte';
+  /** The drawings of the three welcome screens (colours come from the theme tokens, texts from the messages). */
+  let { page }: { page: 1 | 2 | 3 } = $props();
+  const font = 'var(--font-body)';
+</script>
+
+{#if page === 1}
+  <svg
+    viewBox="0 0 320 260"
+    width="100%"
+    role="img"
+    aria-label={t('onboarding.intro1.illustration')}
+  >
+    <rect x="0" y="176" width="320" height="84" fill="var(--negative-zone)" />
+    <line
+      x1="0"
+      y1="176"
+      x2="320"
+      y2="176"
+      stroke="var(--border-color)"
+      stroke-width="2"
+      stroke-dasharray="5 5"
+    />
+    <path
+      d="M10,120 L50,196 L58,60 L110,130 L120,58 L172,128 L182,56 L234,126 L244,54 L298,90"
+      fill="none"
+      stroke="var(--border-color)"
+      stroke-width="5"
+      stroke-linejoin="round"
+      stroke-linecap="round"
+    />
+    <circle
+      cx="50"
+      cy="196"
+      r="11"
+      fill="var(--coral)"
+      stroke="var(--border-color)"
+      stroke-width="3.5"
+    />
+    <circle
+      cx="298"
+      cy="90"
+      r="11"
+      fill="var(--yellow)"
+      stroke="var(--border-color)"
+      stroke-width="3.5"
+    />
+    <text x="12" y="30" font-size="18" font-weight="700" fill="var(--ink)" font-family={font}>
+      {t('onboarding.intro1.curveTitle')}
+    </text>
+    <text
+      x="308"
+      y="250"
+      text-anchor="end"
+      font-size="14"
+      font-weight="700"
+      fill="var(--ink)"
+      font-family={font}
+    >
+      {t('onboarding.intro1.belowZero')}
+    </text>
+  </svg>
+{:else if page === 2}
+  <svg
+    viewBox="0 0 320 260"
+    width="100%"
+    role="img"
+    aria-label={t('onboarding.intro2.illustration')}
+  >
+    <path
+      d="M10,170 L90,130 L160,150 L230,96"
+      fill="none"
+      stroke="var(--violet-light)"
+      stroke-width="5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-dasharray="2 10"
+    />
+    <line
+      x1="230"
+      y1="96"
+      x2="230"
+      y2="214"
+      stroke="var(--border-color)"
+      stroke-width="3"
+      stroke-dasharray="5 5"
+    />
+    <circle
+      cx="230"
+      cy="96"
+      r="14"
+      fill="var(--yellow)"
+      stroke="var(--border-color)"
+      stroke-width="4"
+    />
+    <rect
+      x="132"
+      y="22"
+      width="178"
+      height="52"
+      rx="14"
+      fill="var(--violet)"
+      stroke="var(--border-color)"
+      stroke-width="3.5"
+    />
+    <text
+      x="221"
+      y="46"
+      text-anchor="middle"
+      font-size="13"
+      font-weight="600"
+      fill="var(--on-violet)"
+      font-family={font}
+    >
+      {t('onboarding.intro2.realBalance')}
+    </text>
+    <text
+      x="221"
+      y="66"
+      text-anchor="middle"
+      font-size="20"
+      font-weight="700"
+      fill="var(--on-violet)"
+      font-family={font}
+    >
+      {t('onboarding.intro2.exampleAmount')}
+    </text>
+    <rect
+      x="86"
+      y="214"
+      width="224"
+      height="30"
+      rx="15"
+      fill="var(--card)"
+      stroke="var(--border-color)"
+      stroke-width="3"
+    />
+    <text
+      x="198"
+      y="234"
+      text-anchor="middle"
+      font-size="14"
+      font-weight="700"
+      fill="var(--ink)"
+      font-family={font}
+    >
+      {t('onboarding.intro2.gesture')}
+    </text>
+  </svg>
+{:else}
+  <svg
+    viewBox="0 0 320 260"
+    width="100%"
+    role="img"
+    aria-label={t('onboarding.intro3.illustration')}
+  >
+    <circle
+      cx="50"
+      cy="60"
+      r="12"
+      fill="var(--yellow)"
+      stroke="var(--border-color)"
+      stroke-width="3.5"
+    />
+    <circle
+      cx="270"
+      cy="150"
+      r="12"
+      fill="var(--yellow)"
+      stroke="var(--border-color)"
+      stroke-width="3.5"
+    />
+    <path
+      d="M62,64 C150,70 200,120 258,146"
+      fill="none"
+      stroke="var(--border-color)"
+      stroke-width="4"
+      stroke-linecap="round"
+    />
+    <path
+      d="M62,64 C150,64 220,60 270,60 L270,138"
+      fill="none"
+      stroke="var(--violet-light)"
+      stroke-width="3"
+      stroke-dasharray="3 9"
+      stroke-linecap="round"
+    />
+    <text
+      x="50"
+      y="100"
+      text-anchor="middle"
+      font-size="13"
+      font-weight="600"
+      fill="var(--text-secondary)"
+      font-family={font}
+    >
+      {t('onboarding.intro3.from')}
+    </text>
+    <text
+      x="270"
+      y="190"
+      text-anchor="middle"
+      font-size="13"
+      font-weight="600"
+      fill="var(--text-secondary)"
+      font-family={font}
+    >
+      {t('onboarding.intro3.to')}
+    </text>
+    <rect
+      x="60"
+      y="196"
+      width="200"
+      height="48"
+      rx="16"
+      fill="var(--coral)"
+      stroke="var(--border-color)"
+      stroke-width="3.5"
+    />
+    <text
+      x="160"
+      y="216"
+      text-anchor="middle"
+      font-size="13"
+      font-weight="600"
+      fill="var(--on-accent)"
+      font-family={font}
+    >
+      {t('onboarding.intro3.untracked')}
+    </text>
+    <text
+      x="160"
+      y="236"
+      text-anchor="middle"
+      font-size="20"
+      font-weight="700"
+      fill="var(--on-accent)"
+      font-family={font}
+    >
+      {t('onboarding.intro3.exampleRate')}
+    </text>
+  </svg>
+{/if}

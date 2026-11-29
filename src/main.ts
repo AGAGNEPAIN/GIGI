@@ -1,8 +1,33 @@
 import { mount } from 'svelte';
 import './design/base.css';
-import App from './ui/App.svelte';
+import { BrowserStorage } from './storage/browser-storage';
+import { App, setApp } from './ui/app/app.svelte';
+import Shell from './ui/app/Shell.svelte';
 import Catalog from './ui/catalog/Catalog.svelte';
+import { commonFr } from './ui/i18n/common';
+import { registerMessages, setLocale } from './ui/i18n/index.svelte';
+import { MemoryStorage } from './ui/app/memory-storage';
 
-// The component catalogue lives at #/catalog (developer page; real routing arrives with the screens).
-const Root = location.hash.startsWith('#/catalog') ? Catalog : App;
-mount(Root, { target: document.getElementById('app')! });
+registerMessages('fr', commonFr);
+
+async function start(): Promise<void> {
+  const target = document.getElementById('app')!;
+  // The component catalogue is a developer page (#/catalog).
+  if (location.hash.startsWith('#/catalog')) {
+    mount(Catalog, { target });
+    return;
+  }
+  // Test hooks (built in only when VITE_TEST_HOOKS=1): fixed seed, fixed day, in-memory storage, pseudo-locale.
+  const hooks =
+    import.meta.env.VITE_TEST_HOOKS === '1' ? new URLSearchParams(location.search) : undefined;
+  if (hooks?.get('lang')) setLocale(hooks.get('lang')!);
+  const app = new App({
+    storage: hooks && hooks.get('storage') !== 'local' ? new MemoryStorage() : new BrowserStorage(),
+    seed: hooks?.get('seed') ?? undefined,
+    today: hooks?.get('today') ?? undefined,
+  });
+  setApp(app);
+  await app.init();
+  mount(Shell, { target });
+}
+void start();

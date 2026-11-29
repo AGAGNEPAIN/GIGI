@@ -23,3 +23,6 @@ export { default as StatTile } from './StatTile.svelte';
 export { default as TabBar } from './TabBar.svelte';
 export { default as Toggle } from './Toggle.svelte';
 export { default as Verdict } from './Verdict.svelte';
+export { default as DateSheet } from './DateSheet.svelte';
+export { default as OptionSheet } from './OptionSheet.svelte';
+export { default as Sheet } from './Sheet.svelte';

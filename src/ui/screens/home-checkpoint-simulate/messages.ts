@@ -1,0 +1,217 @@
+/**
+ * French messages of the home / checkpoint / "Can I afford it?" screens. Texts are the mockups' texts; the few
+ * that the mockups do not contain (errors, empty states, the delete confirmation) are marked "added".
+ */
+export const homeCheckpointSimulateFr = {
+  // Shared
+  'hcs.back.home': 'Accueil',
+  'hcs.back.curve': 'Courbe',
+  'hcs.back.simulate': 'Simuler',
+  'hcs.onDay': 'le {date}',
+  'hcs.perDay': 'par jour',
+  'hcs.update': 'Mettre à jour mon solde',
+  'hcs.canIAfford': 'Puis-je me le permettre ?',
+  'hcs.incomeWord.base': 'salaire',
+  'hcs.incomeWord.other': 'revenu',
+  'hcs.ago.today': 'aujourd’hui',
+  'hcs.ago.yesterday': 'hier',
+  'hcs.ago.one': 'il y a {count} jour',
+  'hcs.ago.other': 'il y a {count} jours',
+  'hcs.noBalance.title': 'Indiquez votre solde réel', // added: no checkpoint at all
+  'hcs.noBalance.body': 'Sans solde, GIGI ne peut pas encore prévoir la suite.',
+
+  // Home
+  'hcs.home.todayLink': 'Aujourd’hui',
+  'hcs.home.remaining': 'Il vous restera',
+  'hcs.home.endOfMonth': 'à la fin du mois, le {date}',
+  'hcs.home.overdraft': 'Découvert prévu avant le {income} du {date}',
+  'hcs.home.riskBadge': 'Mois à risque ›',
+  'hcs.home.noRisk': 'Aucun mois à risque',
+  'hcs.home.lowPoint': 'Point le plus bas',
+  'hcs.home.lastBalance': 'Dernier solde',
+  'hcs.home.next12': '12 prochains mois',
+  'hcs.home.seeCurve': 'Voir la courbe ›',
+  'hcs.home.estimateSeeCurve': 'Estimation · Voir la courbe ›',
+  'hcs.home.estimateChip': 'Estimation',
+  'hcs.home.curveLabel.normal': 'Courbe de trésorerie sur 12 mois, toujours positive.',
+  'hcs.home.curveLabel.risk':
+    'Courbe de trésorerie sur 12 mois : le solde passe sous le seuil, point le plus bas {amount} le {date}.',
+  'hcs.home.curveLabel.estimate':
+    'Courbe de trésorerie estimée sur 12 mois, en pointillés, car les dépenses non suivies ne sont pas encore estimées.',
+  'hcs.home.staleBalance': 'Dernier solde {ago} : les prévisions s’éloignent.',
+  'hcs.home.staleBalanceAction': 'Mettre à jour',
+  'hcs.home.staleBackup': 'Dernière sauvegarde {ago}.',
+  'hcs.home.staleBackupAction': 'Sauvegarder',
+  'hcs.home.estimate.title': 'Estimation sans dépenses non suivies.',
+  'hcs.home.estimate.body': 'Dès que vous indiquerez votre solde réel, GIGI affinera ce chiffre.',
+  'hcs.home.askBalance.title': 'Indiquez votre solde réel',
+  'hcs.home.askBalance.body':
+    'Dix secondes suffisent. GIGI en déduira ce que vous dépensez sans le noter.',
+
+  // Today
+  'hcs.today.title': 'Aujourd’hui',
+  'hcs.today.canSpend': 'Vous pouvez dépenser',
+  'hcs.today.until': 'jusqu’au {income} du {date}, en gardant votre marge.',
+  'hcs.today.untilNone': 'sur les 12 prochains mois, en gardant votre marge.', // added: no later income
+  'hcs.today.detail': 'Voir le détail', // added
+  'hcs.today.detailHide': 'Masquer le détail', // added
+  'hcs.today.detailBody':
+    'Dont {rate} par jour de dépenses courantes prévues (déjà comptées dans vos prévisions) et {room} par jour de marge en plus.', // added
+  'hcs.today.notEstimated':
+    'Vos dépenses non suivies ne sont pas encore estimées : le chiffre ci-dessus est moins fiable.', // added
+  'hcs.today.belowMinimum':
+    'Votre solde prévu passe sous votre marge de sécurité le {date} : il n’y a pas de marge à dépenser d’ici là.', // added
+  'hcs.today.endOfMonth': 'Fin de mois',
+  'hcs.today.lowPoint': 'Point le plus bas',
+  'hcs.today.upcoming': 'Prochaines échéances',
+  'hcs.today.noUpcoming': 'Aucune échéance prévue.', // added
+
+  // Curve
+  'hcs.curve.lastBalance': 'Dernier solde : {date}',
+  'hcs.curve.title': 'Courbe de trésorerie',
+  'hcs.curve.period': 'Période affichée',
+  'hcs.curve.months': '{count} mois',
+  'hcs.curve.dateLabel': 'Date',
+  'hcs.curve.cursor': 'Date du curseur',
+  'hcs.curve.cursorValue': '{date} : solde de {amount}{zone}',
+  'hcs.curve.belowZero': ', sous zéro',
+  'hcs.curve.label':
+    'Courbe de trésorerie sur {count} mois. Le curseur est au {date} : solde de {amount}{zone}.',
+  'hcs.curve.risky': 'Mois à risque',
+  'hcs.curve.riskyLow': 'Point le plus bas : {amount} le {date}',
+  'hcs.curve.badge.zero': 'Sous zéro',
+  'hcs.curve.badge.threshold': 'Sous le seuil', // added: below the safety minimum but not below zero
+  'hcs.curve.noOther': 'Aucun autre mois à risque sur {count} mois.',
+  'hcs.curve.none': 'Aucun mois à risque sur {count} mois.',
+  'hcs.curve.empty': 'Indiquez un solde pour voir la courbe.', // added
+
+  // Risky month
+  'hcs.risky.badge': 'Mois à risque',
+  'hcs.risky.lowPoint': 'Point le plus bas',
+  'hcs.risky.captionBefore': 'le {date}, juste avant le {income} du {incomeDate}',
+  'hcs.risky.captionLater': 'le {date}, avant le {income} du {incomeDate}',
+  'hcs.risky.captionPlain': 'le {date}',
+  'hcs.risky.why': 'Pourquoi ce mois est à risque',
+  'hcs.risky.whyOk': 'Détail de ce mois', // added: the month is not at risk
+  'hcs.risky.balanceOn': 'Solde du {date}',
+  'hcs.risky.charges': 'Prélèvements restants',
+  'hcs.risky.untracked': 'Dépenses non suivies ({days} j)',
+  'hcs.risky.incomeOne': '{label} du {date}',
+  'hcs.risky.incomeMany': 'Revenus attendus',
+  'hcs.risky.closed': 'Écart des mois clôturés', // added: closed months re-base the curve
+  'hcs.risky.total': 'Solde du {date}, point le plus bas', // added: the rows add up to this
+  'hcs.risky.basis': 'Calcul basé sur {amount} par jour de dépenses non suivies.',
+  'hcs.risky.noBasis': 'Aucune dépense non suivie n’est encore estimée : résultat moins fiable.', // added
+  'hcs.risky.label': 'Solde de {month} : il descend à {amount} le {date}.',
+  'hcs.risky.notFound': 'Ce mois n’est pas dans la période prévue.', // added
+
+  // Checkpoint
+  'hcs.checkpoint.title': 'Mon solde',
+  'hcs.checkpoint.intro':
+    'Quel est le solde de votre compte en ce moment ? Regardez-le dans votre appli bancaire.',
+  'hcs.checkpoint.field': 'Solde actuel',
+  'hcs.checkpoint.minus': 'Signe moins',
+  'hcs.checkpoint.erase': 'Effacer',
+  'hcs.checkpoint.comma': 'Virgule',
+  'hcs.checkpoint.today': 'Aujourd’hui · {date}',
+  'hcs.checkpoint.edit': 'Modifier',
+  'hcs.checkpoint.dateTitle': 'Date du solde',
+  'hcs.checkpoint.previousMonth': 'Mois précédent',
+  'hcs.checkpoint.nextMonth': 'Mois suivant',
+  'hcs.checkpoint.negativeHint': 'Un solde négatif est possible : utilisez la touche « − ».',
+  'hcs.checkpoint.recent':
+    'Votre dernier solde date d’{ago}. Il sera pris en compte avec le suivant.',
+  'hcs.checkpoint.validate': 'Valider mon solde',
+  'hcs.checkpoint.errorEmpty': 'Saisissez un montant.', // added
+  'hcs.checkpoint.sameDay': 'Vous avez déjà un solde à cette date : il sera remplacé par celui-ci.', // added
+  'hcs.checkpoint.errorFuture': 'Choisissez une date qui n’est pas dans le futur.', // added
+
+  // Confirm
+  'hcs.confirm.title': 'Ce solde est-il correct ?',
+  'hcs.confirm.body':
+    'Il est très différent de ce que GIGI attendait. Une faute de frappe est vite arrivée.',
+  'hcs.confirm.expected': 'Solde attendu',
+  'hcs.confirm.entered': 'Solde saisi',
+  'hcs.confirm.gap': '{amount} d’écart',
+  'hcs.confirm.note':
+    'Si ce montant est juste, GIGI l’utilisera tel quel. Vous pouvez aussi le corriger.',
+  'hcs.confirm.yes': 'Oui, ce solde est correct',
+  'hcs.confirm.no': 'Non, je corrige',
+
+  // Saved
+  'hcs.saved.title': 'Solde enregistré',
+  'hcs.saved.summary': '{amount} au {date}',
+  'hcs.saved.learned': 'Ce que GIGI a appris',
+  'hcs.saved.spoken': 'Dépenses non suivies estimées : {amount} par jour',
+  'hcs.saved.explain':
+    'de dépenses non suivies : petits achats, cafés, imprévus. Elles sont déjà comprises dans vos prévisions.',
+  'hcs.saved.notEstimated':
+    'Aucune dépense non suivie n’est encore estimée : saisissez un second solde dans un mois.',
+  'hcs.saved.recentTitle': 'Pris en compte avec le suivant', // brief 4.2: saved less than 7 days after the previous one
+  'hcs.saved.recentBody':
+    'Ce solde est à moins de 7 jours du précédent : GIGI le regroupe avec votre prochain solde pour mesurer vos dépenses non suivies.', // added
+  'hcs.saved.disabled': 'La provision des dépenses non suivies est désactivée dans les réglages.', // added
+  'hcs.saved.history': 'Historique de vos soldes',
+  'hcs.saved.editLabel': 'Modifier le solde du {date}',
+  'hcs.saved.deleteLabel': 'Supprimer le solde du {date}',
+  'hcs.saved.forecast': 'Voir mes prévisions',
+  'hcs.saved.deleteTitle': 'Supprimer ce solde ?', // added
+  'hcs.saved.deleteBody':
+    'Les prévisions sont recalculées sans ce solde. Les mois clôturés ne changent pas.', // added
+  'hcs.saved.deleteConfirm': 'Supprimer', // added
+  'hcs.saved.keepOne': 'Gardez au moins un solde : sans lui, GIGI ne peut pas prévoir la suite.', // added
+
+  // Simulate
+  'hcs.sim.title': 'Puis-je me le permettre ?',
+  'hcs.sim.frequency': 'Fréquence de la dépense',
+  'hcs.sim.once': 'Une fois',
+  'hcs.sim.monthly': 'Chaque mois',
+  'hcs.sim.spread': 'Étalé',
+  'hcs.sim.amount': 'Montant',
+  'hcs.sim.date': 'Date',
+  'hcs.sim.dateTitle': 'Date de la dépense',
+  'hcs.sim.yes': 'Oui',
+  'hcs.sim.tight': 'Oui, mais juste',
+  'hcs.sim.no': 'Non',
+  'hcs.sim.lowest': 'Plus bas :',
+  'hcs.sim.curveLabel.yes':
+    'Deux courbes du {from} au {to}. Avec l’achat, le solde reste nettement au-dessus de zéro.',
+  'hcs.sim.curveLabel.tight':
+    'Deux courbes du {from} au {to}. Avec l’achat, le solde descend à {amount} le {date}, juste au-dessus de zéro.',
+  'hcs.sim.curveLabel.no':
+    'Deux courbes du {from} au {to}. Sans l’achat, le solde reste au-dessus du seuil. Avec l’achat, il descend à {amount} le {date}.',
+  'hcs.sim.legendWithout': 'Sans l’achat',
+  'hcs.sim.legendWith': 'Avec l’achat',
+  'hcs.sim.legendWithSpread': 'Avec l’achat étalé',
+  'hcs.sim.comfort1': 'Votre solde reste',
+  'hcs.sim.comfort2': 'confortablement positif',
+  'hcs.sim.comfort3': 'tout au long de la période.',
+  'hcs.sim.passesFrom': 'Ça passe à partir du',
+  'hcs.sim.neverPasses': 'Ça ne passe à aucune date jusqu’au {date}.', // added
+  'hcs.sim.outOfRange':
+    'Cet achat dépasse la période prévue, qui s’arrête le {date}. Choisissez une date plus proche ou mettez votre solde à jour.', // added
+  'hcs.sim.movedTo': 'Compté le {date}, le lendemain de votre dernier solde.', // added
+  'hcs.sim.noBalance': 'Indiquez d’abord votre solde réel pour voir le verdict.', // added
+  'hcs.sim.tightHint': 'Marge faible : un imprévu suffirait à passer sous zéro.',
+  'hcs.sim.spreadButton': 'Étaler l’achat',
+  'hcs.sim.basis': 'Calcul basé sur {amount} par jour de dépenses non suivies.',
+  'hcs.sim.unreliable.title': 'Résultat moins fiable.',
+  'hcs.sim.unreliable.body':
+    'Aucune dépense non suivie n’est encore estimée : saisissez un second solde dans un mois.',
+  'hcs.sim.unreliable.disabled':
+    'La provision des dépenses non suivies est désactivée dans les réglages.', // added
+  'hcs.sim.addItem': 'Ajouter comme poste',
+  'hcs.sim.empty': 'Saisissez un montant pour voir le verdict.', // added
+  'hcs.sim.spreadNeedsAmount': 'Saisissez d’abord un montant.', // added
+
+  // Spread
+  'hcs.spread.title': 'Étaler l’achat',
+  'hcs.spread.intro': 'Achat de {amount} le {date} réparti en mensualités égales.',
+  'hcs.spread.count': 'Nombre de mensualités',
+  'hcs.spread.monthsUnit': 'mois',
+  'hcs.spread.installments': '{count} mensualités de',
+  'hcs.spread.installmentsApprox': '{count} mensualités d’environ', // added: the cents do not divide evenly
+  'hcs.spread.curveLabel':
+    'Avec un étalement sur {count} mois, le solde descend à {amount} le {date}.',
+  'hcs.spread.add': 'Ajouter comme poste étalé',
+} as const;

@@ -15,6 +15,17 @@ describe('validateBudgetData', () => {
     void items;
     expect(validateBudgetData(rest).join()).toContain('items');
   });
+  it('bounds the installments of a spread item to 1..120', () => {
+    const withInstallments = (n: number) => {
+      const d = datasetA();
+      d.items.push(item('x', 'X', 'recurring', 1, { spread: { installments: n } }));
+      return validateBudgetData(d).join();
+    };
+    expect(withInstallments(1)).toBe('');
+    expect(withInstallments(120)).toBe('');
+    expect(withInstallments(121)).toContain('installments');
+    expect(withInstallments(1_000_000)).toContain('installments');
+  });
   it('rejects floats, bad dates and out-of-range values', () => {
     const bad = (mutate: (d: ReturnType<typeof datasetA>) => void, expected: string) => {
       const d = datasetA();

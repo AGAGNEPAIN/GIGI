@@ -1,0 +1,229 @@
+<script lang="ts">
+  import type { Day } from '../../../engine';
+  import ScreenFrame from '../../app/ScreenFrame.svelte';
+  import { getApp } from '../../app/app.svelte';
+  import { router } from '../../app/router.svelte';
+  import { Button, DateSheet, Icon, Keypad, MoneyField } from '../../components';
+  import { formatDay, formatDayWithYear } from '../../format-date';
+  import { t } from '../../i18n/index.svelte';
+  import { saveCheckpoint } from './checkpoint-actions';
+  import {
+    amountToEntry,
+    assessEntry,
+    cleanEntry,
+    entryAmount,
+    entryProblem,
+    groupEntry,
+    parseQuerySigned,
+    pressKey,
+    recentGap,
+    sameDayConflict,
+    type EntryProblem,
+  } from './checkpoint-model';
+  import FlowHeader from './FlowHeader.svelte';
+  import { withQuery } from './query';
+  import ScreenBody from './ScreenBody.svelte';
+  import { agoText } from './text';
+  import { parseQueryDay } from './simulate-model';
+
+  const app = getApp();
+  const data = $derived(app.data);
+  const symbol = $derived(
+    data?.budget.currency.code === 'EUR' ? '€' : (data?.budget.currency.code ?? '€'),
+  );
+
+  // Starting values: the balance being edited, or what the query carries (`amount` in minor units, `date`).
+  const query = router.query;
+  const editId = query.edit;
+  const editing = editId ? app.data?.checkpoints.find((c) => c.id === editId) : undefined;
+  const startAmount = parseQuerySigned(query.amount) ?? editing?.amount;
+  let text = $state(startAmount === undefined ? '' : amountToEntry(startAmount));
+  let date = $state<Day>(parseQueryDay(query.date) ?? editing?.date ?? app.today);
+  let sheetOpen = $state(false);
+  let problem = $state<EntryProblem | undefined>(undefined);
+  let saving = $state(false);
+
+  const amount = $derived(entryAmount(text));
+  const gap = $derived(data ? recentGap(data, date, editing?.id) : undefined);
+  const sameDay = $derived(data ? sameDayConflict(data, date, editing?.id) : false);
+  const stateName = $derived(gap !== undefined ? 'recent' : editing ? 'edit' : 'new');
+  const dateText = $derived(
+    date === app.today
+      ? t('hcs.checkpoint.today', { date: formatDay(date) })
+      : date.slice(0, 4) === app.today.slice(0, 4)
+        ? formatDay(date)
+        : formatDayWithYear(date),
+  );
+
+  function backToHome() {
+    router.go('/home');
+  }
+
+  async function submit() {
+    if (!data || saving) return;
+    problem = entryProblem(amount, date, app.today);
+    if (problem !== undefined || amount === undefined) return;
+    // A balance very far from what was expected asks for confirmation first (typing mistake guard).
+    if (assessEntry(data, date, amount, editing?.id).state === 'unusual') {
+      router.go(withQuery('/checkpoint/confirm', { amount, date, edit: editing?.id }));
+      return;
+    }
+    saving = true;
+    try {
+      const id = await saveCheckpoint(app, { id: editing?.id, date, amount });
+      router.go(`/checkpoint/saved?id=${encodeURIComponent(id)}`);
+    } finally {
+      saving = false;
+    }
+  }
+</script>
+
+<ScreenFrame screen="Checkpoint" state={stateName}>
+  <ScreenBody gap={0.75}>
+    <FlowHeader
+      backLabel={t('common.cancel')}
+      onback={backToHome}
+      title={t('hcs.checkpoint.title')}
+      heading
+    />
+
+    <p class="intro">{t('hcs.checkpoint.intro')}</p>
+
+    <MoneyField
+      label={t('hcs.checkpoint.field')}
+      currencySymbol={symbol}
+      keypad
+      bind:value={() => groupEntry(text), (v) => (text = cleanEntry(v))}
+      onchange={() => (problem = undefined)}
+    />
+
+    <div class="date-row">
+      <span class="date">
+        <Icon name="calendar" size={22} />
+        <span>{dateText}</span>
+      </span>
+      <button type="button" class="edit" onclick={() => (sheetOpen = true)}>
+        {t('hcs.checkpoint.edit')}
+      </button>
+    </div>
+
+    {#if gap !== undefined}
+      <p class="recent">{t('hcs.checkpoint.recent', { ago: agoText(gap) })}</p>
+    {:else}
+      <p class="hint">{t('hcs.checkpoint.negativeHint')}</p>
+    {/if}
+
+    {#if sameDay}
+      <p class="recent" role="status">{t('hcs.checkpoint.sameDay')}</p>
+    {/if}
+
+    {#if problem}
+      <p class="error" role="alert">
+        {problem === 'empty' ? t('hcs.checkpoint.errorEmpty') : t('hcs.checkpoint.errorFuture')}
+      </p>
+    {/if}
+
+    <div class="validate">
+      <Button size="lg" onclick={submit}>{t('hcs.checkpoint.validate')}</Button>
+    </div>
+
+    <div class="keys">
+      <Keypad
+        minusLabel={t('hcs.checkpoint.minus')}
+        backspaceLabel={t('hcs.checkpoint.erase')}
+        decimalLabel={t('hcs.checkpoint.comma')}
+        onpress={(key) => {
+          text = pressKey(text, key);
+          problem = undefined;
+        }}
+      />
+    </div>
+  </ScreenBody>
+</ScreenFrame>
+
+<DateSheet
+  open={sheetOpen}
+  title={t('hcs.checkpoint.dateTitle')}
+  closeLabel={t('common.close')}
+  value={date}
+  previousMonthLabel={t('hcs.checkpoint.previousMonth')}
+  nextMonthLabel={t('hcs.checkpoint.nextMonth')}
+  onselect={(day) => {
+    date = day;
+    sheetOpen = false;
+    problem = undefined;
+  }}
+  onclose={() => (sheetOpen = false)}
+/>
+
+<style>
+  .intro {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+  .date-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 3.5rem;
+    padding: 0 0.5rem 0 1rem;
+    background: var(--card);
+    border: var(--border);
+    border-radius: 18px;
+  }
+  .date {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .edit {
+    min-height: var(--min-target);
+    border: 0;
+    background: transparent;
+    color: var(--violet-text);
+    font-family: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    padding: 0 0.5rem;
+    cursor: pointer;
+  }
+  .hint {
+    margin: 0;
+    padding: 0 2px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+  .recent {
+    margin: 0;
+    padding: 0.625rem 0.875rem;
+    background: var(--card);
+    border: 2.5px dashed var(--border-color);
+    border-radius: 14px;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .error {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    background: var(--coral-light);
+    color: var(--on-accent);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .validate {
+    margin-top: auto;
+  }
+  .keys {
+    margin: 0.875rem -1.125rem 0;
+  }
+</style>

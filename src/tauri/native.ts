@@ -23,6 +23,8 @@ export interface FileSharing {
   exportFile(name: string, content: string, mimeType: string): Promise<void>;
   /** Opens a picker and returns the text content, or undefined if cancelled. */
   importFile(accept: string): Promise<{ name: string; content: string } | undefined>;
+  /** Opens a picker and returns the raw file (for .xlsx, which is binary), or undefined if cancelled. */
+  pickFile(accept: string): Promise<{ name: string; data: Blob } | undefined>;
 }
 
 export interface NativeServices {

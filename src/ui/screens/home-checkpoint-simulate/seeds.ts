@@ -1,0 +1,39 @@
+import { expectedBalance, type BudgetData } from '../../../engine';
+import { fictionalBudget } from '../../../demo/fiction';
+import { registerSeed } from '../../app/seeds';
+
+/** Day used by the overdraft seed: five days after the last balance, before the end of the month. */
+export const OVERDRAFT_TODAY = '2026-11-20';
+
+/**
+ * The fictional budget with a low balance (100 € on 15 Nov) and the salary (3,000 €) on the 1st, so the
+ * projected balance at the end of the month is below zero ("Découvert prévu avant le salaire du 1er déc.") and
+ * only November is at risk. The earlier balance is tuned like in the fiction data, so the untracked-spending rate
+ * stays 33 € per day. Nothing here is a result: the screens compute every figure with the engine.
+ */
+export function overdraftBudget(): BudgetData {
+  const base = fictionalBudget();
+  const incomes = base.incomes.map((i) =>
+    i.id === 'salary'
+      ? { ...i, dayOfMonth: 1, versions: [{ effectiveFrom: '2026-01-01', amount: 300000 }] }
+      : i,
+  );
+  const bare: BudgetData = { ...base, incomes, checkpoints: [] };
+  const lowBalance = 10000;
+  const base0 = expectedBalance(bare, '2026-10-15', 0, '2026-11-15');
+  const earlier = lowBalance + 3300 * 31 - base0;
+  return {
+    ...bare,
+    checkpoints: [
+      { id: 'cp-oct', date: '2026-10-15', amount: earlier },
+      { id: 'cp-nov', date: '2026-11-15', amount: lowBalance },
+    ],
+  };
+}
+
+/** A budget with no balance yet (an import that was never given a starting balance): every screen must cope. */
+registerSeed('fiction-no-balance', () => ({
+  data: { ...fictionalBudget(), checkpoints: [] },
+  today: '2026-11-28',
+}));
+registerSeed('fiction-overdraft', () => ({ data: overdraftBudget(), today: OVERDRAFT_TODAY }));
