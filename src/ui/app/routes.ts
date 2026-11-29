@@ -28,7 +28,10 @@ const known = new Set(groups.map((r) => r.path));
 const placeholders: RouteDef[] = [];
 for (const entry of Object.values(FLOW_MAP)) {
   const path = entry.path.split('?')[0]!;
-  if (!known.has(path)) {
+  // A concrete path that an existing pattern already serves (e.g. /items/rent for /items/:id) needs no placeholder:
+  // an exact placeholder would win over the pattern.
+  const servedByPattern = groups.some((r) => matchesPattern(r.path, path));
+  if (!known.has(path) && !servedByPattern) {
     known.add(path);
     placeholders.push({ path, screen: entry.screen, component: Placeholder });
   }

@@ -31,7 +31,9 @@
     </p>
   </main>
 {:else if Screen}
-  <Screen />
+  {#key router.path}
+    <Screen />
+  {/key}
 {:else}
   <main data-screen="NotFound"><h1>{t('shell.notFound')}</h1></main>
 {/if}

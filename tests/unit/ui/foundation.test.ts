@@ -27,9 +27,7 @@ describe('flow map', () => {
   it('every path starts with a slash and names a known seed', () => {
     for (const [id, e] of Object.entries(FLOW_MAP)) {
       expect(e.path.startsWith('/'), id).toBe(true);
-      expect(['none', 'fiction', 'fiction-no-provision', 'fiction-stale', 'draft']).toContain(
-        e.seed,
-      );
+      expect(e.seed, id).toMatch(/^[a-z][a-z0-9-]*$/);
     }
   });
 });

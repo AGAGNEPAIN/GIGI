@@ -25,13 +25,6 @@ export interface FlowScreen {
   implemented: boolean;
 }
 
-const todo = (screen: string, path: string, seed = 'fiction'): FlowScreen => ({
-  screen,
-  path,
-  seed,
-  implemented: false,
-});
-
 /** A built screen of group 1 (onboarding): same entry, marked implemented. */
 const done = (screen: string, path: string, seed: string): FlowScreen => ({
   screen,
