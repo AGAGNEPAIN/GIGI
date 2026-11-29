@@ -55,6 +55,7 @@ export function fictionalBudget(): BudgetData {
     closedMonths: [],
     events: [],
     actuals: [],
+    scenarios: [],
   };
   // 1,200 on 15 Nov 2026 and an earlier checkpoint tuned so the untracked rate is exactly 33 per day.
   const base0 = expectedBalance(base, '2026-10-15', 0, '2026-11-15');

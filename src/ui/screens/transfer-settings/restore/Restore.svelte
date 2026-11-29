@@ -12,13 +12,7 @@
   import Footer from '../ui/Footer.svelte';
   import Hero from '../ui/Hero.svelte';
   import Note from '../ui/Note.svelte';
-  import { extrasUpdate, readExtras } from '../extras';
-  import {
-    describeRestoreError,
-    failureOf,
-    pruneExtras,
-    type RestoreErrorView,
-  } from './restore-model';
+  import { describeRestoreError, failureOf, type RestoreErrorView } from './restore-model';
 
   const app = getApp();
   interface Picked {
@@ -69,26 +63,12 @@
       const failure = failureOf(result);
       if (failure) refused = describeRestoreError(failure);
       else {
-        await dropOrphanExtras();
         router.go('/home');
       }
     } catch {
       unreadable = true;
     } finally {
       busy = false;
-    }
-  }
-
-  /** Scenarios and parked events are not in backups: those pointing at items the restored budget lacks are dropped. */
-  async function dropOrphanExtras(): Promise<void> {
-    if (!app.data) return;
-    const before = readExtras(app.settings);
-    const after = pruneExtras(before, app.data);
-    if (after === before) return;
-    try {
-      await app.updateSettings(extrasUpdate(after));
-    } catch {
-      // the budget is restored; orphan extras are harmless (they cannot be applied)
     }
   }
 
@@ -170,7 +150,6 @@
             {m('restore.file.replaceOnce')}
           </Banner>
         {/if}
-        <Note>{m('restore.file.notIncluded')}</Note>
       {/if}
     {/if}
     {#if unreadable}<Note role="alert">{m('restore.file.failed')}</Note>{/if}

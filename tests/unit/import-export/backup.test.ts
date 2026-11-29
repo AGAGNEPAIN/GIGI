@@ -95,3 +95,63 @@ describe('backup and restore', () => {
     expect(r.ok).toBe(true);
   });
 });
+
+describe('backups and scenarios / disabled events', () => {
+  const withExtras = () => {
+    const d = datasetA();
+    d.scenarios = [
+      { id: 'no-car', name: 'Sans voiture', remove: ['car'], changes: [] },
+      { id: 'dearer', name: 'Plus cher', remove: [], changes: [{ itemId: 'rent', amount: 90000 }] },
+    ];
+    d.events = [
+      { id: 'e', name: 'E', date: '2027-03-01', activates: [], stops: ['rent'], enabled: false },
+    ];
+    return d;
+  };
+  it('round-trips scenarios and a disabled event through a backup and the repository', async () => {
+    const data = withExtras();
+    const repo = new BudgetRepository(new BrowserStorage('t:', memory()));
+    const r = await restoreBackup(createBackup(data, '2026-11-20'), repo);
+    expect(r.ok).toBe(true);
+    const loaded = await repo.load();
+    expect(loaded).toEqual({ status: 'ok', data });
+    if (loaded.status === 'ok') {
+      expect(loaded.data.scenarios.map((s) => s.id)).toEqual(['no-car', 'dearer']);
+      expect(loaded.data.events[0]!.enabled).toBe(false);
+    }
+  });
+  it('an old backup without scenarios (and without enabled) restores, with no scenarios', async () => {
+    const old = datasetA() as unknown as Record<string, unknown>;
+    delete old.scenarios;
+    const text = JSON.stringify({
+      app: 'gigi',
+      schemaVersion: 1,
+      exportedOn: '2026-01-01',
+      data: old,
+    });
+    const inspected = inspectBackup(text);
+    expect(inspected.ok).toBe(true);
+    const repo = new BudgetRepository(new BrowserStorage('t:', memory()));
+    expect((await restoreBackup(text, repo)).ok).toBe(true);
+    const loaded = await repo.load();
+    expect(loaded.status).toBe('ok');
+    if (loaded.status === 'ok') {
+      expect(loaded.data.scenarios).toEqual([]);
+      expect(loaded.data.events.every((e) => e.enabled === undefined)).toBe(true);
+    }
+  });
+  it('a document stored before scenarios existed loads with an empty list', async () => {
+    const b = memory();
+    const old = datasetA() as unknown as Record<string, unknown>;
+    delete old.scenarios;
+    b.setItem('t:budget', JSON.stringify({ schemaVersion: 1, data: old }));
+    const loaded = await new BudgetRepository(new BrowserStorage('t:', b)).load();
+    expect(loaded.status === 'ok' && loaded.data.scenarios).toEqual([]);
+  });
+  it('rejects a backup whose scenario points at an unknown item', () => {
+    const d = withExtras();
+    d.scenarios[0]!.remove = ['ghost'];
+    const r = inspectBackup(createBackup(d, '2026-11-20'));
+    expect(r.ok).toBe(false);
+  });
+});

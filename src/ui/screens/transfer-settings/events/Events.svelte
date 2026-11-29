@@ -4,29 +4,21 @@
   import ScreenFrame from '../ui/Frame.svelte';
   import { Button, Card, Icon } from '../../../components';
   import { formatDayWithYear, formatMonthYear } from '../../../format-date';
-  import { extrasUpdate, readExtras } from '../extras';
   import { LOCALE, m, mp } from '../msg';
   import Hero from '../ui/Hero.svelte';
   import ListRow from '../ui/ListRow.svelte';
   import Note from '../ui/Note.svelte';
   import Switch from '../ui/Switch.svelte';
-  import {
-    eventRows,
-    setEventEnabled,
-    type EventRow,
-    type EventToggle,
-    type EventWhen,
-  } from './event-model';
+  import { eventRows, setEventEnabled, type EventRow, type EventWhen } from './event-model';
 
   const app = getApp();
   $effect(() => {
     if (app.status === 'ready' && !app.data) router.replace('/start');
   });
 
-  const extras = $derived(readExtras(app.settings));
-  const rows = $derived(app.data ? eventRows(app.data, extras.disabledEvents, app.today) : []);
+  const rows = $derived(app.data ? eventRows(app.data, app.today) : []);
   let busy = $state(false);
-  let failed = $state<'write' | 'refused' | undefined>(undefined);
+  let failed = $state<'write' | undefined>(undefined);
 
   function whenText(w: EventWhen): string {
     switch (w.kind) {
@@ -44,50 +36,15 @@
     }
   }
 
-  /**
-   * One toggle at a time (the switches are disabled while one runs), computed from the state at the moment of the
-   * write. The event is first written where it goes, then removed from where it was; if the second write fails
-   * the first is undone, so it is never in both lists nor in neither.
-   */
+  /** One toggle at a time (the switches are disabled while one runs), computed from the state at the write. */
   async function toggle(row: EventRow, enabled: boolean): Promise<void> {
     if (busy || !app.data) return;
     busy = true;
     failed = undefined;
-    const before = readExtras(app.settings).disabledEvents;
     try {
-      if (enabled) {
-        let outcome: EventToggle | undefined;
-        await app.update((d) => {
-          outcome = setEventEnabled(d, readExtras(app.settings).disabledEvents, row.id, true);
-          return outcome.data;
-        });
-        if (outcome?.refused) {
-          failed = 'refused';
-          return;
-        }
-        try {
-          await app.updateSettings(extrasUpdate({ disabledEvents: outcome!.parked }));
-        } catch (e) {
-          await app.update((d) => ({ ...d, events: d.events.filter((x) => x.id !== row.id) }));
-          throw e;
-        }
-      } else {
-        const next = setEventEnabled(app.data, before, row.id, false);
-        await app.updateSettings(extrasUpdate({ disabledEvents: next.parked }));
-        try {
-          await app.update((d) => ({ ...d, events: d.events.filter((x) => x.id !== row.id) }));
-        } catch (e) {
-          await app.updateSettings(extrasUpdate({ disabledEvents: before }));
-          throw e;
-        }
-      }
+      await app.update((d) => setEventEnabled(d, row.id, enabled));
     } catch {
       failed = 'write';
-      try {
-        await app.updateSettings(extrasUpdate({ disabledEvents: before }));
-      } catch {
-        // storage is unavailable: the message above is all we can show
-      }
     } finally {
       busy = false;
     }
@@ -125,9 +82,7 @@
       {/each}
     </Card>
   {/if}
-  {#if failed}<Note role="alert">
-      {failed === 'refused' ? m('events.refused') : m('events.failed')}
-    </Note>{/if}
+  {#if failed}<Note role="alert">{m('events.failed')}</Note>{/if}
   <Note>{m('events.example')}</Note>
   <div class="push">
     <Button onclick={() => router.go('/settings/events/new')}>

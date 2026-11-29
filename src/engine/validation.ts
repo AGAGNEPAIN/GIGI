@@ -117,6 +117,7 @@ export function validateBudgetData(x: unknown): string[] {
     x.closedMonths.forEach((m: unknown, i: number) => {
       if (
         !isObj(m) ||
+        (m.closedDays !== undefined && !(isInt(m.closedDays) && m.closedDays >= 0)) ||
         !isMonth(m.month) ||
         !isObj(m.planned) ||
         !isObj(m.actual) ||
@@ -141,8 +142,18 @@ export function validateBudgetData(x: unknown): string[] {
       if (!isObj(a) || typeof a.itemId !== 'string' || !isMonth(a.month) || !isInt(a.amount))
         issues.push(`actuals[${i}]: { itemId, month, amount } expected`);
     });
+  if (x.scenarios !== undefined && !Array.isArray(x.scenarios))
+    issues.push('scenarios: array expected');
   checkReferences(x, issues);
   return issues;
+}
+
+/**
+ * Valid data from before `scenarios` existed has no such field: it reads as an empty list. Call it on data that
+ * `validateBudgetData` accepted.
+ */
+export function normalizeBudgetData(d: BudgetData): BudgetData {
+  return Array.isArray(d.scenarios) ? d : { ...d, scenarios: [] };
 }
 
 const SUMMARY_FIELDS = [
@@ -170,7 +181,7 @@ function duplicates(list: unknown, key: string): string[] {
 
 /** Cross-checks: unique ids, ids that point to real items, end after start, closed-month shapes. */
 function checkReferences(x: Rec, issues: string[]): void {
-  for (const k of ['items', 'incomes', 'checkpoints', 'events'])
+  for (const k of ['items', 'incomes', 'checkpoints', 'events', 'scenarios'])
     for (const id of duplicates(x[k], 'id')) issues.push(`${k}: duplicate id ${id}`);
   for (const mo of duplicates(x.closedMonths, 'month'))
     issues.push(`closedMonths: duplicate month ${mo}`);
@@ -187,6 +198,8 @@ function checkReferences(x: Rec, issues: string[]): void {
     x.events.forEach((e: unknown, i: number) => {
       if (!isObj(e)) return;
       if (typeof e.name !== 'string') issues.push(`events[${i}].name: string expected`);
+      if (e.enabled !== undefined && typeof e.enabled !== 'boolean')
+        issues.push(`events[${i}].enabled: boolean expected`);
       if (e.end !== undefined && !isDay(e.end))
         issues.push(`events[${i}].end: YYYY-MM-DD expected`);
       for (const f of ['activates', 'stops'] as const) {
@@ -196,6 +209,33 @@ function checkReferences(x: Rec, issues: string[]): void {
             if (typeof id !== 'string' || !itemIds.has(id))
               issues.push(`events[${i}].${f}: unknown item ${String(id)}`);
       }
+    });
+  if (Array.isArray(x.scenarios))
+    x.scenarios.forEach((sc: unknown, i: number) => {
+      const path = `scenarios[${i}]`;
+      if (!isObj(sc) || typeof sc.id !== 'string' || sc.id === '' || typeof sc.name !== 'string')
+        return void issues.push(`${path}: { id, name, remove, changes } expected`);
+      if (sc.id === 'current') issues.push(`${path}.id: "current" is reserved`);
+      if (!Array.isArray(sc.remove) || !Array.isArray(sc.changes))
+        return void issues.push(`${path}: { id, name, remove, changes } expected`);
+      for (const id of sc.remove)
+        if (typeof id !== 'string' || !itemIds.has(id))
+          issues.push(`${path}.remove: unknown item ${String(id)}`);
+      sc.changes.forEach((c: unknown, j: number) => {
+        const cp = `${path}.changes[${j}]`;
+        if (!isObj(c) || typeof c.itemId !== 'string')
+          return void issues.push(`${cp}: itemId expected`);
+        if (!itemIds.has(c.itemId)) issues.push(`${cp}: unknown item ${c.itemId}`);
+        if (c.amount !== undefined && !isInt(c.amount))
+          issues.push(`${cp}.amount: integer expected`);
+        if (
+          c.dayOfMonth !== undefined &&
+          !(isInt(c.dayOfMonth) && c.dayOfMonth >= 1 && c.dayOfMonth <= 31)
+        )
+          issues.push(`${cp}.dayOfMonth: integer 1..31 expected`);
+        for (const f of ['effectiveFrom', 'start', 'end'] as const)
+          if (c[f] !== undefined && !isDay(c[f])) issues.push(`${cp}.${f}: YYYY-MM-DD expected`);
+      });
     });
   if (Array.isArray(x.actuals))
     x.actuals.forEach((a: unknown, i: number) => {

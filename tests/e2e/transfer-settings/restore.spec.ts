@@ -147,6 +147,19 @@ test.describe('restore', () => {
     expect((await stored(page, 'budget')).data.incomes).toHaveLength(1);
   });
 
+  test('a second restore keeps the original budget in the older slot', async ({ page }) => {
+    await open(page, '/restore?demo=valid', { seed: 'transfer-settings' });
+    const original = await stored(page, 'budget');
+    await page.getByRole('button', { name: 'Restaurer mes données' }).click();
+    await expect(page).toHaveURL(/#\/home$/);
+    const first = await stored(page, 'budget');
+    await page.evaluate(() => (location.hash = '#/restore?demo=valid'));
+    await page.getByRole('button', { name: 'Restaurer mes données' }).click();
+    await expect(page).toHaveURL(/#\/home$/);
+    expect(await stored(page, 'budget.prev')).toEqual(first);
+    expect(await stored(page, 'budget.prev2')).toEqual(original);
+  });
+
   test('"Retour" goes to the welcome screen without a budget and to the settings with one', async ({
     page,
   }) => {

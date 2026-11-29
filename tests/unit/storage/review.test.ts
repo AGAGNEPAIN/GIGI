@@ -50,6 +50,32 @@ describe('restore keeps the previous budget', () => {
     const prev = JSON.parse((await repo.previousBudgetText())!);
     expect(prev.data).toEqual(newer);
   });
+  it('a second restore keeps the original data in the older slot', async () => {
+    const { repo } = make();
+    const original = datasetA();
+    await repo.save(original);
+    const first = empty({ items: [item('x', 'X', 'recurring', 100, { dayOfMonth: 1 })] });
+    const second = empty({ items: [item('y', 'Y', 'recurring', 200, { dayOfMonth: 2 })] });
+    await restoreBackup(createBackup(first, '2026-01-01'), repo);
+    await restoreBackup(createBackup(second, '2026-01-02'), repo);
+    expect(await repo.load()).toEqual({ status: 'ok', data: second });
+    expect(JSON.parse((await repo.previousBudgetText())!).data).toEqual(first);
+    expect(JSON.parse((await repo.olderPreviousBudgetText())!).data).toEqual(original);
+  });
+  it('a third restore drops only the oldest copy, and clearAll removes both', async () => {
+    const { repo } = make();
+    const original = datasetA();
+    await repo.save(original);
+    const budgets = ['x', 'y', 'z'].map((id) =>
+      empty({ items: [item(id, id, 'recurring', 100, { dayOfMonth: 1 })] }),
+    );
+    for (const b of budgets) await restoreBackup(createBackup(b, '2026-01-01'), repo);
+    expect(JSON.parse((await repo.previousBudgetText())!).data).toEqual(budgets[1]);
+    expect(JSON.parse((await repo.olderPreviousBudgetText())!).data).toEqual(budgets[0]);
+    await repo.clearAll();
+    expect(await repo.previousBudgetText()).toBeUndefined();
+    expect(await repo.olderPreviousBudgetText()).toBeUndefined();
+  });
 });
 
 describe('migrations are safe', () => {

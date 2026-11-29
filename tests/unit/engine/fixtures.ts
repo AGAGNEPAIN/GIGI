@@ -50,7 +50,7 @@ export function income(
 export function empty(extra: Partial<BudgetData> = {}): BudgetData {
   return {
     budget: {
-      currency: EUR,
+      currency: { ...EUR },
       startMonth: '2026-01',
       periodStartDay: 1,
       minBalance: 0,
@@ -63,6 +63,7 @@ export function empty(extra: Partial<BudgetData> = {}): BudgetData {
     closedMonths: [],
     events: [],
     actuals: [],
+    scenarios: [],
     ...extra,
   };
 }

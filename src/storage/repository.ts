@@ -1,4 +1,4 @@
-import { validateBudgetData, type BudgetData, type Day } from '../engine';
+import { normalizeBudgetData, validateBudgetData, type BudgetData, type Day } from '../engine';
 import {
   CURRENT_SCHEMA_VERSION,
   MIGRATIONS,
@@ -11,8 +11,12 @@ import { CorruptValueError, type Storage } from './storage';
 const BUDGET_KEY = 'budget';
 const DRAFT_KEY = 'draft';
 const SETTINGS_KEY = 'settings';
-/** Copies kept before anything is overwritten: the previous budget (restore) and an unreadable one. */
+/**
+ * Copies kept before anything is overwritten: the two budgets replaced by the last restores (most recent first)
+ * and an unreadable one. A second restore must not destroy the user's original data.
+ */
 const PREVIOUS_KEY = 'budget.prev';
+const PREVIOUS_OLDER_KEY = 'budget.prev2';
 const CORRUPT_KEY = 'budget.corrupt';
 
 export type LoadResult =
@@ -82,7 +86,7 @@ export class BudgetRepository {
     }
     const issues = validateBudgetData(migrated.data);
     if (issues.length > 0) return { status: 'corrupt', issues };
-    return { status: 'ok', data: migrated.data as BudgetData };
+    return { status: 'ok', data: normalizeBudgetData(migrated.data as BudgetData) };
   }
 
   /**
@@ -101,7 +105,12 @@ export class BudgetRepository {
         readable = false;
       }
       if (!readable) await this.storage.writeText(CORRUPT_KEY, existing);
-      else if (opts.keepPrevious) await this.storage.writeText(PREVIOUS_KEY, existing);
+      else if (opts.keepPrevious) {
+        // The copy of the last restore moves to the older slot before the new one takes its place.
+        const last = await this.storage.readText(PREVIOUS_KEY);
+        if (last !== undefined) await this.storage.writeText(PREVIOUS_OLDER_KEY, last);
+        await this.storage.writeText(PREVIOUS_KEY, existing);
+      }
     }
     const doc: StoredDocument = { schemaVersion: this.version, data };
     await this.storage.write(BUDGET_KEY, doc);
@@ -111,6 +120,10 @@ export class BudgetRepository {
   async previousBudgetText(): Promise<string | undefined> {
     return this.storage.readText(PREVIOUS_KEY);
   }
+  /** Raw text of the budget replaced by the restore before the last one, if any. */
+  async olderPreviousBudgetText(): Promise<string | undefined> {
+    return this.storage.readText(PREVIOUS_OLDER_KEY);
+  }
   /** Raw text of an unreadable budget that was set aside, if any. */
   async corruptBudgetText(): Promise<string | undefined> {
     return this.storage.readText(CORRUPT_KEY);
@@ -119,8 +132,8 @@ export class BudgetRepository {
   /** Deletes everything this repository stores (budget, draft, settings). */
   async clearAll(): Promise<void> {
     await Promise.all(
-      [BUDGET_KEY, DRAFT_KEY, SETTINGS_KEY, PREVIOUS_KEY, CORRUPT_KEY].map((k) =>
-        this.storage.remove(k),
+      [BUDGET_KEY, DRAFT_KEY, SETTINGS_KEY, PREVIOUS_KEY, PREVIOUS_OLDER_KEY, CORRUPT_KEY].map(
+        (k) => this.storage.remove(k),
       ),
     );
   }

@@ -4,14 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { validateBudgetData } from '../../../../src/engine';
 import { inspectBackup } from '../../../../src/import-export';
 import { CURRENT_SCHEMA_VERSION } from '../../../../src/storage/schema';
-import { DEFAULT_SETTINGS } from '../../../../src/storage/repository';
 import { commonFr } from '../../../../src/ui/i18n/common';
 import { frenchKeys, registerMessages } from '../../../../src/ui/i18n/index.svelte';
 import {
   demoBackupIncompatible,
   demoBackupValid,
 } from '../../../../src/ui/screens/transfer-settings/demo-files';
-import { extrasUpdate, readExtras } from '../../../../src/ui/screens/transfer-settings/extras';
 import { uniqueId } from '../../../../src/ui/screens/transfer-settings/ids';
 import { transferSettingsFr } from '../../../../src/ui/screens/transfer-settings/messages';
 import {
@@ -119,21 +117,11 @@ describe('restore', () => {
 });
 
 describe('seed', () => {
-  it('is valid budget data with events and scenarios stored in the settings', () => {
+  it('is valid budget data with a switched-off event and scenarios in the data', () => {
     const s = transferSettingsSeed();
     expect(validateBudgetData(s.data)).toEqual([]);
-    const extras = readExtras({ ...DEFAULT_SETTINGS, ...s.settings });
-    expect(extras.scenarios).toHaveLength(2);
-    expect(extras.disabledEvents).toHaveLength(1);
-  });
-});
-
-describe('extras (stored next to the settings)', () => {
-  it('reads nothing as empty lists, including from damaged values', () => {
-    expect(readExtras(DEFAULT_SETTINGS)).toEqual({ scenarios: [], disabledEvents: [] });
-    expect(
-      readExtras({ ...DEFAULT_SETTINGS, ...extrasUpdate({ scenarios: 'x' as never }) }),
-    ).toEqual({ scenarios: [], disabledEvents: [] });
+    expect(s.data.scenarios).toHaveLength(2);
+    expect(s.data.events.filter((e) => e.enabled === false)).toHaveLength(1);
   });
 });
 

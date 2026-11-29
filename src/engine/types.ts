@@ -69,6 +69,8 @@ export interface BudgetEvent {
   end?: Day;
   activates: string[];
   stops: string[];
+  /** false = switched off (kept in the list, ignored by projections); absent or true = active. */
+  enabled?: boolean;
 }
 
 export interface ActualOverride {
@@ -101,6 +103,23 @@ export interface ClosedMonth {
   planned: MonthSummary;
   actual: MonthSummary;
   lines: MonthLine[];
+  /** Days that carried the untracked-spending estimate when the month was closed. */
+  closedDays?: number;
+}
+
+/** A saved variant of the budget: items removed and items changed. */
+export interface Scenario {
+  id: string;
+  name: string;
+  remove: string[];
+  changes: {
+    itemId: string;
+    amount?: number;
+    effectiveFrom?: string;
+    dayOfMonth?: number;
+    start?: string;
+    end?: string;
+  }[];
 }
 
 export interface BudgetData {
@@ -111,6 +130,7 @@ export interface BudgetData {
   closedMonths: ClosedMonth[];
   events: BudgetEvent[];
   actuals: ActualOverride[];
+  scenarios: Scenario[];
 }
 
 export type Nature = 'expense' | 'savings' | 'income' | 'reimbursement';

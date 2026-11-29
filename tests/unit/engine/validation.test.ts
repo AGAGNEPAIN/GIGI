@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateBudgetData, closeMonth } from '../../../src/engine';
+import { validateBudgetData, normalizeBudgetData, closeMonth } from '../../../src/engine';
 import { datasetA, empty, item } from './fixtures';
 
 describe('validateBudgetData', () => {
@@ -94,5 +94,63 @@ describe('validateBudgetData', () => {
     const badLine = structuredClone(d);
     (badLine.closedMonths[0]!.lines as unknown[]).push({ id: 1 });
     expect(validateBudgetData(badLine).join()).toContain('lines[');
+  });
+});
+
+describe('scenarios, disabled events and closedDays', () => {
+  const base = () => {
+    const d = datasetA();
+    d.scenarios = [
+      {
+        id: 's',
+        name: 'S',
+        remove: ['rent'],
+        changes: [{ itemId: 'power', amount: 1, effectiveFrom: '2027-01-01' }],
+      },
+    ];
+    return d;
+  };
+  it('accepts valid scenarios, an old document without them, and a disabled event', () => {
+    expect(validateBudgetData(base())).toEqual([]);
+    const old = datasetA() as unknown as Record<string, unknown>;
+    delete old.scenarios;
+    expect(validateBudgetData(old)).toEqual([]);
+    expect(normalizeBudgetData(old as never).scenarios).toEqual([]);
+    const d = datasetA();
+    d.events = [
+      { id: 'e', name: 'e', date: '2026-12-01', activates: ['rent'], stops: [], enabled: false },
+    ];
+    expect(validateBudgetData(d)).toEqual([]);
+  });
+  it('rejects bad scenarios, a bad enabled flag and a bad closedDays', () => {
+    const bad = (mutate: (d: ReturnType<typeof base>) => void, expected: string) => {
+      const d = base();
+      mutate(d);
+      expect(validateBudgetData(d).join()).toContain(expected);
+    };
+    bad((d) => d.scenarios.push({ ...d.scenarios[0]! }), 'duplicate id');
+    bad((d) => (d.scenarios[0]!.remove = ['nope']), 'scenarios[0].remove: unknown item');
+    bad((d) => (d.scenarios[0]!.changes[0]!.itemId = 'nope'), 'changes[0]: unknown item');
+    bad((d) => (d.scenarios[0]!.changes[0]!.amount = 1.5), 'amount: integer expected');
+    bad((d) => (d.scenarios[0]!.id = 'current'), 'reserved');
+    bad((d) => ((d as { scenarios: unknown }).scenarios = {}), 'scenarios: array expected');
+    bad(
+      (d) =>
+        (d.events = [
+          {
+            id: 'e',
+            name: 'e',
+            date: '2026-12-01',
+            activates: ['rent'],
+            stops: [],
+            enabled: 1 as never,
+          },
+        ]),
+      'enabled: boolean expected',
+    );
+    const closed = closeMonth(datasetA(), '2026-11', 12);
+    expect(validateBudgetData(closed)).toEqual([]);
+    closed.closedMonths[0]!.closedDays = -1;
+    expect(validateBudgetData(closed).join()).toContain('closedMonths[0]');
   });
 });

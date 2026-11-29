@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { fictionalBudget } from '../../../../src/demo/fiction';
-import { closeMonth, occurrencesBetween, type BudgetData } from '../../../../src/engine';
+import {
+  closeMonth,
+  occurrencesBetween,
+  validateBudgetData,
+  type BudgetData,
+} from '../../../../src/engine';
 import {
   buildItem,
   deleteItem,
   newItemId,
   newValues,
   parsePrefill,
-  pruneScenarios,
   savingsPlan,
   validateForm,
   valuesFromItem,
@@ -17,9 +21,7 @@ import {
   closeMonthOf,
   closingBlock,
   closingView,
-  closedDaysUpdate,
   estimatedDays,
-  readClosedDays,
   reopenBlock,
   reopenMonthOf,
 } from '../../../../src/ui/screens/items-table-closing/closing-model';
@@ -176,7 +178,7 @@ describe('deleting an item', () => {
     expect(after.events.map((e) => e.id)).toEqual(['e2']);
     expect(after.events[0]!.activates).toEqual([]);
   });
-  it('prunes the scenarios', () => {
+  it('prunes the scenarios inside the data, in the pure function', () => {
     const scenarios = [
       {
         id: 's1',
@@ -189,13 +191,31 @@ describe('deleting an item', () => {
       },
       { id: 's2', name: 'B', remove: ['power'], changes: [] },
     ];
-    const pruned = pruneScenarios(scenarios, 'rent')!;
-    expect(pruned[0]).toMatchObject({
+    const data = { ...fictionalBudget(), scenarios };
+    const after = deleteItem(data, 'rent');
+    expect(after.scenarios[0]).toMatchObject({
       remove: ['power'],
       changes: [{ itemId: 'power', amount: 2 }],
     });
-    expect(pruned[1]).toBe(scenarios[1]);
-    expect(pruneScenarios(scenarios, 'unknown')).toBeUndefined();
+    expect(after.scenarios[1]).toBe(scenarios[1]);
+    expect(validateBudgetData(after)).toEqual([]);
+    expect(deleteItem(data, 'unknown').scenarios).toEqual(scenarios);
+  });
+  it('also drops a switched-off event left with nothing to do', () => {
+    const data = {
+      ...fictionalBudget(),
+      events: [
+        {
+          id: 'e1',
+          name: 'Off',
+          date: '2026-12-01',
+          activates: ['rent'],
+          stops: [],
+          enabled: false,
+        },
+      ],
+    };
+    expect(deleteItem(data, 'rent').events).toEqual([]);
   });
 });
 
@@ -301,36 +321,32 @@ describe('closing guards', () => {
 });
 
 describe('closed month per-day figure', () => {
-  it('uses the days recorded at closing, whatever checkpoints are added later', () => {
+  const later = (closed: BudgetData): BudgetData => ({
+    ...closed,
+    checkpoints: [
+      ...closed.checkpoints,
+      { id: 'cp-late', date: '2026-10-28', amount: 90000 },
+      { id: 'cp-dec', date: '2026-12-05', amount: 80000 },
+    ],
+  });
+  it('closing records the days that carried the estimate, and the view reads them', () => {
     const open = fictionalBudget();
     const days = estimatedDays(open, '2026-10');
-    const closed = closeMonth(open, '2026-10');
-    const before = closingView(closed, '2026-10', days);
+    const closed = closeMonthOf(open, '2026-10');
+    expect(closed.closedMonths[0]!.closedDays).toBe(days);
+    const before = closingView(closed, '2026-10');
     expect(before.untrackedPerDay).toBe(3300);
-    const more: BudgetData = {
-      ...closed,
-      checkpoints: [
-        ...closed.checkpoints,
-        { id: 'cp-late', date: '2026-10-28', amount: 90000 },
-        { id: 'cp-dec', date: '2026-12-05', amount: 80000 },
-      ],
-    };
-    expect(closingView(more, '2026-10', days).untrackedPerDay).toBe(before.untrackedPerDay);
-    // Without the recorded days the live estimate would have moved.
-    expect(closingView(more, '2026-10').untrackedPerDay).not.toBe(before.untrackedPerDay);
+    // Checkpoints added later do not move the figure of a closed month.
+    expect(closingView(later(closed), '2026-10').untrackedPerDay).toBe(before.untrackedPerDay);
+  });
+  it('a month closed without the field falls back to the live estimate', () => {
+    const closed = closeMonth(fictionalBudget(), '2026-10');
+    expect(closed.closedMonths[0]!.closedDays).toBeUndefined();
+    const before = closingView(closed, '2026-10');
+    expect(closingView(later(closed), '2026-10').untrackedPerDay).not.toBe(before.untrackedPerDay);
   });
   it('is zero when no day carried an estimate', () => {
-    const closed = closeMonth(fictionalBudget(), '2026-10');
-    expect(closingView(closed, '2026-10', 0).untrackedPerDay).toBe(0);
-  });
-  it('records and forgets the days in the settings', () => {
-    const settings = {};
-    const a = closedDaysUpdate(settings, '2026-10', 16);
-    expect(readClosedDays(a)).toEqual({ '2026-10': 16 });
-    const b = closedDaysUpdate(a, '2026-11', 30);
-    expect(readClosedDays(b)).toEqual({ '2026-10': 16, '2026-11': 30 });
-    expect(readClosedDays(closedDaysUpdate(b, '2026-10', undefined))).toEqual({ '2026-11': 30 });
-    expect(readClosedDays({ closedEstimatedDays: { x: 'bad', '2026-01': -1 } })).toEqual({});
-    expect(readClosedDays({})).toEqual({});
+    const closed = closeMonth(fictionalBudget(), '2026-10', 0);
+    expect(closingView(closed, '2026-10').untrackedPerDay).toBe(0);
   });
 });

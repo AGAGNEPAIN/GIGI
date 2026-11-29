@@ -190,18 +190,26 @@ test.describe('events', () => {
     await open(page, '/settings/events');
     const budget = async () =>
       (await stored(page, 'budget')).data.events.map((e: { id: string }) => e.id);
-    expect(await budget()).toEqual(['moving', 'childcare-event']);
+    const off = async () =>
+      (await stored(page, 'budget')).data.events
+        .filter((e: { enabled?: boolean }) => e.enabled === false)
+        .map((e: { id: string }) => e.id);
+    expect(await budget()).toEqual(['moving', 'childcare-event', 'summer-trip']);
+    expect(await off()).toEqual(['summer-trip']);
     await page.getByRole('switch', { name: 'Activer Déménagement' }).click();
     await expect(page.getByRole('switch', { name: 'Activer Déménagement' })).toHaveAttribute(
       'aria-checked',
       'false',
     );
-    expect(await budget()).toEqual(['childcare-event']);
-    expect(
-      (await stored(page, 'settings')).disabledEvents.map((e: { id: string }) => e.id),
-    ).toEqual(['summer-trip', 'moving']);
+    // Switched off stays in the list of events, with a flag.
+    expect(await budget()).toEqual(['moving', 'childcare-event', 'summer-trip']);
+    expect(await off()).toEqual(['moving', 'summer-trip']);
     await page.getByRole('switch', { name: 'Activer Voyage d’été' }).click();
-    expect(await budget()).toEqual(['childcare-event', 'summer-trip']);
+    await expect(page.getByRole('switch', { name: 'Activer Voyage d’été' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(await off()).toEqual(['moving']);
     await page.reload();
     await expect(page.getByRole('switch', { name: 'Activer Voyage d’été' })).toHaveAttribute(
       'aria-checked',
@@ -280,8 +288,11 @@ test.describe('events', () => {
     await page.getByLabel('Nom de l’événement').fill('Vacances');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByRole('button', { name: /Vacances/ })).toBeVisible();
-    expect((await stored(page, 'settings')).disabledEvents[0].name).toBe('Vacances');
-    expect((await stored(page, 'budget')).data.events).toHaveLength(2);
+    const trip = (await stored(page, 'budget')).data.events.find(
+      (e: { id: string }) => e.id === 'summer-trip',
+    );
+    expect(trip).toMatchObject({ name: 'Vacances', enabled: false });
+    expect((await stored(page, 'budget')).data.events).toHaveLength(3);
     await page.getByRole('button', { name: /Vacances/ }).click();
     await page.getByRole('button', { name: 'Supprimer cet événement' }).click();
     await sheet(page).getByRole('button', { name: 'Annuler' }).click();
@@ -289,7 +300,10 @@ test.describe('events', () => {
     await sheet(page).getByRole('button', { name: 'Supprimer', exact: true }).click();
     await expect(screen(page, 'Events')).toBeVisible();
     await expect(page.getByRole('button', { name: /Vacances/ })).toHaveCount(0);
-    expect((await stored(page, 'settings')).disabledEvents).toEqual([]);
+    expect((await stored(page, 'budget')).data.events.map((e: { id: string }) => e.id)).toEqual([
+      'moving',
+      'childcare-event',
+    ]);
   });
 
   test('the back link returns to the settings', async ({ page }) => {
@@ -367,7 +381,7 @@ test.describe('scenarios', () => {
     await expect(screen(page, 'Scenarios')).toBeVisible();
     await expect(page.locator('[data-scenario]')).toHaveCount(4);
     await expect(page.getByText('Sans Abonnements').first()).toBeVisible();
-    const saved = (await stored(page, 'settings')).scenarios.at(-1);
+    const saved = (await stored(page, 'budget')).data.scenarios.at(-1);
     expect(saved).toEqual({
       id: 'sans-abonnements',
       name: 'Sans abonnements',
@@ -398,7 +412,7 @@ test.describe('scenarios', () => {
       '900 € dès le 1er nov. 2026',
     );
     await page.getByRole('button', { name: 'Créer le scénario' }).click();
-    const saved = (await stored(page, 'settings')).scenarios.at(-1);
+    const saved = (await stored(page, 'budget')).data.scenarios.at(-1);
     expect(saved.changes).toEqual([{ itemId: 'rent', amount: 90000, effectiveFrom: '2026-11-01' }]);
   });
 
@@ -414,12 +428,12 @@ test.describe('scenarios', () => {
     await expect(page.getByRole('heading', { name: 'Modifier le scénario' })).toBeVisible();
     await page.getByLabel(/Retirer « Carburant »/).uncheck();
     await page.getByRole('button', { name: 'Enregistrer' }).click();
-    expect((await stored(page, 'settings')).scenarios[0].remove).toEqual(['car']);
+    expect((await stored(page, 'budget')).data.scenarios[0].remove).toEqual(['car']);
     await page.getByRole('button', { name: 'Modifier « Sans voiture »' }).click();
     await page.getByRole('button', { name: 'Supprimer ce scénario' }).click();
     await sheet(page).getByRole('button', { name: 'Supprimer', exact: true }).click();
     await expect(screen(page, 'Scenarios')).toBeVisible();
-    expect((await stored(page, 'settings')).scenarios.map((s: { id: string }) => s.id)).toEqual([
+    expect((await stored(page, 'budget')).data.scenarios.map((s: { id: string }) => s.id)).toEqual([
       'new-flat',
     ]);
   });
