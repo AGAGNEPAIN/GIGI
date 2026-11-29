@@ -42,7 +42,7 @@
   };
 </script>
 
-<ScreenFrame screen="Scenarios" tab="settings">
+<ScreenFrame screen="Scenarios" tab="settings" top={0.75}>
   <div class="back">
     <button type="button" onclick={() => router.go('/settings')}>
       <span class="flip"><Icon name="chevron" size={16} stroke={2.6} /></span>

@@ -9,7 +9,6 @@
   import { t } from '../../i18n/index.svelte';
   import { defaultClosingMonth } from './closing-model';
   import ItemCell from './ItemCell.svelte';
-  import Main from './Main.svelte';
   import { columnLabel } from './names';
   import { buildTableView, type RowSub, type TableRow } from './table-model';
   import { mt } from './t';
@@ -62,170 +61,164 @@
 </script>
 
 <ScreenFrame screen="Table" tab="table">
-  <Main>
-    <div class="top">
-      <h1>{mt('table.title')}</h1>
-      <button
-        type="button"
-        class="action"
-        onclick={() => router.go(`/closing/${defaultClosingMonth(app.today)}`)}
-      >
-        <Icon name="lock" size={18} />{mt('table.close')}
-      </button>
-      <button
-        type="button"
-        class="action primary"
-        aria-label={mt('table.addItem')}
-        onclick={() => router.go('/items/new')}
-      >
-        <Icon name="plus" size={20} stroke={3} />{mt('table.addItemLabel')}
-      </button>
+  <div class="top">
+    <h1>{mt('table.title')}</h1>
+    <button
+      type="button"
+      class="action"
+      onclick={() => router.go(`/closing/${defaultClosingMonth(app.today)}`)}
+    >
+      <Icon name="lock" size={18} />{mt('table.close')}
+    </button>
+    <button
+      type="button"
+      class="action primary"
+      aria-label={mt('table.addItem')}
+      onclick={() => router.go('/items/new')}
+    >
+      <Icon name="plus" size={20} stroke={3} />{mt('table.addItemLabel')}
+    </button>
+  </div>
+
+  {#if view && currency}
+    <div class="card">
+      <div class="scroller">
+        <table>
+          <caption class="sr">{mt('table.caption')}</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="stick head corner">{mt('table.colItem')}</th>
+              {#each view.columns as col (col.month)}
+                <th scope="col" class="head month" aria-current={col.isToday ? 'date' : undefined}>
+                  <span class="mlabel">
+                    {columnLabel(col.month, locale)}<span class="sr">
+                      {col.month.slice(0, 4)}
+                    </span>
+                  </span>
+                  {#if col.cellStatus === 'closed'}
+                    <span class="badge closed">
+                      <Icon name="lock" size={11} stroke={2.6} />{mt('table.badge.closed')}
+                    </span>
+                  {:else if col.isToday}
+                    <span class="badge current">{mt('table.badge.current')}</span>
+                  {:else if col.cellStatus === 'planned'}
+                    <span class="badge planned">{mt('table.badge.planned')}</span>
+                  {:else}
+                    <span class="badge actual">{mt('table.badge.actual')}</span>
+                  {/if}
+                </th>
+              {/each}
+            </tr>
+          </thead>
+          {#each view.blocks as block (block.id)}
+            <tbody>
+              <tr class="block">
+                <th scope="rowgroup" class="stick blocklabel">{mt(`table.block.${block.id}`)}</th>
+                <td colspan={colCount}></td>
+              </tr>
+              {#each block.rows as row (row.key)}
+                {@const sub = subText(row.sub)}
+                <tr>
+                  <th scope="row" class="stick rowlabel">
+                    <span class="name">{rowLabel(row)}</span>
+                    {#if sub}<span class="sub">{sub}</span>{/if}
+                  </th>
+                  {#each view.columns as col, i (col.month)}
+                    {@const value = row.values[i] ?? 0}
+                    <td class="num">
+                      {#if row.special === 'untracked'}
+                        <span class="plain {col.cellStatus}">
+                          <Amount units={value} {currency} {negativeWord} />
+                        </span>
+                      {:else}
+                        <ItemCell
+                          status={col.cellStatus}
+                          label={cellLabel(row, col.month, value, col.cellStatus)}
+                          onclick={() => router.go(row.target!(col.month))}
+                        >
+                          {#if value === 0}
+                            <span aria-hidden="true">–</span><span class="sr">
+                              {mt('table.noAmount')}
+                            </span>
+                          {:else}
+                            <Amount units={value} {currency} {negativeWord} />
+                          {/if}
+                        </ItemCell>
+                      {/if}
+                    </td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          {/each}
+          <tfoot>
+            <tr class="total">
+              <th scope="row" class="stick">{mt('table.total')}</th>
+              {#each view.totals as total, i (view.columns[i]!.month)}
+                <td class="num"><Amount units={total} {currency} {negativeWord} /></td>
+              {/each}
+            </tr>
+            <tr class="rest">
+              <th scope="row" class="stick">{mt('table.rest')}</th>
+              {#each view.rests as rest, i (view.columns[i]!.month)}
+                <td class="num" class:neg={rest < 0}>
+                  <span class="restvalue">
+                    {#if rest < 0}<Icon name="warning" size={15} stroke={2.8} />{/if}
+                    <Amount units={rest} {currency} {negativeWord} />
+                  </span>
+                </td>
+              {/each}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     </div>
 
-    {#if view && currency}
-      <div class="card">
-        <div class="scroller">
-          <table>
-            <caption class="sr">{mt('table.caption')}</caption>
-            <thead>
-              <tr>
-                <th scope="col" class="stick head corner">{mt('table.colItem')}</th>
-                {#each view.columns as col (col.month)}
-                  <th
-                    scope="col"
-                    class="head month"
-                    aria-current={col.isToday ? 'date' : undefined}
-                  >
-                    <span class="mlabel">
-                      {columnLabel(col.month, locale)}<span class="sr">
-                        {col.month.slice(0, 4)}
-                      </span>
-                    </span>
-                    {#if col.cellStatus === 'closed'}
-                      <span class="badge closed">
-                        <Icon name="lock" size={11} stroke={2.6} />{mt('table.badge.closed')}
-                      </span>
-                    {:else if col.isToday}
-                      <span class="badge current">{mt('table.badge.current')}</span>
-                    {:else if col.cellStatus === 'planned'}
-                      <span class="badge planned">{mt('table.badge.planned')}</span>
-                    {:else}
-                      <span class="badge actual">{mt('table.badge.actual')}</span>
-                    {/if}
-                  </th>
-                {/each}
-              </tr>
-            </thead>
-            {#each view.blocks as block (block.id)}
-              <tbody>
-                <tr class="block">
-                  <th scope="rowgroup" class="stick blocklabel">{mt(`table.block.${block.id}`)}</th>
-                  <td colspan={colCount}></td>
-                </tr>
-                {#each block.rows as row (row.key)}
-                  {@const sub = subText(row.sub)}
-                  <tr>
-                    <th scope="row" class="stick rowlabel">
-                      <span class="name">{rowLabel(row)}</span>
-                      {#if sub}<span class="sub">{sub}</span>{/if}
-                    </th>
-                    {#each view.columns as col, i (col.month)}
-                      {@const value = row.values[i] ?? 0}
-                      <td class="num">
-                        {#if row.special === 'untracked'}
-                          <span class="plain {col.cellStatus}">
-                            <Amount units={value} {currency} {negativeWord} />
-                          </span>
-                        {:else}
-                          <ItemCell
-                            status={col.cellStatus}
-                            label={cellLabel(row, col.month, value, col.cellStatus)}
-                            onclick={() => router.go(row.target!(col.month))}
-                          >
-                            {#if value === 0}
-                              <span aria-hidden="true">–</span><span class="sr">
-                                {mt('table.noAmount')}
-                              </span>
-                            {:else}
-                              <Amount units={value} {currency} {negativeWord} />
-                            {/if}
-                          </ItemCell>
-                        {/if}
-                      </td>
-                    {/each}
-                  </tr>
-                {/each}
-              </tbody>
-            {/each}
-            <tfoot>
-              <tr class="total">
-                <th scope="row" class="stick">{mt('table.total')}</th>
-                {#each view.totals as total, i (view.columns[i]!.month)}
-                  <td class="num"><Amount units={total} {currency} {negativeWord} /></td>
-                {/each}
-              </tr>
-              <tr class="rest">
-                <th scope="row" class="stick">{mt('table.rest')}</th>
-                {#each view.rests as rest, i (view.columns[i]!.month)}
-                  <td class="num" class:neg={rest < 0}>
-                    <span class="restvalue">
-                      {#if rest < 0}<Icon name="warning" size={15} stroke={2.8} />{/if}
-                      <Amount units={rest} {currency} {negativeWord} />
-                    </span>
-                  </td>
-                {/each}
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </div>
-
-      <ul class="legend">
-        <li>
-          <svg width="22" height="6" aria-hidden="true">
-            <line x1="0" y1="3" x2="22" y2="3" stroke="currentColor" stroke-width="3"></line>
-          </svg>{mt('table.legend.actual')}
-        </li>
-        <li>
-          <svg width="22" height="6" aria-hidden="true">
-            <line
-              x1="0"
-              y1="3"
-              x2="22"
-              y2="3"
-              stroke="currentColor"
-              stroke-width="3"
-              stroke-dasharray="4 3"
-            ></line>
-          </svg>{mt('table.legend.planned')}
-        </li>
-        <li><Icon name="lock" size={14} />{mt('table.legend.closed')}</li>
-        {#if view.blocks.some((b) => b.id === 'savings')}
-          <li>{mt('table.savingsNote')}</li>
-        {/if}
-      </ul>
-
-      {#if view.unlisted.length > 0}
-        <section class="unlisted" aria-labelledby="unlisted-title">
-          <h2 id="unlisted-title">{mt('table.unlisted')}</h2>
-          <p>{mt('table.unlistedHint')}</p>
-          <ul>
-            {#each view.unlisted as item (item.id)}
-              <li>
-                <button
-                  type="button"
-                  onclick={() => router.go(`/items/${encodeURIComponent(item.id)}`)}
-                >
-                  {item.label}
-                  <Icon name="chevron" size={16} stroke={2.4} />
-                </button>
-              </li>
-            {/each}
-          </ul>
-        </section>
+    <ul class="legend">
+      <li>
+        <svg width="22" height="6" aria-hidden="true">
+          <line x1="0" y1="3" x2="22" y2="3" stroke="currentColor" stroke-width="3"></line>
+        </svg>{mt('table.legend.actual')}
+      </li>
+      <li>
+        <svg width="22" height="6" aria-hidden="true">
+          <line
+            x1="0"
+            y1="3"
+            x2="22"
+            y2="3"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-dasharray="4 3"
+          ></line>
+        </svg>{mt('table.legend.planned')}
+      </li>
+      <li><Icon name="lock" size={14} />{mt('table.legend.closed')}</li>
+      {#if view.blocks.some((b) => b.id === 'savings')}
+        <li>{mt('table.savingsNote')}</li>
       {/if}
+    </ul>
+
+    {#if view.unlisted.length > 0}
+      <section class="unlisted" aria-labelledby="unlisted-title">
+        <h2 id="unlisted-title">{mt('table.unlisted')}</h2>
+        <p>{mt('table.unlistedHint')}</p>
+        <ul>
+          {#each view.unlisted as item (item.id)}
+            <li>
+              <button
+                type="button"
+                onclick={() => router.go(`/items/${encodeURIComponent(item.id)}`)}
+              >
+                {item.label}
+                <Icon name="chevron" size={16} stroke={2.4} />
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </section>
     {/if}
-  </Main>
+  {/if}
 </ScreenFrame>
 
 <style>

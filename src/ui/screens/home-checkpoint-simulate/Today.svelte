@@ -12,7 +12,6 @@
   import FitAmount from './FitAmount.svelte';
   import { incomeWordKey } from './income';
   import { wholeUnits } from './money-text';
-  import ScreenBody from './ScreenBody.svelte';
   import { agoText } from './text';
   import { todayModel, todayParts } from './today-model';
 
@@ -34,131 +33,130 @@
       ? 'ready stale-balance'
       : 'ready'
     : 'no-balance'}
+  gap={0.75}
 >
-  <ScreenBody gap={0.75}>
-    <div class="back">
-      <BackLink label={t('hcs.back.home')} onclick={() => router.go('/home')} />
-    </div>
-    <div class="title-row">
-      <h1>{t('hcs.today.title')}</h1>
-      <Badge>{formatWeekdayDay(app.today)}</Badge>
-    </div>
+  <div class="back">
+    <BackLink label={t('hcs.back.home')} onclick={() => router.go('/home')} />
+  </div>
+  <div class="title-row">
+    <h1>{t('hcs.today.title')}</h1>
+    <Badge>{formatWeekdayDay(app.today)}</Badge>
+  </div>
 
-    {#if model}
-      {#if model.staleBalanceDays !== undefined}
-        <Banner
-          tone="warning"
-          actionLabel={t('hcs.home.staleBalanceAction')}
-          onaction={() => router.go('/checkpoint')}
-        >
-          {t('hcs.home.staleBalance', { ago: agoText(model.staleBalanceDays) })}
-        </Banner>
-      {/if}
-      <Card
-        tone={model.roomPerDay > 0 && !model.belowMinimum ? 'mint' : 'coral'}
-        radius={26}
-        shadow={5}
-        padding="1.125rem 1.25rem"
-        element="section"
+  {#if model}
+    {#if model.staleBalanceDays !== undefined}
+      <Banner
+        tone="warning"
+        actionLabel={t('hcs.home.staleBalanceAction')}
+        onaction={() => router.go('/checkpoint')}
       >
-        <div class="hero">
-          <p class="label">{t('hcs.today.canSpend')}</p>
-          <div class="amount-row">
-            <FitAmount units={parts?.ceiling ?? 0} {currency} {negativeWord} max="3.75rem" inline />
-            <span class="per-day">{t('hcs.perDay')}</span>
-          </div>
-          <p class="sub">
-            {model.nextIncome
-              ? t('hcs.today.until', {
-                  income: t(incomeWordKey(model.nextIncome.type)),
-                  date: formatDay(model.nextIncome.date),
-                })
-              : t('hcs.today.untilNone')}
-          </p>
-        </div>
-      </Card>
-
-      {#if model.belowMinimum}
-        <p class="note" role="status">
-          {t('hcs.today.belowMinimum', { date: formatDay(model.lowPoint.date) })}
-        </p>
-      {:else if model.provisionActive}
-        <div class="detail">
-          <button
-            type="button"
-            class="detail-link"
-            aria-expanded={detailOpen}
-            aria-controls="today-detail"
-            onclick={() => (detailOpen = !detailOpen)}
-          >
-            {detailOpen ? t('hcs.today.detailHide') : t('hcs.today.detail')}
-          </button>
-          {#if detailOpen}
-            <p id="today-detail" class="note">
-              {t('hcs.today.detailBody', {
-                rate: formatAmount(parts?.rate ?? 0, currency),
-                room: formatAmount(parts?.room ?? 0, currency),
-              })}
-            </p>
-          {/if}
-        </div>
-      {:else}
-        <p class="note">{t('hcs.today.notEstimated')}</p>
-      {/if}
-
-      <div class="tiles">
-        <StatTile
-          label={t('hcs.today.endOfMonth')}
-          sub={t('hcs.onDay', { date: formatDay(model.endOfMonth.date) })}
-        >
-          <FitAmount
-            units={wholeUnits(model.endOfMonth.balance, exponent)}
-            {currency}
-            {negativeWord}
-            max="1.75rem"
-          />
-        </StatTile>
-        <StatTile
-          label={t('hcs.today.lowPoint')}
-          sub={t('hcs.onDay', { date: formatDay(model.lowPoint.date) })}
-        >
-          <FitAmount
-            units={wholeUnits(model.lowPoint.balance, exponent)}
-            {currency}
-            {negativeWord}
-            max="1.75rem"
-          />
-        </StatTile>
-      </div>
-
-      <section class="upcoming">
-        <h2>{t('hcs.today.upcoming')}</h2>
-        {#if model.upcoming.length > 0}
-          <Card radius={22} shadow={0} padding="0" element="div">
-            <ul>
-              {#each model.upcoming as u (u.date + u.itemId)}
-                <li>
-                  <span class="date" aria-hidden="true">
-                    <span class="day">{dayOfMonthOf(u.date)}</span>
-                    <span class="month">{formatMonthShort(monthOf(u.date))}</span>
-                  </span>
-                  <span class="what">
-                    <span class="sr">{formatDay(u.date)}</span>
-                    {u.label}
-                  </span>
-                  <span class="value"><Amount units={u.amount} {currency} {negativeWord} /></span>
-                </li>
-              {/each}
-            </ul>
-          </Card>
-        {:else}
-          <p class="note">{t('hcs.today.noUpcoming')}</p>
-        {/if}
-      </section>
-    {:else}
-      <p class="note">{t('hcs.noBalance.body')}</p>
+        {t('hcs.home.staleBalance', { ago: agoText(model.staleBalanceDays) })}
+      </Banner>
     {/if}
-  </ScreenBody>
+    <Card
+      tone={model.roomPerDay > 0 && !model.belowMinimum ? 'mint' : 'coral'}
+      radius={26}
+      shadow={5}
+      padding="1.125rem 1.25rem"
+      element="section"
+    >
+      <div class="hero">
+        <p class="label">{t('hcs.today.canSpend')}</p>
+        <div class="amount-row">
+          <FitAmount units={parts?.ceiling ?? 0} {currency} {negativeWord} max="3.75rem" inline />
+          <span class="per-day">{t('hcs.perDay')}</span>
+        </div>
+        <p class="sub">
+          {model.nextIncome
+            ? t('hcs.today.until', {
+                income: t(incomeWordKey(model.nextIncome.type)),
+                date: formatDay(model.nextIncome.date),
+              })
+            : t('hcs.today.untilNone')}
+        </p>
+      </div>
+    </Card>
+
+    {#if model.belowMinimum}
+      <p class="note" role="status">
+        {t('hcs.today.belowMinimum', { date: formatDay(model.lowPoint.date) })}
+      </p>
+    {:else if model.provisionActive}
+      <div class="detail">
+        <button
+          type="button"
+          class="detail-link"
+          aria-expanded={detailOpen}
+          aria-controls="today-detail"
+          onclick={() => (detailOpen = !detailOpen)}
+        >
+          {detailOpen ? t('hcs.today.detailHide') : t('hcs.today.detail')}
+        </button>
+        {#if detailOpen}
+          <p id="today-detail" class="note">
+            {t('hcs.today.detailBody', {
+              rate: formatAmount(parts?.rate ?? 0, currency),
+              room: formatAmount(parts?.room ?? 0, currency),
+            })}
+          </p>
+        {/if}
+      </div>
+    {:else}
+      <p class="note">{t('hcs.today.notEstimated')}</p>
+    {/if}
+
+    <div class="tiles">
+      <StatTile
+        label={t('hcs.today.endOfMonth')}
+        sub={t('hcs.onDay', { date: formatDay(model.endOfMonth.date) })}
+      >
+        <FitAmount
+          units={wholeUnits(model.endOfMonth.balance, exponent)}
+          {currency}
+          {negativeWord}
+          max="1.75rem"
+        />
+      </StatTile>
+      <StatTile
+        label={t('hcs.today.lowPoint')}
+        sub={t('hcs.onDay', { date: formatDay(model.lowPoint.date) })}
+      >
+        <FitAmount
+          units={wholeUnits(model.lowPoint.balance, exponent)}
+          {currency}
+          {negativeWord}
+          max="1.75rem"
+        />
+      </StatTile>
+    </div>
+
+    <section class="upcoming">
+      <h2>{t('hcs.today.upcoming')}</h2>
+      {#if model.upcoming.length > 0}
+        <Card radius={22} shadow={0} padding="0" element="div">
+          <ul>
+            {#each model.upcoming as u (u.date + u.itemId)}
+              <li>
+                <span class="date" aria-hidden="true">
+                  <span class="day">{dayOfMonthOf(u.date)}</span>
+                  <span class="month">{formatMonthShort(monthOf(u.date))}</span>
+                </span>
+                <span class="what">
+                  <span class="sr">{formatDay(u.date)}</span>
+                  {u.label}
+                </span>
+                <span class="value"><Amount units={u.amount} {currency} {negativeWord} /></span>
+              </li>
+            {/each}
+          </ul>
+        </Card>
+      {:else}
+        <p class="note">{t('hcs.today.noUpcoming')}</p>
+      {/if}
+    </section>
+  {:else}
+    <p class="note">{t('hcs.noBalance.body')}</p>
+  {/if}
 </ScreenFrame>
 
 <style>

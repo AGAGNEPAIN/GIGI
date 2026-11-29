@@ -12,7 +12,6 @@
   import FlowHeader from './FlowHeader.svelte';
   import { parseQueryDay } from './simulate-model';
   import { withQuery } from './query';
-  import ScreenBody from './ScreenBody.svelte';
 
   const app = getApp();
   const query = router.query;
@@ -56,48 +55,46 @@
   );
 </script>
 
-<ScreenFrame screen="ConfirmBalance" state="unusual">
-  <ScreenBody gap={1.125}>
-    <FlowHeader backLabel={t('common.back')} onback={back} title={t('hcs.checkpoint.title')} />
+<ScreenFrame screen="ConfirmBalance" state="unusual" gap={1.125}>
+  <FlowHeader backLabel={t('common.back')} onback={back} title={t('hcs.checkpoint.title')} />
 
-    {#if assessment && assessment.expected !== undefined && amount !== undefined && validDate}
-      <div class="intro">
-        <span class="mark" aria-hidden="true"><Icon name="warning" size={28} stroke={2.6} /></span>
-        <h1>{t('hcs.confirm.title')}</h1>
-        <p>{t('hcs.confirm.body')}</p>
-      </div>
+  {#if assessment && assessment.expected !== undefined && amount !== undefined && validDate}
+    <div class="intro">
+      <span class="mark" aria-hidden="true"><Icon name="warning" size={28} stroke={2.6} /></span>
+      <h1>{t('hcs.confirm.title')}</h1>
+      <p>{t('hcs.confirm.body')}</p>
+    </div>
 
-      <div class="cards">
-        <Card radius={22} shadow={0} padding="0.875rem 1rem" element="section">
-          <div class="figure">
-            <span class="label">{t('hcs.confirm.expected')}</span>
-            <span class="value">
-              <Amount units={assessment.expected} {currency} {negativeWord} />
-            </span>
-            <span class="label">{t('hcs.onDay', { date: formatDay(validDate) })}</span>
-          </div>
-        </Card>
-        <Card tone="yellow" radius={22} shadow={0} padding="0.875rem 1rem" element="section">
-          <div class="figure">
-            <span class="label strong">{t('hcs.confirm.entered')}</span>
-            <span class="value"><Amount units={amount} {currency} {negativeWord} /></span>
-            <span class="label bold">
-              {t('hcs.confirm.gap', {
-                amount: formatAmount(gap, currency, 'fr-FR', { signed: true }),
-              })}
-            </span>
-          </div>
-        </Card>
-      </div>
+    <div class="cards">
+      <Card radius={22} shadow={0} padding="0.875rem 1rem" element="section">
+        <div class="figure">
+          <span class="label">{t('hcs.confirm.expected')}</span>
+          <span class="value">
+            <Amount units={assessment.expected} {currency} {negativeWord} />
+          </span>
+          <span class="label">{t('hcs.onDay', { date: formatDay(validDate) })}</span>
+        </div>
+      </Card>
+      <Card tone="yellow" radius={22} shadow={0} padding="0.875rem 1rem" element="section">
+        <div class="figure">
+          <span class="label strong">{t('hcs.confirm.entered')}</span>
+          <span class="value"><Amount units={amount} {currency} {negativeWord} /></span>
+          <span class="label bold">
+            {t('hcs.confirm.gap', {
+              amount: formatAmount(gap, currency, 'fr-FR', { signed: true }),
+            })}
+          </span>
+        </div>
+      </Card>
+    </div>
 
-      <p class="note">{t('hcs.confirm.note')}</p>
+    <p class="note">{t('hcs.confirm.note')}</p>
 
-      <div class="actions">
-        <Button size="lg" onclick={confirm}>{t('hcs.confirm.yes')}</Button>
-        <Button variant="secondary" size="md" onclick={back}>{t('hcs.confirm.no')}</Button>
-      </div>
-    {/if}
-  </ScreenBody>
+    <div class="actions">
+      <Button size="lg" onclick={confirm}>{t('hcs.confirm.yes')}</Button>
+      <Button variant="secondary" size="md" onclick={back}>{t('hcs.confirm.no')}</Button>
+    </div>
+  {/if}
 </ScreenFrame>
 
 <style>

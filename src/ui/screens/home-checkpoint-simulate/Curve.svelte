@@ -8,7 +8,6 @@
   import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import BackLink from './BackLink.svelte';
-  import CurveFrame from './CurveFrame.svelte';
   import { monthAxis } from './chart-labels';
   import {
     curveModel,
@@ -19,7 +18,6 @@
     type Period,
   } from './curve-model';
   import { wholeUnits } from './money-text';
-  import ScreenBody from './ScreenBody.svelte';
   import { spokenDay } from './text';
 
   const app = getApp();
@@ -61,115 +59,111 @@
   }
 </script>
 
-<ScreenFrame screen="Curve" tab="home" state={model ? `ready months-${months}` : 'no-balance'}>
-  <ScreenBody gap={0.875}>
-    <div class="top">
-      <BackLink label={t('hcs.back.home')} onclick={() => router.go('/home')} />
-      {#if model}
-        <span class="last">
-          {t('hcs.curve.lastBalance', { date: formatDay(model.lastBalance.date) })}
-        </span>
-      {/if}
-    </div>
-    <h1>{t('hcs.curve.title')}</h1>
-
-    {#if model && cursor}
-      <div class="periods" role="group" aria-label={t('hcs.curve.period')}>
-        {#each PERIODS as p (p)}
-          <button
-            type="button"
-            class:on={months === p}
-            aria-pressed={months === p}
-            onclick={() => (months = p)}
-          >
-            {t('hcs.curve.months', { count: p })}
-          </button>
-        {/each}
-      </div>
-
-      <Card radius={22} padding="0.75rem 0.875rem 0.5rem" element="section">
-        <CurveFrame
-          values={model.points.map((p) => p.balance)}
-          height={190}
-          zoneLabel={t('hcs.curve.badge.zero')}
-          zeroLabel={formatAmount(0, currency)}
-          cursorIndex={index}
-        >
-          <CashCurve
-            series={[{ values: model.points.map((p) => p.balance), variant: 'main' }]}
-            label={curveLabel}
-            xLabels={monthAxis(model.points)}
-            markers={[
-              {
-                index,
-                tone: cursor.belowZero ? 'coral' : 'yellow',
-                text: `${formatDay(cursor.date)} · ${formatAmount(cursorAmount, currency)}`,
-              },
-            ]}
-            area
-            height={190}
-          />
-        </CurveFrame>
-        <div class="slider">
-          <span class="lbl" aria-hidden="true">
-            {t('hcs.curve.dateLabel')} · {formatDay(cursor.date)}
-          </span>
-          <input
-            type="range"
-            min="0"
-            max={model.points.length - 1}
-            step="1"
-            value={index}
-            aria-label={t('hcs.curve.cursor')}
-            aria-valuetext={valueText}
-            oninput={move}
-          />
-        </div>
-      </Card>
-
-      <section class="risky">
-        <h2>{t('hcs.curve.risky')}</h2>
-        {#if model.risky.length > 0}
-          <Card radius={22} shadow={0} padding="0" element="div">
-            <ul>
-              {#each model.risky as r (r.month)}
-                <li>
-                  <button type="button" onclick={() => router.go(`/risky-month/${r.month}`)}>
-                    <span class="what">
-                      <span class="month">{formatMonthYear(r.month)}</span>
-                      <span class="detail">
-                        {t('hcs.curve.riskyLow', {
-                          amount: formatAmount(
-                            wholeUnits(r.lowPoint.balance, currency.exponent),
-                            currency,
-                          ),
-                          date: formatDay(r.lowPoint.date),
-                        })}
-                      </span>
-                    </span>
-                    <span class="badge">
-                      <Icon name="warning" size={14} stroke={2.6} />
-                      {r.kind === 'zero'
-                        ? t('hcs.curve.badge.zero')
-                        : t('hcs.curve.badge.threshold')}
-                    </span>
-                    <Icon name="chevron" size={20} />
-                  </button>
-                </li>
-              {/each}
-            </ul>
-          </Card>
-        {/if}
-        {#if model.risky.length === 0}
-          <p class="note">{t('hcs.curve.none', { count: months })}</p>
-        {:else if model.risky.length === 1}
-          <p class="note">{t('hcs.curve.noOther', { count: months })}</p>
-        {/if}
-      </section>
-    {:else}
-      <p class="note">{t('hcs.curve.empty')}</p>
+<ScreenFrame
+  screen="Curve"
+  tab="home"
+  state={model ? `ready months-${months}` : 'no-balance'}
+  gap={0.875}
+>
+  <div class="top">
+    <BackLink label={t('hcs.back.home')} onclick={() => router.go('/home')} />
+    {#if model}
+      <span class="last">
+        {t('hcs.curve.lastBalance', { date: formatDay(model.lastBalance.date) })}
+      </span>
     {/if}
-  </ScreenBody>
+  </div>
+  <h1>{t('hcs.curve.title')}</h1>
+
+  {#if model && cursor}
+    <div class="periods" role="group" aria-label={t('hcs.curve.period')}>
+      {#each PERIODS as p (p)}
+        <button
+          type="button"
+          class:on={months === p}
+          aria-pressed={months === p}
+          onclick={() => (months = p)}
+        >
+          {t('hcs.curve.months', { count: p })}
+        </button>
+      {/each}
+    </div>
+
+    <Card radius={22} padding="0.75rem 0.875rem 0.5rem" element="section">
+      <CashCurve
+        zoneLabel={t('hcs.curve.badge.zero')}
+        zeroLabel={formatAmount(0, currency)}
+        cursorIndex={index}
+        series={[{ values: model.points.map((p) => p.balance), variant: 'main' }]}
+        label={curveLabel}
+        xLabels={monthAxis(model.points)}
+        markers={[
+          {
+            index,
+            tone: cursor.belowZero ? 'coral' : 'yellow',
+            text: `${formatDay(cursor.date)} · ${formatAmount(cursorAmount, currency)}`,
+          },
+        ]}
+        area
+        height={190}
+      />
+      <div class="slider">
+        <span class="lbl" aria-hidden="true">
+          {t('hcs.curve.dateLabel')} · {formatDay(cursor.date)}
+        </span>
+        <input
+          type="range"
+          min="0"
+          max={model.points.length - 1}
+          step="1"
+          value={index}
+          aria-label={t('hcs.curve.cursor')}
+          aria-valuetext={valueText}
+          oninput={move}
+        />
+      </div>
+    </Card>
+
+    <section class="risky">
+      <h2>{t('hcs.curve.risky')}</h2>
+      {#if model.risky.length > 0}
+        <Card radius={22} shadow={0} padding="0" element="div">
+          <ul>
+            {#each model.risky as r (r.month)}
+              <li>
+                <button type="button" onclick={() => router.go(`/risky-month/${r.month}`)}>
+                  <span class="what">
+                    <span class="month">{formatMonthYear(r.month)}</span>
+                    <span class="detail">
+                      {t('hcs.curve.riskyLow', {
+                        amount: formatAmount(
+                          wholeUnits(r.lowPoint.balance, currency.exponent),
+                          currency,
+                        ),
+                        date: formatDay(r.lowPoint.date),
+                      })}
+                    </span>
+                  </span>
+                  <span class="badge">
+                    <Icon name="warning" size={14} stroke={2.6} />
+                    {r.kind === 'zero' ? t('hcs.curve.badge.zero') : t('hcs.curve.badge.threshold')}
+                  </span>
+                  <Icon name="chevron" size={20} />
+                </button>
+              </li>
+            {/each}
+          </ul>
+        </Card>
+      {/if}
+      {#if model.risky.length === 0}
+        <p class="note">{t('hcs.curve.none', { count: months })}</p>
+      {:else if model.risky.length === 1}
+        <p class="note">{t('hcs.curve.noOther', { count: months })}</p>
+      {/if}
+    </section>
+  {:else}
+    <p class="note">{t('hcs.curve.empty')}</p>
+  {/if}
 </ScreenFrame>
 
 <style>

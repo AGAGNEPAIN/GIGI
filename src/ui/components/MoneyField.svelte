@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { groupDigits, stripGrouping } from '../amount-entry';
+
   interface Props {
     label: string;
     value: string;
@@ -19,6 +21,26 @@
   }: Props = $props();
   const id = $props.id();
   let input: HTMLInputElement | undefined = $state();
+
+  // The bound value is the raw text ("2400"); the field shows it grouped by thousands ("2 400") like the mockups.
+  const shown = $derived(groupDigits(stripGrouping(value ?? '')));
+
+  function typed(event: Event & { currentTarget: HTMLInputElement }) {
+    const el = event.currentTarget;
+    const caret = el.selectionStart ?? el.value.length;
+    const significant = stripGrouping(el.value.slice(0, caret)).length;
+    value = stripGrouping(el.value);
+    const display = groupDigits(value);
+    el.value = display;
+    // Keep the caret after the same characters (the grouping spaces moved).
+    let seen = 0;
+    let pos = 0;
+    while (pos < display.length && seen < significant) {
+      if (stripGrouping(display[pos] ?? '') !== '') seen += 1;
+      pos += 1;
+    }
+    el.setSelectionRange(pos, pos);
+  }
 </script>
 
 <!-- The whole box is the touch target: tapping anywhere in it focuses the input. -->
@@ -31,7 +53,8 @@
       type="text"
       inputmode={keypad ? 'none' : 'decimal'}
       autocomplete="off"
-      bind:value
+      value={shown}
+      oninput={typed}
       onchange={() => onchange?.(value)}
     />
     <span class="symbol">{currencySymbol}</span>

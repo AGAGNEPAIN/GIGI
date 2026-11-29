@@ -59,33 +59,31 @@
   }
 </script>
 
-<ScreenFrame {screen} state={canContinue ? 'ready' : 'incomplete'}>
-  <main>
-    <div class="head">
-      <ScreenHeader
-        backLabel={t('common.back')}
-        onback={() => void (onback ? onback() : session.back(step))}
-      >
-        {#snippet right()}<span class="count">
-            {t('onboarding.stepOf', { n, total: TOTAL_STEPS })}
-          </span>{/snippet}
-      </ScreenHeader>
-      <div class="bar">
-        <ProgressBar label={t('onboarding.progress')} value={n} max={TOTAL_STEPS} />
-      </div>
+<ScreenFrame {screen} gap={0.875} state={canContinue ? 'ready' : 'incomplete'}>
+  <div class="head">
+    <ScreenHeader
+      backLabel={t('common.back')}
+      onback={() => void (onback ? onback() : session.back(step))}
+    >
+      {#snippet right()}<span class="count">
+          {t('onboarding.stepOf', { n, total: TOTAL_STEPS })}
+        </span>{/snippet}
+    </ScreenHeader>
+    <div class="bar">
+      <ProgressBar label={t('onboarding.progress')} value={n} max={TOTAL_STEPS} />
     </div>
+  </div>
 
-    <div class="title">
-      <h1>{title}</h1>
-      {#if subtitle}<p>{subtitle}</p>{/if}
-    </div>
+  <div class="title">
+    <h1>{title}</h1>
+    {#if subtitle}<p>{subtitle}</p>{/if}
+  </div>
 
-    {@render children()}
-    <div class="end"></div>
-  </main>
+  {@render children()}
+  <div class="end"></div>
 
   {#snippet footer()}
-    <footer class="foot">
+    <div class="foot">
       {#if summary}<div class="summary">{@render summary()}</div>{/if}
       {#if hint && !canContinue}<p class="hint" role="status">{hint}</p>{/if}
       <Button disabled={!canContinue || busy} onclick={() => void proceed()}>
@@ -97,18 +95,11 @@
         </Button>
       {/if}
       <p class="autosave">{t('common.autosaved')}</p>
-    </footer>
+    </div>
   {/snippet}
 </ScreenFrame>
 
 <style>
-  main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    min-width: 0;
-  }
   .head {
     margin: -1.375rem -0.5rem 0;
     padding-top: 0.75rem;
@@ -128,7 +119,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
-    padding-top: 0.5rem;
+    padding-top: 0.625rem;
   }
   h1 {
     margin: 0;

@@ -3,21 +3,26 @@
   import { TabBar } from '../components';
   import { t } from '../i18n/index.svelte';
   import { router } from './router.svelte';
-  import { TAB_PATHS, type TabId } from './paths';
+  import { SCREEN_TABS, TAB_PATHS, type TabId } from './paths';
 
   interface Props {
     /** The `data-screen` name, as in flow-map.ts (the navigation test looks for it). */
     screen: string;
-    /** Shows the bottom tab bar with this tab marked as current. */
+    /** Shows the bottom tab bar with this tab marked as current (SCREEN_TABS wins for the screens it lists). */
     tab?: TabId;
     /** Extra state exposed for tests, e.g. the verdict ("yes" / "tight" / "no"). */
     state?: string;
+    /** Space between the blocks of the content, in rem (the mockups use 0.5 to 1.125). */
+    gap?: number;
+    /** Space above the content, in rem (the mockups use 0.625 to 1.5; default 1.375). */
+    top?: number;
     children: Snippet;
     /** Content pinned under the scrolling area (primary button, totals). */
     footer?: Snippet;
   }
-  let { screen, tab, state, children, footer }: Props = $props();
+  let { screen, tab, state, gap = 0.75, top = 1.375, children, footer }: Props = $props();
 
+  const currentTab = $derived(SCREEN_TABS[screen] ?? tab);
   const tabs = $derived([
     { id: 'home' as const, label: t('nav.home'), icon: 'home' as const },
     { id: 'table' as const, label: t('nav.table'), icon: 'table' as const },
@@ -27,21 +32,26 @@
 </script>
 
 <div class="frame" data-screen={screen} data-state={state}>
-  <div class="content">{@render children()}</div>
-  {#if footer}<div class="footer">{@render footer()}</div>{/if}
-  {#if tab}
+  <main>
+    <div class="content" style:gap="{gap}rem" style:padding-top="{top}rem">
+      {@render children()}
+    </div>
+    {#if footer}<div class="footer">{@render footer()}</div>{/if}
+  </main>
+  {#if currentTab}
     <TabBar
       label={t('nav.label')}
       {tabs}
-      current={tab}
+      current={currentTab}
       onselect={(id) => router.go(TAB_PATHS[id])}
     />
   {/if}
 </div>
 
 <style>
+  /* The mockups are 844 px tall: the tab bar is pinned at the bottom of the viewport, the page scrolls above it. */
   .frame {
-    min-height: 100dvh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     background: var(--bg);
@@ -49,15 +59,27 @@
     font-family: var(--font-body);
     font-variant-numeric: tabular-nums;
   }
+  main {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
   .content {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
     padding: 1.375rem 1.125rem 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .content > :global(*) {
+    flex-shrink: 0;
   }
   .footer {
+    flex: none;
     padding: 0.75rem 1.125rem 0.75rem;
   }
 </style>

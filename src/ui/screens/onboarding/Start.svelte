@@ -29,40 +29,38 @@
 
 {#if draft}
   <ScreenFrame screen="ResumeDraft" state={step}>
-    <main>
-      <div class="top">
-        <div class="logo" aria-hidden="true"><Icon name="check" size={34} stroke={3} /></div>
-        <h1>
-          {t('onboarding.resume.title')} <span class="mark">{t('onboarding.resume.mark')}</span>
-        </h1>
-        <p class="lead">{t('onboarding.resume.lead')}</p>
-      </div>
+    <div class="top">
+      <div class="logo" aria-hidden="true"><Icon name="check" size={34} stroke={3} /></div>
+      <h1>
+        {t('onboarding.resume.title')} <span class="mark">{t('onboarding.resume.mark')}</span>
+      </h1>
+      <p class="lead">{t('onboarding.resume.lead')}</p>
+    </div>
 
-      <section class="card" aria-label={t('onboarding.resume.progress')}>
-        <div class="row">
-          <span class="name">{t(`onboarding.stepName.${step}`)}</span>
-          <span class="count">{t('onboarding.stepOf', { n, total: TOTAL_STEPS })}</span>
-        </div>
-        <ProgressBar label={t('onboarding.resume.progress')} value={n} max={TOTAL_STEPS} />
-        <ul class="chips">
-          {#each doneSteps(step) as done (done)}
-            <li><Icon name="check" size={14} stroke={3} />{t(`onboarding.stepName.${done}`)}</li>
-          {/each}
-        </ul>
-        {#if when}
-          <p class="stamp">
-            {t('onboarding.resume.lastEdit', {
-              day: formatDay(when.day),
-              hour: when.hour,
-              minute: when.minute,
-            })}
-          </p>
-        {/if}
-      </section>
-    </main>
+    <section class="card" aria-label={t('onboarding.resume.progress')}>
+      <div class="row">
+        <span class="name">{t(`onboarding.stepName.${step}`)}</span>
+        <span class="count">{t('onboarding.stepOf', { n, total: TOTAL_STEPS })}</span>
+      </div>
+      <ProgressBar label={t('onboarding.resume.progress')} value={n} max={TOTAL_STEPS} />
+      <ul class="chips">
+        {#each doneSteps(step) as done (done)}
+          <li><Icon name="check" size={14} stroke={3} />{t(`onboarding.stepName.${done}`)}</li>
+        {/each}
+      </ul>
+      {#if when}
+        <p class="stamp">
+          {t('onboarding.resume.lastEdit', {
+            day: formatDay(when.day),
+            hour: when.hour,
+            minute: when.minute,
+          })}
+        </p>
+      {/if}
+    </section>
 
     {#snippet footer()}
-      <footer class="actions">
+      <div class="actions">
         <button type="button" class="primary" onclick={() => router.go(stepPath(step))}>
           {t('onboarding.resume.continue', { n })}
         </button>
@@ -70,99 +68,90 @@
           {t('onboarding.resume.restart')}
         </button>
         <p class="note">{t('onboarding.resume.restartNote')}</p>
-      </footer>
+      </div>
     {/snippet}
   </ScreenFrame>
 {:else}
   <ScreenFrame screen="Welcome">
-    <main>
-      <div class="top welcome">
-        <div class="logo big" aria-hidden="true">
-          <svg width="46" height="46" viewBox="0 0 44 44" fill="none">
-            <path
-              d="M5 30 L13 33 L16 12 L25 31 L29 10 L39 18"
-              stroke="var(--yellow)"
-              stroke-width="3.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </div>
-        <h1 class="big-title">
-          {t('onboarding.welcome.title')} <span class="mark">{t('onboarding.welcome.mark')}</span>
-        </h1>
-        <p class="lead">{t('onboarding.welcome.lead')}</p>
-      </div>
-
-      <div class="paths">
-        <button type="button" class="path violet" onclick={() => void startFromScratch()}>
-          <Icon name="plus" size={26} stroke={2.4} />
-          <span class="text">
-            {t('onboarding.welcome.start')}<span class="sub">
-              {t('onboarding.welcome.startSub')}
-            </span>
-          </span>
-        </button>
-        <button type="button" class="path" onclick={() => router.go('/import/file')}>
-          <svg
-            width="26"
-            height="26"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
+    <div class="top welcome">
+      <div class="logo big" aria-hidden="true">
+        <svg width="46" height="46" viewBox="0 0 44 44" fill="none">
+          <path
+            d="M5 30 L13 33 L16 12 L25 31 L29 10 L39 18"
+            stroke="var(--yellow)"
+            stroke-width="3.5"
             stroke-linecap="round"
             stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 15V4M8 8l4-4 4 4M5 15v4h14v-4" />
-          </svg>
-          <span class="text">
-            {t('onboarding.welcome.import')}<span class="sub">
-              {t('onboarding.welcome.importSub')}
-            </span>
-          </span>
-        </button>
-        <button type="button" class="path" onclick={() => router.go('/restore')}>
-          <svg
-            width="26"
-            height="26"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M4 12a8 8 0 108-8H8M8 4L5 7l3 3" />
-          </svg>
-          <span class="text">
-            {t('onboarding.welcome.restore')}<span class="sub">
-              {t('onboarding.welcome.restoreSub')}
-            </span>
-          </span>
-        </button>
+          />
+        </svg>
       </div>
+      <h1 class="big-title">
+        {t('onboarding.welcome.title')} <span class="mark">{t('onboarding.welcome.mark')}</span>
+      </h1>
+      <p class="lead">{t('onboarding.welcome.lead')}</p>
+    </div>
 
-      <div class="privacy">
-        <span class="pill">
-          <Icon name="lock" size={16} stroke={2.6} />{t('onboarding.welcome.local')}
+    <div class="paths">
+      <button type="button" class="path violet" onclick={() => void startFromScratch()}>
+        <Icon name="plus" size={26} stroke={2.4} />
+        <span class="text">
+          {t('onboarding.welcome.start')}<span class="sub">
+            {t('onboarding.welcome.startSub')}
+          </span>
         </span>
-        <p class="free">{t('onboarding.welcome.noAccount')}</p>
-      </div>
-    </main>
+      </button>
+      <button type="button" class="path" onclick={() => router.go('/import/file')}>
+        <svg
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 15V4M8 8l4-4 4 4M5 15v4h14v-4" />
+        </svg>
+        <span class="text">
+          {t('onboarding.welcome.import')}<span class="sub">
+            {t('onboarding.welcome.importSub')}
+          </span>
+        </span>
+      </button>
+      <button type="button" class="path" onclick={() => router.go('/restore')}>
+        <svg
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 12a8 8 0 108-8H8M8 4L5 7l3 3" />
+        </svg>
+        <span class="text">
+          {t('onboarding.welcome.restore')}<span class="sub">
+            {t('onboarding.welcome.restoreSub')}
+          </span>
+        </span>
+      </button>
+    </div>
+
+    <div class="privacy">
+      <span class="pill">
+        <Icon name="lock" size={16} stroke={2.6} />{t('onboarding.welcome.local')}
+      </span>
+      <p class="free">{t('onboarding.welcome.noAccount')}</p>
+    </div>
   </ScreenFrame>
 {/if}
 
 <style>
-  main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    min-width: 0;
-  }
   .top {
     display: flex;
     flex-direction: column;

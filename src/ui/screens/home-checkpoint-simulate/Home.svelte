@@ -17,12 +17,10 @@
   import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import { monthAxis } from './chart-labels';
-  import CurveFrame from './CurveFrame.svelte';
   import FitAmount from './FitAmount.svelte';
   import { homeStateTokens, homeView } from './home-model';
   import { incomeWordKey } from './income';
   import { wholeUnits } from './money-text';
-  import ScreenBody from './ScreenBody.svelte';
   import { agoText } from './text';
 
   const app = getApp();
@@ -63,161 +61,157 @@
   const first = $derived(view?.riskyMonths[0]);
 </script>
 
-<ScreenFrame screen="Home" tab="home" state={homeStateTokens(view)}>
-  <ScreenBody gap={banners ? 0.5 : 0.875}>
-    <div class="top">
-      <LogoChip />
-      <button type="button" class="link" onclick={() => router.go('/today')}>
-        {t('hcs.home.todayLink')}
-      </button>
-      <Badge>{formatMonthYear(monthOf(view ? view.points[0]!.date : app.today))}</Badge>
-    </div>
+<ScreenFrame
+  screen="Home"
+  tab="home"
+  state={homeStateTokens(view)}
+  gap={banners ? 0.5 : 0.875}
+  top={banners ? 0.625 : 1.25}
+>
+  <div class="top">
+    <LogoChip />
+    <button type="button" class="link" onclick={() => router.go('/today')}>
+      {t('hcs.home.todayLink')}
+    </button>
+    <Badge>{formatMonthYear(monthOf(view ? view.points[0]!.date : app.today))}</Badge>
+  </div>
 
-    {#if view}
-      {#if view.staleBalanceDays !== undefined}
-        <Banner
-          tone="warning"
-          actionLabel={t('hcs.home.staleBalanceAction')}
-          onaction={() => router.go('/checkpoint')}
-        >
-          {t('hcs.home.staleBalance', { ago: agoText(view.staleBalanceDays) })}
-        </Banner>
-      {/if}
-      {#if view.staleBackupDays !== undefined}
-        <Banner
-          actionLabel={t('hcs.home.staleBackupAction')}
-          onaction={() => router.go('/settings')}
-        >
-          {t('hcs.home.staleBackup', { ago: agoText(view.staleBackupDays) })}
-        </Banner>
-      {/if}
-      {#if view.estimate}
-        <div class="estimate">
-          <Icon name="warning" size={20} stroke={2.4} />
-          <div>
-            <strong>{t('hcs.home.estimate.title')}</strong>
-            {t('hcs.home.estimate.body')}
-          </div>
-        </div>
-      {/if}
-
-      <Card
-        {tone}
-        radius={26}
-        shadow={5}
-        padding={banners ? '1rem 1.25rem 1.125rem' : '1.25rem 1.25rem 1.125rem'}
-        element="section"
+  {#if view}
+    {#if view.staleBalanceDays !== undefined}
+      <Banner
+        tone="warning"
+        actionLabel={t('hcs.home.staleBalanceAction')}
+        onaction={() => router.go('/checkpoint')}
       >
-        <div class="hero">
-          <div class="label-row">
-            <h1>{t('hcs.home.remaining')}</h1>
-            {#if view.estimate}<span class="chip">{t('hcs.home.estimateChip')}</span>{/if}
-          </div>
+        {t('hcs.home.staleBalance', { ago: agoText(view.staleBalanceDays) })}
+      </Banner>
+    {/if}
+    {#if view.staleBackupDays !== undefined}
+      <Banner actionLabel={t('hcs.home.staleBackupAction')} onaction={() => router.go('/settings')}>
+        {t('hcs.home.staleBackup', { ago: agoText(view.staleBackupDays) })}
+      </Banner>
+    {/if}
+    {#if view.estimate}
+      <div class="estimate">
+        <Icon name="warning" size={20} stroke={2.4} />
+        <div>
+          <strong>{t('hcs.home.estimate.title')}</strong>
+          {t('hcs.home.estimate.body')}
+        </div>
+      </div>
+    {/if}
+
+    <Card
+      {tone}
+      radius={26}
+      shadow={5}
+      padding={banners ? '1rem 1.25rem 1.125rem' : '1.25rem 1.25rem 1.125rem'}
+      element="section"
+    >
+      <div class="hero">
+        <div class="label-row">
+          <h1>{t('hcs.home.remaining')}</h1>
+          {#if view.estimate}<span class="chip">{t('hcs.home.estimateChip')}</span>{/if}
+        </div>
+        <FitAmount
+          units={wholeUnits(view.endOfMonth.balance, currency.exponent)}
+          {currency}
+          {negativeWord}
+          max={banners ? '3.75rem' : '4.25rem'}
+        />
+        <p class="sub">{heroSub}</p>
+        {#if first}
+          <button
+            type="button"
+            class="risk"
+            onclick={() => router.go(`/risky-month/${first.month}`)}
+          >
+            <Icon name="warning" size={16} stroke={2.6} />
+            {t('hcs.home.riskBadge')}
+          </button>
+        {:else if !view.estimate}
+          <div class="ok"><Badge tone="ok">{t('hcs.home.noRisk')}</Badge></div>
+        {/if}
+      </div>
+    </Card>
+
+    {#if !view.estimate}
+      <div class="tiles">
+        <StatTile
+          label={t('hcs.home.lowPoint')}
+          sub={t('hcs.onDay', { date: formatDay(view.lowPoint.date) })}
+        >
           <FitAmount
-            units={wholeUnits(view.endOfMonth.balance, currency.exponent)}
+            units={wholeUnits(view.lowPoint.balance, currency.exponent)}
             {currency}
             {negativeWord}
-            max={banners ? '3.75rem' : '4.25rem'}
+            max="1.75rem"
           />
-          <p class="sub">{heroSub}</p>
-          {#if first}
-            <button
-              type="button"
-              class="risk"
-              onclick={() => router.go(`/risky-month/${first.month}`)}
-            >
-              <Icon name="warning" size={16} stroke={2.6} />
-              {t('hcs.home.riskBadge')}
-            </button>
-          {:else if !view.estimate}
-            <div class="ok"><Badge tone="ok">{t('hcs.home.noRisk')}</Badge></div>
-          {/if}
-        </div>
-      </Card>
-
-      {#if !view.estimate}
-        <div class="tiles">
-          <StatTile
-            label={t('hcs.home.lowPoint')}
-            sub={t('hcs.onDay', { date: formatDay(view.lowPoint.date) })}
-          >
-            <FitAmount
-              units={wholeUnits(view.lowPoint.balance, currency.exponent)}
-              {currency}
-              {negativeWord}
-              max="1.75rem"
-            />
-          </StatTile>
-          <StatTile
-            label={t('hcs.home.lastBalance')}
-            sub={t('hcs.onDay', { date: formatDay(view.lastBalance.date) })}
-          >
-            <FitAmount units={view.lastBalance.amount} {currency} {negativeWord} max="1.75rem" />
-          </StatTile>
-        </div>
-      {/if}
-
-      <Card radius={22} padding="0.75rem 0.875rem 0.5rem" element="section">
-        <div class="curve-head">
-          <h2>{t('hcs.home.next12')}</h2>
-          <button type="button" class="link small" onclick={() => router.go('/curve')}>
-            {view.estimate ? t('hcs.home.estimateSeeCurve') : t('hcs.home.seeCurve')}
-          </button>
-        </div>
-        <CurveFrame
-          values={view.points.map((p) => p.balance)}
-          height={100}
-          zoneLabel={t('hcs.curve.badge.zero')}
-          zeroLabel={formatAmount(0, currency)}
+        </StatTile>
+        <StatTile
+          label={t('hcs.home.lastBalance')}
+          sub={t('hcs.onDay', { date: formatDay(view.lastBalance.date) })}
         >
-          <CashCurve
-            series={[
-              {
-                values: view.points.map((p) => p.balance),
-                variant: view.estimate ? 'compare' : 'main',
-              },
-            ]}
-            label={curveLabel}
-            xLabels={monthAxis(view.points)}
-            markers={[
-              {
-                index: view.lowIndex,
-                tone: view.lowPoint.balance < 0 ? 'coral' : 'yellow',
-                text:
-                  view.lowPoint.balance < 0
-                    ? formatAmount(wholeUnits(view.lowPoint.balance, currency.exponent), currency)
-                    : undefined,
-              },
-            ]}
-            area={!view.estimate}
-          />
-        </CurveFrame>
-      </Card>
+          <FitAmount units={view.lastBalance.amount} {currency} {negativeWord} max="1.75rem" />
+        </StatTile>
+      </div>
+    {/if}
 
-      {#if view.estimate}
-        <Card tone="mint" radius={20} shadow={4} padding="0.75rem 1rem" element="section">
-          <div class="ask">
-            <h2>{t('hcs.home.askBalance.title')}</h2>
-            <p>{t('hcs.home.askBalance.body')}</p>
-          </div>
-        </Card>
-      {/if}
-    {:else}
+    <Card radius={22} padding="0.75rem 0.875rem 0.5rem" element="section">
+      <div class="curve-head">
+        <h2>{t('hcs.home.next12')}</h2>
+        <button type="button" class="link small" onclick={() => router.go('/curve')}>
+          {view.estimate ? t('hcs.home.estimateSeeCurve') : t('hcs.home.seeCurve')}
+        </button>
+      </div>
+      <CashCurve
+        zoneLabel={t('hcs.curve.badge.zero')}
+        zeroLabel={formatAmount(0, currency)}
+        series={[
+          {
+            values: view.points.map((p) => p.balance),
+            variant: view.estimate ? 'compare' : 'main',
+          },
+        ]}
+        label={curveLabel}
+        xLabels={monthAxis(view.points)}
+        markers={[
+          {
+            index: view.lowIndex,
+            tone: view.lowPoint.balance < 0 ? 'coral' : 'yellow',
+            text:
+              view.lowPoint.balance < 0
+                ? formatAmount(wholeUnits(view.lowPoint.balance, currency.exponent), currency)
+                : undefined,
+          },
+        ]}
+        area={!view.estimate}
+      />
+    </Card>
+
+    {#if view.estimate}
       <Card tone="mint" radius={20} shadow={4} padding="0.75rem 1rem" element="section">
         <div class="ask">
-          <h1>{t('hcs.noBalance.title')}</h1>
-          <p>{t('hcs.noBalance.body')}</p>
+          <h2>{t('hcs.home.askBalance.title')}</h2>
+          <p>{t('hcs.home.askBalance.body')}</p>
         </div>
       </Card>
     {/if}
+  {:else}
+    <Card tone="mint" radius={20} shadow={4} padding="0.75rem 1rem" element="section">
+      <div class="ask">
+        <h1>{t('hcs.noBalance.title')}</h1>
+        <p>{t('hcs.noBalance.body')}</p>
+      </div>
+    </Card>
+  {/if}
 
-    <div class="actions">
-      <Button size="lg" onclick={() => router.go('/checkpoint')}>{t('hcs.update')}</Button>
-      <Button variant="secondary" size="md" onclick={() => router.go('/simulate')}>
-        {t('hcs.canIAfford')}
-      </Button>
-    </div>
-  </ScreenBody>
+  <div class="actions">
+    <Button size="lg" onclick={() => router.go('/checkpoint')}>{t('hcs.update')}</Button>
+    <Button variant="secondary" size="md" onclick={() => router.go('/simulate')}>
+      {t('hcs.canIAfford')}
+    </Button>
+  </div>
 </ScreenFrame>
 
 <style>

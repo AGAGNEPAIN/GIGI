@@ -5,7 +5,6 @@
   import { Icon } from '../../components';
   import type { IconName } from '../../components/Icon.svelte';
   import FormHeader from './FormHeader.svelte';
-  import Main from './Main.svelte';
   import { cancelTarget, prefillQuery } from './item-form-model';
   import { mt } from './t';
 
@@ -24,25 +23,23 @@
 </script>
 
 <ScreenFrame screen="NewItem">
-  <Main>
-    <FormHeader
-      backLabel={mt('new.cancel')}
-      title={mt('new.title')}
-      onback={() => router.go(cancelTarget(router.query))}
-    />
-    <h1>{mt('new.heading')}</h1>
-    <div class="list">
-      {#each types as { type, icon } (type)}
-        <button type="button" onclick={() => router.go(pathOf[type] + prefillQuery(router.query))}>
-          <span class="icon"><Icon name={icon} size={24} /></span>
-          <span class="text">
-            <span class="name">{mt(`type.${type}`)}</span>
-            <span class="hint">{mt(`type.${type}.hint`)}</span>
-          </span>
-        </button>
-      {/each}
-    </div>
-  </Main>
+  <FormHeader
+    backLabel={mt('new.cancel')}
+    title={mt('new.title')}
+    onback={() => router.go(cancelTarget(router.query))}
+  />
+  <h1>{mt('new.heading')}</h1>
+  <div class="list">
+    {#each types as { type, icon } (type)}
+      <button type="button" onclick={() => router.go(pathOf[type] + prefillQuery(router.query))}>
+        <span class="icon"><Icon name={icon} size={24} /></span>
+        <span class="text">
+          <span class="name">{mt(`type.${type}`)}</span>
+          <span class="hint">{mt(`type.${type}.hint`)}</span>
+        </span>
+      </button>
+    {/each}
+  </div>
 </ScreenFrame>
 
 <style>

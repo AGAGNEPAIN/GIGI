@@ -44,6 +44,7 @@
   let day = $state(5);
   let notifications = $state(true);
   let lock = $state(false);
+  let approved = $state(false);
   let label = $state('Loyer ou crédit');
   let rent = $state(true);
   let water = $state(false);
@@ -170,6 +171,14 @@
     </Card>
     <Card padding="0 0.875rem" radius={16} shadow={0}>
       <Toggle label="Verrouillage" bind:checked={lock} />
+    </Card>
+    <Card padding="0 0.875rem" radius={16} shadow={0}>
+      <Toggle
+        controlled
+        label="Mode contrôlé"
+        checked={approved}
+        onchange={(on) => (approved = on)}
+      />
     </Card>
   </div>
 

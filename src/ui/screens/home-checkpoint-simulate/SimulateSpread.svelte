@@ -10,7 +10,6 @@
   import { t } from '../../i18n/index.svelte';
   import BackLink from './BackLink.svelte';
   import { wholeUnits } from './money-text';
-  import ScreenBody from './ScreenBody.svelte';
   import SimChart from './SimChart.svelte';
   import {
     INSTALLMENT_CHOICES,
@@ -66,90 +65,89 @@
   screen="SimulateSpread"
   tab="simulate"
   state={view ? view.verdict : outcome?.kind === 'out-of-range' ? 'out-of-range' : 'empty'}
+  gap={0.75}
 >
-  <ScreenBody gap={0.75}>
-    <div class="top">
-      <BackLink label={t('hcs.back.simulate')} onclick={backToSimulate} />
+  <div class="top">
+    <BackLink label={t('hcs.back.simulate')} onclick={backToSimulate} />
+  </div>
+  <h1>{t('hcs.spread.title')}</h1>
+
+  {#if amount !== undefined && view && plan}
+    <p class="intro">
+      {t('hcs.spread.intro', {
+        amount: formatAmount(amount, currency),
+        date: formatDay(date),
+      })}
+    </p>
+
+    <div class="choices" role="group" aria-label={t('hcs.spread.count')}>
+      {#each INSTALLMENT_CHOICES as n (n)}
+        <button
+          type="button"
+          class:on={installments === n}
+          aria-pressed={installments === n}
+          onclick={() => (installments = n)}
+        >
+          <span class="n">{n}</span>
+          <span class="unit">{t('hcs.spread.monthsUnit')}</span>
+        </button>
+      {/each}
     </div>
-    <h1>{t('hcs.spread.title')}</h1>
 
-    {#if amount !== undefined && view && plan}
-      <p class="intro">
-        {t('hcs.spread.intro', {
-          amount: formatAmount(amount, currency),
-          date: formatDay(date),
-        })}
-      </p>
-
-      <div class="choices" role="group" aria-label={t('hcs.spread.count')}>
-        {#each INSTALLMENT_CHOICES as n (n)}
-          <button
-            type="button"
-            class:on={installments === n}
-            aria-pressed={installments === n}
-            onclick={() => (installments = n)}
-          >
-            <span class="n">{n}</span>
-            <span class="unit">{t('hcs.spread.monthsUnit')}</span>
-          </button>
-        {/each}
+    <Card radius={22} shadow={0} padding="0.75rem 1rem" element="section">
+      <div class="plan">
+        <span>
+          {plan.equal
+            ? t('hcs.spread.installments', { count: installments })
+            : t('hcs.spread.installmentsApprox', { count: installments })}
+        </span>
+        <span class="part">
+          <Amount units={plan.first} {currency} {negativeWord} />
+        </span>
       </div>
+    </Card>
 
-      <Card radius={22} shadow={0} padding="0.75rem 1rem" element="section">
-        <div class="plan">
-          <span>
-            {plan.equal
-              ? t('hcs.spread.installments', { count: installments })
-              : t('hcs.spread.installmentsApprox', { count: installments })}
-          </span>
-          <span class="part">
-            <Amount units={plan.first} {currency} {negativeWord} />
-          </span>
-        </div>
-      </Card>
+    <Verdict verdict={view.verdict} {title}>
+      {t('hcs.sim.lowest')}
+      <strong><Amount units={lowWhole} {currency} {negativeWord} /></strong>
+      {t('hcs.onDay', { date: formatDay(view.low.date) })}
+    </Verdict>
 
-      <Verdict verdict={view.verdict} {title}>
-        {t('hcs.sim.lowest')}
-        <strong><Amount units={lowWhole} {currency} {negativeWord} /></strong>
-        {t('hcs.onDay', { date: formatDay(view.low.date) })}
-      </Verdict>
-
-      {#if view.moved}
-        <p class="basis">{t('hcs.sim.movedTo', { date: formatDay(view.effectiveDate) })}</p>
-      {/if}
-
-      <SimChart {view} {currency} label={curveLabel} withLabel={t('hcs.sim.legendWithSpread')} />
-
-      {#if view.verdict === 'no' && view.suggestedDate}
-        <p class="basis">
-          {t('hcs.sim.passesFrom')} <mark>{formatDay(view.suggestedDate)}</mark>
-        </p>
-      {:else if view.verdict === 'no'}
-        <p class="basis">{t('hcs.sim.neverPasses', { date: formatDay(view.horizonEnd) })}</p>
-      {/if}
-
-      {#if view.provision !== 'active'}
-        <p class="basis">
-          <b>{t('hcs.sim.unreliable.title')}</b>
-          {view.provision === 'disabled'
-            ? t('hcs.sim.unreliable.disabled')
-            : t('hcs.sim.unreliable.body')}
-        </p>
-      {/if}
-
-      <div class="add">
-        <Button size="lg" onclick={() => router.go(itemLink(input))}>{t('hcs.spread.add')}</Button>
-      </div>
-    {:else if amount !== undefined && outcome?.kind === 'out-of-range'}
-      <p class="basis" role="alert">
-        {t('hcs.sim.outOfRange', { date: formatDay(outcome.lastDay) })}
-      </p>
-    {:else if amount !== undefined && data && data.checkpoints.length === 0}
-      <p class="basis">{t('hcs.sim.noBalance')}</p>
-    {:else}
-      <p class="basis">{t('hcs.sim.spreadNeedsAmount')}</p>
+    {#if view.moved}
+      <p class="basis">{t('hcs.sim.movedTo', { date: formatDay(view.effectiveDate) })}</p>
     {/if}
-  </ScreenBody>
+
+    <SimChart {view} {currency} label={curveLabel} withLabel={t('hcs.sim.legendWithSpread')} />
+
+    {#if view.verdict === 'no' && view.suggestedDate}
+      <p class="basis">
+        {t('hcs.sim.passesFrom')} <mark>{formatDay(view.suggestedDate)}</mark>
+      </p>
+    {:else if view.verdict === 'no'}
+      <p class="basis">{t('hcs.sim.neverPasses', { date: formatDay(view.horizonEnd) })}</p>
+    {/if}
+
+    {#if view.provision !== 'active'}
+      <p class="basis">
+        <b>{t('hcs.sim.unreliable.title')}</b>
+        {view.provision === 'disabled'
+          ? t('hcs.sim.unreliable.disabled')
+          : t('hcs.sim.unreliable.body')}
+      </p>
+    {/if}
+
+    <div class="add">
+      <Button size="lg" onclick={() => router.go(itemLink(input))}>{t('hcs.spread.add')}</Button>
+    </div>
+  {:else if amount !== undefined && outcome?.kind === 'out-of-range'}
+    <p class="basis" role="alert">
+      {t('hcs.sim.outOfRange', { date: formatDay(outcome.lastDay) })}
+    </p>
+  {:else if amount !== undefined && data && data.checkpoints.length === 0}
+    <p class="basis">{t('hcs.sim.noBalance')}</p>
+  {:else}
+    <p class="basis">{t('hcs.sim.spreadNeedsAmount')}</p>
+  {/if}
 </ScreenFrame>
 
 <style>
