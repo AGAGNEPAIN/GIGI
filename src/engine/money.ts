@@ -50,17 +50,21 @@ export class Money {
     if (ratios.every((r) => r === 0)) throw new RangeError('allocate: ratios sum to zero');
     return allocate(this.d, ratios).map((p) => new Money(p));
   }
-  /** Builds the decimal string from integers (no floats) and hands it to Intl for layout only. */
-  format(locale = 'fr-FR'): string {
+  /**
+   * Builds the decimal string from integers (no floats) and hands it to Intl for layout only.
+   * `trimZeros` drops the decimals of whole amounts ("2 460 €" instead of "2 460,00 €").
+   */
+  format(locale = 'fr-FR', opts: { trimZeros?: boolean } = {}): string {
     const { amount, currency } = toSnapshot(this.d);
     const e = currency.exponent;
     const abs = String(Math.abs(amount)).padStart(e + 1, '0');
     const decimal = (amount < 0 ? '-' : '') + (e ? `${abs.slice(0, -e)}.${abs.slice(-e)}` : abs);
+    const digits = opts.trimZeros && amount % 10 ** e === 0 ? 0 : e;
     return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: currency.code,
-      minimumFractionDigits: e,
-      maximumFractionDigits: e,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     }).format(decimal as unknown as number);
   }
 }

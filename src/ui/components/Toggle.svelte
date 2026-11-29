@@ -1,0 +1,87 @@
+<script lang="ts">
+  interface Props {
+    label: string;
+    checked: boolean;
+    onchange?: (checked: boolean) => void;
+  }
+  let { label, checked = $bindable(), onchange }: Props = $props();
+  const id = $props.id();
+  function toggle() {
+    checked = !checked;
+    onchange?.(checked);
+  }
+</script>
+
+<div class="row">
+  <span class="label" id="{id}-label">{label}</span>
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-labelledby="{id}-label"
+    class="track"
+    class:on={checked}
+    onclick={toggle}
+  >
+    <span class="knob"></span>
+  </button>
+</div>
+
+<style>
+  .row {
+    min-height: 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-weight: 600;
+    font-size: 0.9375rem;
+  }
+  .track {
+    flex: none;
+    width: 3.25rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+  }
+  .track::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 3.25rem;
+    height: 1.875rem;
+    margin-top: -0.9375rem;
+    box-sizing: border-box;
+    border-radius: 999px;
+    border: 2px solid var(--border-color);
+    background: var(--card);
+  }
+  .track.on::before {
+    background: var(--violet);
+  }
+  .knob {
+    position: absolute;
+    top: 50%;
+    left: 0.125rem;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin-top: -0.6875rem;
+    border-radius: 50%;
+    box-sizing: border-box;
+    background: var(--ink);
+  }
+  .on .knob {
+    left: auto;
+    right: 0.125rem;
+    background: var(--yellow);
+    border: 2px solid var(--border-color);
+  }
+  .track:focus-visible {
+    outline-offset: 0;
+  }
+</style>

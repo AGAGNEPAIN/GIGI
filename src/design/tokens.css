@@ -1,11 +1,12 @@
-/* Style C: exact tokens from the mockups README. */
-:root {
-  --font-heading: 'Space Grotesk Variable', 'Space Grotesk', Inter, system-ui, sans-serif;
-  --font-body: 'Inter Variable', Inter, system-ui, sans-serif;
-
+/* Style C: exact tokens from the mockups. Light by default; dark follows the system unless data-theme is set.
+   data-theme works on any element (the component catalogue shows both themes side by side). */
+:root,
+[data-theme='light'] {
   --bg: #f1ecff;
   --card: #ffffff;
   --ink: #14121f;
+  --on-accent: #14121f;
+  --on-violet: #ffffff;
   --yellow: #ffd84d;
   --violet: #6c4cf1;
   --violet-text: #4b2fc9;
@@ -15,41 +16,75 @@
   --mint: #a7f0cf;
   --text-secondary: #4a4658;
   --separator: #e3dcf7;
-  --border-color: var(--ink);
-  color-scheme: light dark;
-
+  --border-color: #14121f;
+  --surface-2: #e1d8ff;
+  --curve-fill: #cfc3ff;
+  --negative-zone: #ffc9b8;
+  /* Derived tokens live in each theme block: a custom property is resolved where it is declared,
+     so declaring them once on :root would freeze the light colours inside dark panels. */
   --border: 2.5px solid var(--border-color);
+  --shadow-3: 3px 3px 0 var(--ink);
   --shadow-4: 4px 4px 0 var(--ink);
   --shadow-5: 5px 5px 0 var(--ink);
+  color-scheme: light;
+}
+
+:root {
+  --font-heading: 'Space Grotesk Variable', 'Space Grotesk', Inter, system-ui, sans-serif;
+  /* The mockups render all text in Space Grotesk (Inter is only the fallback). */
+  --font-body: 'Space Grotesk Variable', 'Space Grotesk', Inter, system-ui, sans-serif;
+
   --radius-s: 16px;
   --radius-m: 20px;
   --radius-l: 26px;
   --min-target: 44px;
 }
 
-/* Dark mode: follows the system unless data-theme is set explicitly. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
+  :root:not([data-theme]) {
     --bg: #14121f;
     --card: #221f36;
     --ink: #f6f3ff;
     --border-color: #f6f3ff;
-    --text-secondary: #c4bfd6;
-    --violet-text: #b9a9ff;
+    --text-secondary: #b9b3cc;
+    --violet-text: #b7a6ff;
     --separator: #3a3555;
+    --surface-2: #2f2a4d;
+    --curve-fill: #2a2645;
+    --negative-zone: #5b2f33;
+    /* Derived tokens live in each theme block: a custom property is resolved where it is declared,
+       so declaring them once on :root would freeze the light colours inside dark panels. */
+    --border: 2.5px solid var(--border-color);
+    --shadow-3: 3px 3px 0 var(--ink);
+    --shadow-4: 4px 4px 0 var(--ink);
+    --shadow-5: 5px 5px 0 var(--ink);
     color-scheme: dark;
   }
 }
-:root[data-theme='dark'] {
+[data-theme='dark'] {
   --bg: #14121f;
   --card: #221f36;
   --ink: #f6f3ff;
-  --border-color: #f6f3ff;
-  --text-secondary: #c4bfd6;
-  --violet-text: #b9a9ff;
+  --on-accent: #14121f;
+  --on-violet: #ffffff;
+  --yellow: #ffd84d;
+  --violet: #6c4cf1;
+  --violet-text: #b7a6ff;
+  --violet-light: #c9bdfb;
+  --coral: #ff9b7a;
+  --coral-light: #ffc9b8;
+  --mint: #a7f0cf;
+  --text-secondary: #b9b3cc;
   --separator: #3a3555;
+  --border-color: #f6f3ff;
+  --surface-2: #2f2a4d;
+  --curve-fill: #2a2645;
+  --negative-zone: #5b2f33;
+  /* Derived tokens live in each theme block: a custom property is resolved where it is declared,
+     so declaring them once on :root would freeze the light colours inside dark panels. */
+  --border: 2.5px solid var(--border-color);
+  --shadow-3: 3px 3px 0 var(--ink);
+  --shadow-4: 4px 4px 0 var(--ink);
+  --shadow-5: 5px 5px 0 var(--ink);
   color-scheme: dark;
-}
-:root[data-theme='light'] {
-  color-scheme: light;
 }

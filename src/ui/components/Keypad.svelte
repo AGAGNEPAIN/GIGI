@@ -1,0 +1,71 @@
+<script lang="ts">
+  import Icon from './Icon.svelte';
+  export type KeypadKey =
+    { type: 'digit'; digit: string } | { type: 'minus' } | { type: 'backspace' };
+  interface Props {
+    minusLabel: string;
+    backspaceLabel: string;
+    onpress: (key: KeypadKey) => void;
+  }
+  let { minusLabel, backspaceLabel, onpress }: Props = $props();
+  const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+</script>
+
+<div class="keypad">
+  {#each digits as d (d)}
+    <button type="button" onclick={() => onpress({ type: 'digit', digit: d })}>{d}</button>
+  {/each}
+  <button
+    type="button"
+    class="minus"
+    aria-label={minusLabel}
+    onclick={() => onpress({ type: 'minus' })}
+  >
+    −
+  </button>
+  <button type="button" onclick={() => onpress({ type: 'digit', digit: '0' })}>0</button>
+  <button
+    type="button"
+    class="back"
+    aria-label={backspaceLabel}
+    onclick={() => onpress({ type: 'backspace' })}
+  >
+    <Icon name="backspace" size={26} />
+  </button>
+</div>
+
+<style>
+  .keypad {
+    background: var(--surface-2);
+    border-top: var(--border);
+    padding: 10px 10px 22px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  button {
+    min-height: 3.25rem;
+    border: 2px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--card);
+    font-family: inherit;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .minus {
+    background: var(--yellow);
+    color: var(--on-accent);
+    font-size: 1.625rem;
+    font-weight: 700;
+  }
+  .back {
+    background: var(--coral-light);
+    color: var(--on-accent);
+  }
+</style>
