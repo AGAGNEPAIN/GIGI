@@ -20,7 +20,7 @@
     parseQueryDay,
     parseQueryInstallments,
     simulateLink,
-    simulateView,
+    simulateOutcome,
   } from './simulate-model';
 
   const app = getApp();
@@ -34,7 +34,8 @@
   let installments = $state<number>(parseQueryInstallments(query.installments));
 
   const input = $derived({ amount, date, mode: 'spread' as const, installments });
-  const view = $derived(data ? simulateView(data, input) : undefined);
+  const outcome = $derived(data ? simulateOutcome(data, input) : undefined);
+  const view = $derived(outcome?.kind === 'ready' ? outcome.view : undefined);
   const plan = $derived(amount !== undefined ? installmentPlan(amount, installments) : undefined);
   const lowWhole = $derived(view ? wholeUnits(view.low.balance, currency.exponent) : 0);
   const title = $derived(
@@ -61,7 +62,11 @@
   }
 </script>
 
-<ScreenFrame screen="SimulateSpread" tab="simulate" state={view ? view.verdict : 'empty'}>
+<ScreenFrame
+  screen="SimulateSpread"
+  tab="simulate"
+  state={view ? view.verdict : outcome?.kind === 'out-of-range' ? 'out-of-range' : 'empty'}
+>
   <ScreenBody gap={0.75}>
     <div class="top">
       <BackLink label={t('hcs.back.simulate')} onclick={backToSimulate} />
@@ -109,7 +114,19 @@
         {t('hcs.onDay', { date: formatDay(view.low.date) })}
       </Verdict>
 
+      {#if view.moved}
+        <p class="basis">{t('hcs.sim.movedTo', { date: formatDay(view.effectiveDate) })}</p>
+      {/if}
+
       <SimChart {view} {currency} label={curveLabel} withLabel={t('hcs.sim.legendWithSpread')} />
+
+      {#if view.verdict === 'no' && view.suggestedDate}
+        <p class="basis">
+          {t('hcs.sim.passesFrom')} <mark>{formatDay(view.suggestedDate)}</mark>
+        </p>
+      {:else if view.verdict === 'no'}
+        <p class="basis">{t('hcs.sim.neverPasses', { date: formatDay(view.horizonEnd) })}</p>
+      {/if}
 
       {#if view.provision !== 'active'}
         <p class="basis">
@@ -123,6 +140,12 @@
       <div class="add">
         <Button size="lg" onclick={() => router.go(itemLink(input))}>{t('hcs.spread.add')}</Button>
       </div>
+    {:else if amount !== undefined && outcome?.kind === 'out-of-range'}
+      <p class="basis" role="alert">
+        {t('hcs.sim.outOfRange', { date: formatDay(outcome.lastDay) })}
+      </p>
+    {:else if amount !== undefined && data && data.checkpoints.length === 0}
+      <p class="basis">{t('hcs.sim.noBalance')}</p>
     {:else}
       <p class="basis">{t('hcs.sim.spreadNeedsAmount')}</p>
     {/if}
@@ -195,6 +218,13 @@
     font-weight: 500;
     color: var(--text-secondary);
     padding: 0 2px;
+  }
+  mark {
+    background: var(--yellow);
+    color: var(--on-accent);
+    font-weight: 700;
+    border-radius: 4px;
+    padding: 0 4px;
   }
   .add {
     margin-top: auto;

@@ -1,0 +1,122 @@
+import {
+  addDays,
+  addMonths,
+  clampedDay,
+  dayOfMonthOf,
+  endOfMonth,
+  monthOf,
+  type Day,
+} from './dates';
+import { Money } from './money';
+import { dailyRate } from './untracked';
+import { curve, latestCheckpoint, lowPoint, type Addition, type CurvePoint } from './projection';
+import type { Purchase, Simulation, Verdict } from './simulation';
+import type { BudgetData } from './types';
+
+/** Last day of the curve that `simulate` works on (the end of the `months`-th month from the last balance). */
+export function simulationEnd(d: BudgetData, months = 12): Day | undefined {
+  const anchor = latestCheckpoint(d);
+  return anchor ? endOfMonth(addMonths(monthOf(anchor.date), months - 1)) : undefined;
+}
+
+/** The day the purchase is really counted on: a date on or before the last balance moves to the next day. */
+export function effectivePurchaseDate(d: BudgetData, date: Day): Day | undefined {
+  const anchor = latestCheckpoint(d);
+  if (!anchor) return undefined;
+  return date <= anchor.date ? addDays(anchor.date, 1) : date;
+}
+
+function additionsFor(p: Purchase, date: Day, last: Day): Addition[] {
+  const day = dayOfMonthOf(date);
+  const dates: Day[] = [];
+  const count =
+    p.mode === 'once'
+      ? 1
+      : p.mode === 'spread'
+        ? (p.installments ?? 1)
+        : (p.installments ?? Infinity);
+  for (let i = 0; i < count; i++) {
+    const x = i === 0 ? date : clampedDay(addMonths(monthOf(date), i), day);
+    if (x > last) break;
+    dates.push(x);
+  }
+  const amounts =
+    p.mode === 'spread'
+      ? Money.fromMinorUnits(p.amount)
+          .allocate(Array(p.installments ?? 1).fill(1))
+          .map((m) => m.minorUnits)
+      : dates.map(() => p.amount);
+  return dates.map((x, i) => ({ date: x, amount: -amounts[i]! }));
+}
+
+function apply(without: CurvePoint[], additions: Addition[]): CurvePoint[] {
+  const byDay = new Map<Day, number>();
+  for (const a of additions) byDay.set(a.date, (byDay.get(a.date) ?? 0) + a.amount);
+  let cumulative = 0;
+  return without.map((p) => {
+    cumulative += byDay.get(p.date) ?? 0;
+    return { date: p.date, balance: p.balance + cumulative };
+  });
+}
+
+/**
+ * "Can I afford it?" like `simulate`, but the verdict, the lowest point and the suggested date only look at days from
+ * the purchase on: a dip that is already in the forecast before the purchase says nothing about the purchase.
+ * The purchase must not be dated after the last day of the curve (the caller checks with `simulationEnd`).
+ */
+export function simulateFromPurchase(
+  d: BudgetData,
+  purchase: Purchase,
+  horizonMonths = 12,
+): Simulation {
+  const anchor = latestCheckpoint(d);
+  if (!anchor) throw new Error('simulate: no checkpoint');
+  if (!Number.isSafeInteger(purchase.amount) || purchase.amount <= 0)
+    throw new RangeError('simulate: amount must be a positive integer');
+  if (!Number.isInteger(horizonMonths) || horizonMonths < 1)
+    throw new RangeError('simulate: horizonMonths must be an integer >= 1');
+  if (
+    purchase.installments !== undefined &&
+    (!Number.isInteger(purchase.installments) || purchase.installments < 1)
+  )
+    throw new RangeError('simulate: installments must be an integer >= 1');
+  const without = curve(d, horizonMonths);
+  const last = without.at(-1)!.date;
+  const effectiveDate = effectivePurchaseDate(d, purchase.date)!;
+  if (effectiveDate > last) throw new RangeError('simulate: purchase after the last day');
+  const withPurchase = apply(without, additionsFor(purchase, effectiveDate, last));
+  const r = dailyRate(d);
+  const rate = Math.round(r.rate);
+  const { minBalance, overdraft } = d.budget;
+  const margin = 3 * rate; // "tight": less than 3 days of untracked spending above the minimum
+  const from = (c: CurvePoint[], day: Day) => c.filter((p) => p.date >= day);
+  const low = lowPoint(from(withPurchase, effectiveDate));
+  const verdict: Verdict =
+    low.balance < minBalance - overdraft
+      ? 'no'
+      : low.balance < minBalance + margin
+        ? 'tight'
+        : 'yes';
+
+  let suggestedDate: Day | undefined;
+  if (verdict === 'no') {
+    for (let day = addDays(effectiveDate, 1); day <= last; day = addDays(day, 1)) {
+      const candidate = from(apply(without, additionsFor(purchase, day, last)), day);
+      if (lowPoint(candidate).balance >= minBalance) {
+        suggestedDate = day;
+        break;
+      }
+    }
+  }
+  return {
+    verdict,
+    lowPoint: low,
+    lowPointWithout: lowPoint(from(without, effectiveDate)),
+    curveWith: withPurchase,
+    curveWithout: without,
+    dailyRate: rate,
+    provisionMissing: !r.active,
+    effectiveDate,
+    suggestedDate,
+  };
+}

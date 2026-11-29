@@ -6,7 +6,6 @@ import {
   dayOfMonthOf,
   Money,
   monthOf,
-  simulate,
   type BudgetData,
   type CurvePoint,
   type Day,
@@ -14,6 +13,11 @@ import {
   type Simulation,
   type Verdict,
 } from '../../../engine';
+import {
+  effectivePurchaseDate,
+  simulateFromPurchase,
+  simulationEnd,
+} from '../../../engine/simulation-from';
 import { withQuery } from './query';
 
 export type SimMode = Purchase['mode'];
@@ -77,6 +81,10 @@ export interface SimulateView {
   lowIndex: number;
   suggestedDate?: Day;
   effectiveDate: Day;
+  /** The purchase was dated on or before the last balance, so it is counted on `effectiveDate` instead. */
+  moved: boolean;
+  /** Last day the simulation looks at (the curve is shorter than 12 months when the balance is not recent). */
+  horizonEnd: Day;
   /** Untracked spending counted by the calculation, minor units per day. */
   dailyRate: number;
   provision: 'active' | 'disabled' | 'missing';
@@ -97,10 +105,16 @@ function lastPaymentDay(input: SimulateInput, effective: Day): Day {
   return clampedDay(addMonths(monthOf(effective), months), dayOfMonthOf(effective));
 }
 
-/** The verdict and curves for the form; undefined without an amount or without a balance to start from. */
-export function simulateView(d: BudgetData, input: SimulateInput): SimulateView | undefined {
+export type SimulateOutcome =
+  | { kind: 'empty' }
+  /** The purchase (or its last installment) is after the last day of the forecast: no verdict can be given. */
+  | { kind: 'out-of-range'; effectiveDate: Day; lastDay: Day }
+  | { kind: 'ready'; view: SimulateView };
+
+/** The verdict and curves for the form, or why there are none. */
+export function simulateOutcome(d: BudgetData, input: SimulateInput): SimulateOutcome {
   if (input.amount === undefined || input.amount <= 0 || d.checkpoints.length === 0)
-    return undefined;
+    return { kind: 'empty' };
   const purchase: Purchase = {
     amount: input.amount,
     date: input.date,
@@ -108,15 +122,18 @@ export function simulateView(d: BudgetData, input: SimulateInput): SimulateView 
     installments:
       input.mode === 'spread' ? (input.installments ?? DEFAULT_INSTALLMENTS) : undefined,
   };
+  const effective = effectivePurchaseDate(d, input.date)!;
+  const last = simulationEnd(d)!;
+  if (effective > last || lastPaymentDay(input, effective) > last)
+    return { kind: 'out-of-range', effectiveDate: effective, lastDay: last };
   let sim: Simulation;
   try {
-    sim = simulate(d, purchase);
+    sim = simulateFromPurchase(d, purchase);
   } catch {
-    return undefined;
+    return { kind: 'empty' };
   }
   const rate = dailyRate(d);
   const start = sim.effectiveDate;
-  const last = sim.curveWith.at(-1)!.date;
   const end = windowEnd(start, sim.lowPoint.date, lastPaymentDay(input, start), last);
   const inWindow = (p: CurvePoint) => p.date >= start && p.date <= end;
   const withPurchase = sim.curveWith.filter(inWindow);
@@ -126,17 +143,28 @@ export function simulateView(d: BudgetData, input: SimulateInput): SimulateView 
     withPurchase.findIndex((p) => p.date === sim.lowPoint.date),
   );
   return {
-    verdict: sim.verdict,
-    low: sim.lowPoint,
-    lowWithout: sim.lowPointWithout,
-    withPurchase,
-    withoutPurchase,
-    lowIndex,
-    suggestedDate: sim.suggestedDate,
-    effectiveDate: sim.effectiveDate,
-    dailyRate: sim.dailyRate,
-    provision: rate.active ? 'active' : rate.reason === 'disabled' ? 'disabled' : 'missing',
+    kind: 'ready',
+    view: {
+      verdict: sim.verdict,
+      low: sim.lowPoint,
+      lowWithout: sim.lowPointWithout,
+      withPurchase,
+      withoutPurchase,
+      lowIndex,
+      suggestedDate: sim.suggestedDate,
+      effectiveDate: sim.effectiveDate,
+      moved: sim.effectiveDate !== input.date,
+      horizonEnd: last,
+      dailyRate: sim.dailyRate,
+      provision: rate.active ? 'active' : rate.reason === 'disabled' ? 'disabled' : 'missing',
+    },
   };
+}
+
+/** The verdict and curves for the form; undefined without an amount, without a balance, or out of the forecast. */
+export function simulateView(d: BudgetData, input: SimulateInput): SimulateView | undefined {
+  const outcome = simulateOutcome(d, input);
+  return outcome.kind === 'ready' ? outcome.view : undefined;
 }
 
 /**

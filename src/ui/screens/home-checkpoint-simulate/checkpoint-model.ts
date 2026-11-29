@@ -1,7 +1,7 @@
 import {
   assessBalance,
   dailyRate,
-  diffDays,
+  effectiveCheckpoints,
   type BalanceAssessment,
   type BudgetData,
   type Checkpoint,
@@ -33,17 +33,20 @@ export function groupEntry(text: string): string {
   return `${negative ? '-' : ''}${grouped}${fraction === undefined ? '' : `,${fraction}`}`;
 }
 
-/** What a typed or pasted text becomes: digits, one comma, a leading minus; spaces and other symbols are dropped. */
+/**
+ * What a typed or pasted text becomes: digits, one comma, a leading minus; spaces and other symbols are dropped.
+ * The decimal separator is the last "." or "," when it is the only one of its kind and is followed by at most two
+ * digits ("1.184,50", "1,184.50", "12.5"); every other "." or "," is a thousands separator ("2.000", "1.234.567").
+ */
 export function cleanEntry(text: string): string {
   const negative = /^\s*[-\u2212]/.test(text);
-  const body = text.replace(/\./g, ',').replace(/[^\d,]/g, '');
-  const firstComma = body.indexOf(',');
-  const normalized =
-    firstComma < 0
-      ? body
-      : body.slice(0, firstComma + 1) + body.slice(firstComma + 1).replace(/,/g, '');
-  const [whole = '', fraction] = normalized.split(',');
-  const trimmed = fraction === undefined ? whole : `${whole},${fraction.slice(0, EXPONENT)}`;
+  const body = text.replace(/[^\d.,]/g, '');
+  const at = Math.max(body.lastIndexOf('.'), body.lastIndexOf(','));
+  const alone = at >= 0 && body.split(body[at]!).length === 2;
+  // "0,125" is a fraction too: nothing before it can be a group of thousands.
+  const isDecimal = alone && (body.length - at - 1 <= EXPONENT || body.slice(0, at) === '0');
+  const whole = (isDecimal ? body.slice(0, at) : body).replace(/[.,]/g, '');
+  const trimmed = isDecimal ? `${whole},${body.slice(at + 1, at + 1 + EXPONENT)}` : whole;
   return `${negative ? '-' : ''}${trimmed}`;
 }
 
@@ -80,6 +83,16 @@ function without(d: BudgetData, id: string | undefined): BudgetData {
   return id === undefined ? d : { ...d, checkpoints: d.checkpoints.filter((c) => c.id !== id) };
 }
 
+/**
+ * The budget as the engine measures it: without the checkpoint being edited, and keeping only the checkpoints the
+ * engine keeps (a balance less than 7 days after the last kept one is merged with the next interval). The checks
+ * below then compare a new balance with the last KEPT checkpoint, like the untracked-spending measure does.
+ */
+function kept(d: BudgetData, id: string | undefined): BudgetData {
+  const rest = without(d, id);
+  return { ...rest, checkpoints: effectiveCheckpoints(rest.checkpoints) };
+}
+
 /** Is the balance plausible? (`first` / `consistent` / `unusual` / `recent`, from the engine.) */
 export function assessEntry(
   d: BudgetData,
@@ -87,13 +100,18 @@ export function assessEntry(
   amount: number,
   editingId?: string,
 ): BalanceAssessment {
-  return assessBalance(without(d, editingId), date, amount);
+  return assessBalance(kept(d, editingId), date, amount);
 }
 
-/** Days between the previous balance and `date` when it is less than 7 days, else undefined. */
+/** Days between the last kept balance and `date` when it is less than 7 days, else undefined. */
 export function recentGap(d: BudgetData, date: Day, editingId?: string): number | undefined {
-  const a = assessBalance(without(d, editingId), date, 0);
+  const a = assessBalance(kept(d, editingId), date, 0);
   return a.state === 'recent' ? a.days : undefined;
+}
+
+/** Another balance already has this date: saving replaces it (one balance per day). */
+export function sameDayConflict(d: BudgetData, date: Day, editingId?: string): boolean {
+  return d.checkpoints.some((c) => c.date === date && c.id !== editingId);
 }
 
 export function nextCheckpointId(d: BudgetData): string {
@@ -143,16 +161,17 @@ export interface SavedModel {
 
 /**
  * The "saved" screen: the checkpoint just saved (by id, else the latest) and what GIGI learned from it.
- * A balance less than 7 days after the previous one is merged with the next interval, so nothing is measured yet.
+ * A balance less than 7 days after the last kept one is merged with the next interval, so nothing is measured yet.
+ * An id that no longer exists (the balance was deleted) gives undefined: the screen must not describe another balance.
  */
 export function savedModel(d: BudgetData, id: string | undefined): SavedModel | undefined {
   const ordered = [...d.checkpoints].sort((a, b) => (a.date < b.date ? -1 : 1));
-  const saved = (id !== undefined ? ordered.find((c) => c.id === id) : undefined) ?? ordered.at(-1);
+  const saved = id !== undefined ? ordered.find((c) => c.id === id) : ordered.at(-1);
   if (!saved) return undefined;
-  const before = ordered.filter((c) => c.date < saved.date).at(-1);
+  const isKept = effectiveCheckpoints(ordered).some((c) => c.id === saved.id);
   const rate = dailyRate(d);
   let feedback: SavedFeedback;
-  if (before && diffDays(before.date, saved.date) < 7) feedback = { kind: 'recent' };
+  if (!isKept) feedback = { kind: 'recent' };
   else if (rate.active) feedback = { kind: 'rate', perDay: Math.round(rate.rate) };
   else if (rate.reason === 'disabled') feedback = { kind: 'disabled' };
   else feedback = { kind: 'not-estimated' };

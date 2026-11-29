@@ -59,6 +59,8 @@ export const homeCheckpointSimulateFr = {
     'Dont {rate} par jour de dépenses courantes prévues (déjà comptées dans vos prévisions) et {room} par jour de marge en plus.', // added
   'hcs.today.notEstimated':
     'Vos dépenses non suivies ne sont pas encore estimées : le chiffre ci-dessus est moins fiable.', // added
+  'hcs.today.belowMinimum':
+    'Votre solde prévu passe sous votre marge de sécurité le {date} : il n’y a pas de marge à dépenser d’ici là.', // added
   'hcs.today.endOfMonth': 'Fin de mois',
   'hcs.today.lowPoint': 'Point le plus bas',
   'hcs.today.upcoming': 'Prochaines échéances',
@@ -121,6 +123,7 @@ export const homeCheckpointSimulateFr = {
     'Votre dernier solde date d’{ago}. Il sera pris en compte avec le suivant.',
   'hcs.checkpoint.validate': 'Valider mon solde',
   'hcs.checkpoint.errorEmpty': 'Saisissez un montant.', // added
+  'hcs.checkpoint.sameDay': 'Vous avez déjà un solde à cette date : il sera remplacé par celui-ci.', // added
   'hcs.checkpoint.errorFuture': 'Choisissez une date qui n’est pas dans le futur.', // added
 
   // Confirm
@@ -184,7 +187,11 @@ export const homeCheckpointSimulateFr = {
   'hcs.sim.comfort2': 'confortablement positif',
   'hcs.sim.comfort3': 'tout au long de la période.',
   'hcs.sim.passesFrom': 'Ça passe à partir du',
-  'hcs.sim.neverPasses': 'Ça ne passe à aucune date des 12 prochains mois.', // added
+  'hcs.sim.neverPasses': 'Ça ne passe à aucune date jusqu’au {date}.', // added
+  'hcs.sim.outOfRange':
+    'Cet achat dépasse la période prévue, qui s’arrête le {date}. Choisissez une date plus proche ou mettez votre solde à jour.', // added
+  'hcs.sim.movedTo': 'Compté le {date}, le lendemain de votre dernier solde.', // added
+  'hcs.sim.noBalance': 'Indiquez d’abord votre solde réel pour voir le verdict.', // added
   'hcs.sim.tightHint': 'Marge faible : un imprévu suffirait à passer sous zéro.',
   'hcs.sim.spreadButton': 'Étaler l’achat',
   'hcs.sim.basis': 'Calcul basé sur {amount} par jour de dépenses non suivies.',

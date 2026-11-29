@@ -17,6 +17,7 @@
     parseQuerySigned,
     pressKey,
     recentGap,
+    sameDayConflict,
     type EntryProblem,
   } from './checkpoint-model';
   import FlowHeader from './FlowHeader.svelte';
@@ -44,6 +45,7 @@
 
   const amount = $derived(entryAmount(text));
   const gap = $derived(data ? recentGap(data, date, editing?.id) : undefined);
+  const sameDay = $derived(data ? sameDayConflict(data, date, editing?.id) : false);
   const stateName = $derived(gap !== undefined ? 'recent' : editing ? 'edit' : 'new');
   const dateText = $derived(
     date === app.today
@@ -67,8 +69,12 @@
       return;
     }
     saving = true;
-    const id = await saveCheckpoint(app, { id: editing?.id, date, amount });
-    router.go(`/checkpoint/saved?id=${encodeURIComponent(id)}`);
+    try {
+      const id = await saveCheckpoint(app, { id: editing?.id, date, amount });
+      router.go(`/checkpoint/saved?id=${encodeURIComponent(id)}`);
+    } finally {
+      saving = false;
+    }
   }
 </script>
 
@@ -105,6 +111,10 @@
       <p class="recent">{t('hcs.checkpoint.recent', { ago: agoText(gap) })}</p>
     {:else}
       <p class="hint">{t('hcs.checkpoint.negativeHint')}</p>
+    {/if}
+
+    {#if sameDay}
+      <p class="recent" role="status">{t('hcs.checkpoint.sameDay')}</p>
     {/if}
 
     {#if problem}

@@ -24,6 +24,11 @@
   const rows = $derived(data ? historyRows(data) : []);
   const onlyOne = $derived(rows.length <= 1);
 
+  // The balance just saved was deleted (here or elsewhere): there is nothing left to describe, go back home.
+  $effect(() => {
+    if (data && !model) router.replace('/home');
+  });
+
   let toDelete = $state<string | undefined>(undefined);
   const deleting = $derived(rows.find((r) => r.id === toDelete));
 

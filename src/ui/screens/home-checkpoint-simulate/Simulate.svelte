@@ -18,7 +18,7 @@
     parseQueryDay,
     parseQueryMode,
     simulateLink,
-    simulateView,
+    simulateOutcome,
     type SimMode,
   } from './simulate-model';
 
@@ -44,7 +44,8 @@
     return units !== undefined && units > 0 ? units : undefined;
   });
   const input = $derived({ amount, date, mode });
-  const view = $derived(data ? simulateView(data, input) : undefined);
+  const outcome = $derived(data ? simulateOutcome(data, input) : undefined);
+  const view = $derived(outcome?.kind === 'ready' ? outcome.view : undefined);
   const verdictTitle = $derived(
     view
       ? view.verdict === 'yes'
@@ -80,7 +81,11 @@
   }
 </script>
 
-<ScreenFrame screen="Simulate" tab="simulate" state={view ? view.verdict : 'empty'}>
+<ScreenFrame
+  screen="Simulate"
+  tab="simulate"
+  state={view ? view.verdict : outcome?.kind === 'out-of-range' ? 'out-of-range' : 'empty'}
+>
   <ScreenBody gap={0.75}>
     <h1>{t('hcs.sim.title')}</h1>
 
@@ -112,6 +117,10 @@
 
     {#if needsAmount}<p class="hint" role="alert">{t('hcs.sim.spreadNeedsAmount')}</p>{/if}
 
+    {#if view?.moved}
+      <p class="hint">{t('hcs.sim.movedTo', { date: formatDay(view.effectiveDate) })}</p>
+    {/if}
+
     {#if view}
       <Verdict verdict={view.verdict} title={verdictTitle}>
         {t('hcs.sim.lowest')}
@@ -135,7 +144,7 @@
             {:else if view.suggestedDate}
               {t('hcs.sim.passesFrom')} <mark>{formatDay(view.suggestedDate)}</mark>
             {:else}
-              {t('hcs.sim.neverPasses')}
+              {t('hcs.sim.neverPasses', { date: formatDay(view.horizonEnd) })}
             {/if}
           </p>
           {#if mode === 'once' && amount !== undefined}
@@ -172,6 +181,12 @@
           {t('hcs.sim.addItem')}
         </Button>
       </div>
+    {:else if outcome?.kind === 'out-of-range'}
+      <p class="card" role="alert">
+        {t('hcs.sim.outOfRange', { date: formatDay(outcome.lastDay) })}
+      </p>
+    {:else if data && data.checkpoints.length === 0}
+      <p class="basis">{t('hcs.sim.noBalance')}</p>
     {:else}
       <p class="basis">{t('hcs.sim.empty')}</p>
     {/if}

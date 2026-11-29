@@ -739,3 +739,39 @@ test.describe('without any balance', () => {
     await expect(screen(page, 'Home')).toContainText('Estimation sans dépenses non suivies.');
   });
 });
+
+test.describe('review fixes', () => {
+  test('a purchase beyond the forecast gives a message, never a verdict', async ({ page }) => {
+    await open(page, 'fiction', '/simulate?amount=30000&date=2028-01-15');
+    const sim = screen(page, 'Simulate');
+    await expect(sim).toHaveAttribute('data-state', 'out-of-range');
+    await expect(sim).toContainText('dépasse la période prévue');
+  });
+
+  test('a purchase dated before the last balance shows the day it is counted on', async ({
+    page,
+  }) => {
+    await open(page, 'fiction', '/simulate?amount=30000&date=2026-11-10');
+    await expect(screen(page, 'Simulate')).toContainText('Compté le 16 nov.');
+  });
+
+  test('a balance on a day that already has one warns before saving', async ({ page }) => {
+    await open(page, 'fiction', '/checkpoint?amount=100000&date=2026-11-15');
+    await expect(screen(page, 'Checkpoint')).toContainText('Vous avez déjà un solde à cette date');
+  });
+
+  test('a stale balance older than 13 months still shows the home figures and the banner', async ({
+    page,
+  }) => {
+    await open(page, 'fiction', '/home', '2028-03-01');
+    const home = screen(page, 'Home');
+    await expect(home).not.toHaveAttribute('data-state', 'no-balance');
+    await expect(home).toContainText('Dernier solde');
+    await expect(home).toContainText('les prévisions s’éloignent');
+  });
+
+  test('a malformed month in the path is "not found", not a crash', async ({ page }) => {
+    await open(page, 'fiction', '/risky-month/%E0%A4%A');
+    await expect(screen(page, 'RiskyMonth')).toHaveAttribute('data-state', 'not-found');
+  });
+});
