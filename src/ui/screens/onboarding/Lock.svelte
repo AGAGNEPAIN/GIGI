@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Icon } from '../../components';
+  import { router } from '../../app/router.svelte';
   import { t } from '../../i18n/index.svelte';
   import Note from './Note.svelte';
   import OnboardingFrame from './OnboardingFrame.svelte';
@@ -10,8 +11,13 @@
   const session = getSession();
   const choices: LockChoice[] = ['biometric', 'pin', 'none'];
 
-  // The choice stays in the draft; the phone's lock service is set when the onboarding is finished.
-  const proceed = () => session.next('lock');
+  // The choice stays in the draft; the phone's lock service is set when the onboarding is finished. A code (or
+  // biometrics) first needs a PIN: it is collected on its own screen, as a hash in the draft, never in clear.
+  const proceed = () => {
+    const needsPin =
+      session.state.lock !== 'none' && !session.state.lockSetup && !session.app.settings.lock;
+    return needsPin ? router.go('/onboarding/lock/pin') : session.next('lock');
+  };
   const skip = () => session.skip('lock');
 </script>
 
@@ -34,7 +40,11 @@
         tabindex={on ? 0 : -1}
         class="choice"
         class:on
-        onclick={() => session.change((s) => ({ ...s, lock: choice }))}
+        onclick={() =>
+          session.change((s) =>
+            // Another choice means another code step: what was collected for the previous one is dropped.
+            choice === s.lock ? s : { ...s, lock: choice, lockSetup: undefined },
+          )}
       >
         <span class="icon">
           {#if choice === 'biometric'}

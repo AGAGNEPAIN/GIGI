@@ -38,6 +38,9 @@ export const homeCheckpointSimulateFr = {
     'Courbe de trésorerie sur 12 mois : le solde passe sous le seuil, point le plus bas {amount} le {date}.',
   'hcs.home.curveLabel.estimate':
     'Courbe de trésorerie estimée sur 12 mois, en pointillés, car les dépenses non suivies ne sont pas encore estimées.',
+  // added: in-app monthly reminder (not in the mockups)
+  'hcs.home.reminder': 'C’est le moment de mettre à jour votre solde.',
+  'hcs.home.reminderAction': 'Mettre à jour',
   'hcs.home.staleBalance': 'Dernier solde {ago} : les prévisions s’éloignent.',
   'hcs.home.staleBalanceAction': 'Mettre à jour',
   'hcs.home.staleBackup': 'Dernière sauvegarde {ago}.',

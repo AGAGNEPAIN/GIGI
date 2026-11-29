@@ -166,12 +166,11 @@ const messages: Record<string, string> = {
   'settings.monthStart.hint':
     'Le jour où commence votre mois budgétaire, par exemple celui du salaire.',
   'settings.reminder': 'Rappel mensuel',
+  // changed: no notification, a banner shown inside the app
   'settings.reminder.explain':
-    'GIGI peut vous envoyer une notification chaque mois pour mettre à jour votre solde et, si besoin, sauvegarder vos données. Votre téléphone va vous demander l’autorisation.',
+    'Chaque mois, à partir de ce jour, GIGI vous rappelle de mettre à jour votre solde quand vous ouvrez l’application.',
   'settings.reminder.day': 'Jour du rappel',
   'settings.reminder.enable': 'Activer le rappel',
-  'settings.reminder.denied':
-    'Les notifications sont refusées sur cet appareil. Autorisez-les dans les réglages du téléphone.',
   'settings.reminder.message': 'C’est le moment de mettre à jour votre solde.',
   'settings.lock': 'Verrouillage',
   'settings.backup': 'Sauvegarde',

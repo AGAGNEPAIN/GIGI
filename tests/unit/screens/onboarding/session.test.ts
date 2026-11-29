@@ -15,7 +15,17 @@ class FakeApp {
   data?: BudgetData;
   settings: Record<string, unknown> = { language: 'fr', lockEnabled: false };
   today = '2026-11-28';
-  lock = { enable: vi.fn(async () => {}), disable: vi.fn(async () => {}) };
+  lockOn = false;
+  lock = {
+    enable: vi.fn(async () => {
+      this.lockOn = true;
+    }),
+    disable: vi.fn(async () => {
+      this.lockOn = false;
+    }),
+    isEnabled: vi.fn(async () => this.lockOn),
+  };
+  unlock = vi.fn();
   notifications = {
     requestPermission: vi.fn(async () => 'granted'),
     scheduleMonthlyReminder: vi.fn(async () => {}),
@@ -97,25 +107,53 @@ describe('onboarding session', () => {
     await session.skip('provision');
     expect(session.state.earlier).toBeNull();
   });
-  it('sets the lock and the reminder only at the end', async () => {
+  const lockSetup = {
+    pin: { salt: 'c2FsdA==', hash: 'aGFzaA==', iterations: 210000 },
+    credentialId: 'cred-1',
+  };
+  it('sets the lock (with the hashed code) and the reminder only at the end', async () => {
     const { app, session } = make();
     session.state = {
       ...sampleAnswers(),
-      lock: 'pin',
-      reminder: { enabled: true, day: 4, permission: 'granted' },
+      lock: 'biometric',
+      lockSetup,
+      reminder: { enabled: true, day: 4 },
     };
     expect(app.lock.enable).not.toHaveBeenCalled();
     await session.finish();
     expect(session.failed).toBe(false);
     expect(app.lock.enable).toHaveBeenCalledTimes(1);
+    expect(app.lock.enable).toHaveBeenCalledWith(lockSetup);
+    // This session just created the code: it is open.
+    expect(app.unlock).toHaveBeenCalled();
     expect(app.notifications.scheduleMonthlyReminder).toHaveBeenCalledWith(4, expect.any(String));
     expect(app.settings).toMatchObject({ lockEnabled: true, reminderDay: 4 });
   });
-  it('stores no reminder day when the permission was not granted', async () => {
+  it('a code-only choice drops the biometric credential', async () => {
+    const { app, session } = make();
+    session.state = { ...sampleAnswers(), lock: 'pin', lockSetup };
+    await session.finish();
+    expect(app.lock.enable).toHaveBeenCalledWith({ pin: lockSetup.pin, credentialId: undefined });
+  });
+  it('a lock chosen without a collected code is not switched on', async () => {
+    const { app, session } = make();
+    session.state = { ...sampleAnswers(), lock: 'pin' };
+    await session.finish();
+    expect(app.lock.enable).not.toHaveBeenCalled();
+    expect(app.settings).toMatchObject({ lockEnabled: false });
+  });
+  it('"no lock" switches it off', async () => {
+    const { app, session } = make();
+    session.state = { ...sampleAnswers(), lock: 'none' };
+    await session.finish();
+    expect(app.lock.disable).toHaveBeenCalledTimes(1);
+    expect(app.lock.enable).not.toHaveBeenCalled();
+  });
+  it('stores no reminder day when the reminder is off', async () => {
     const { app, session } = make();
     session.state = {
       ...sampleAnswers(),
-      reminder: { enabled: true, day: 4, permission: 'denied' },
+      reminder: { enabled: false, day: 4 },
     };
     await session.finish();
     expect(app.notifications.scheduleMonthlyReminder).not.toHaveBeenCalled();

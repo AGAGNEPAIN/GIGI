@@ -6,6 +6,7 @@ import {
   type Migrations,
   type StoredDocument,
 } from './schema';
+import type { LockSettings } from '../tauri/lock-core';
 import { CorruptValueError, type Storage } from './storage';
 
 const BUDGET_KEY = 'budget';
@@ -31,7 +32,10 @@ export interface AppSettings {
   /** Day of the last exported backup, used for the "backup is old" banner. */
   lastBackupDay?: Day;
   reminderDay?: number;
+  /** Mirrors `lock !== undefined` (kept for older readers). */
   lockEnabled: boolean;
+  /** The app lock: salted PIN hash, optional WebAuthn credential, failed-attempt counters. See src/tauri/lock-core.ts. */
+  lock?: LockSettings;
   numberFormat?: string;
 }
 

@@ -8,8 +8,11 @@ import { commonFr } from './ui/i18n/common';
 import { registerMessages, setLocale } from './ui/i18n/index.svelte';
 import { MemoryStorage } from './ui/app/memory-storage';
 import { registerServiceWorker } from './ui/app/offline';
+import { pwaFr } from './ui/app/pwa-messages';
+import { startPwa } from './ui/app/pwa.svelte';
 
 registerMessages('fr', commonFr);
+registerMessages('fr', pwaFr);
 
 async function start(): Promise<void> {
   const target = document.getElementById('app')!;
@@ -32,4 +35,5 @@ async function start(): Promise<void> {
   mount(Shell, { target });
 }
 void start();
+startPwa();
 registerServiceWorker();

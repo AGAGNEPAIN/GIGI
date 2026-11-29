@@ -139,17 +139,27 @@ test.describe('settings', () => {
     await expect(page.locator('dialog[open]')).toHaveCount(0);
   });
 
-  test('the monthly reminder explains first, can be cancelled, and asks for the permission', async ({
+  test('the monthly reminder asks for the day, needs no permission, and can be switched off', async ({
     page,
-    context,
   }) => {
-    await context.grantPermissions(['notifications']);
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'Notification', {
+        value: {
+          permission: 'default',
+          requestPermission: async () => {
+            throw new Error('must not be asked');
+          },
+        },
+        configurable: true,
+      });
+    });
     await open(page, '/settings', { seed: 'fiction' });
     const toggle = page.getByRole('switch', { name: 'Rappel mensuel' });
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await toggle.click();
     await expect(sheet(page).getByRole('heading', { name: 'Rappel mensuel' })).toBeVisible();
-    await expect(sheet(page)).toContainText('Votre téléphone va vous demander l’autorisation.');
+    await expect(sheet(page)).toContainText('quand vous ouvrez l’application');
+    await expect(sheet(page)).not.toContainText('autorisation');
     await sheet(page).getByRole('button', { name: 'Annuler' }).click();
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     expect((await stored(page, 'settings'))?.reminderDay).toBeUndefined();
@@ -164,34 +174,17 @@ test.describe('settings', () => {
     await expect.poll(async () => (await stored(page, 'settings'))?.reminderDay).toBeUndefined();
   });
 
-  test('the reminder stays off when the system refuses the permission', async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(window, 'Notification', {
-        value: { permission: 'default', requestPermission: async () => 'denied' },
-        configurable: true,
-      });
-    });
-    await open(page, '/settings', { seed: 'fiction' });
-    await page.getByRole('switch', { name: 'Rappel mensuel' }).click();
-    await sheet(page).getByRole('button', { name: 'Activer le rappel' }).click();
-    await expect(sheet(page).getByRole('alert')).toContainText('Les notifications sont refusées');
-    await sheet(page).getByRole('button', { name: 'Annuler' }).click();
-    await expect(page.getByRole('switch', { name: 'Rappel mensuel' })).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
-    expect((await stored(page, 'settings'))?.reminderDay).toBeUndefined();
-  });
-
-  test('the lock switch is saved', async ({ page }) => {
+  test('the lock switch opens the code creation, and cancelling leaves the lock off', async ({
+    page,
+  }) => {
     await open(page, '/settings');
     const lock = page.getByRole('switch', { name: 'Verrouillage' });
     await lock.click();
-    await expect(lock).toHaveAttribute('aria-checked', 'true');
-    expect((await stored(page, 'settings')).lockEnabled).toBe(true);
-    await lock.click();
+    await expect(screen(page, 'LockSetup')).toBeVisible();
+    await page.getByRole('button', { name: 'Annuler' }).click();
+    await expect(screen(page, 'Settings')).toBeVisible();
     await expect(lock).toHaveAttribute('aria-checked', 'false');
-    expect((await stored(page, 'settings')).lockEnabled).toBe(false);
+    expect((await stored(page, 'settings'))?.lock).toBeUndefined();
   });
 
   test('"Refaire la configuration" goes to the start screen and keeps the data', async ({

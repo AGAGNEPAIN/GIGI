@@ -2,6 +2,9 @@
   import { formatAmount } from '../../../format';
   import { getApp } from '../../../app/app.svelte';
   import { router } from '../../../app/router.svelte';
+  import InstallCard from '../../../app/InstallCard.svelte';
+  import StorageNote from '../../../app/StorageNote.svelte';
+  import LockSettingsRows from '../../lock/LockSettingsRows.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
   import { Button, Card, DayGrid, Icon, SectionTitle, Sheet, Toggle } from '../../../components';
   import { LOCALE, m, mp } from '../msg';
@@ -50,10 +53,9 @@
     close();
   }
 
-  // Reminder: switching on first explains, then asks the system for permission.
+  // Reminder: switching on asks for the day; it shows as a banner on the home screen (no permission needed).
   const reminderOn = $derived(app.settings.reminderDay !== undefined);
   let reminderDay = $state(1);
-  let reminderDenied = $state(false);
   let reminderBusy = $state(false);
   async function askReminder(on: boolean): Promise<void> {
     error = undefined;
@@ -67,7 +69,6 @@
       return;
     }
     reminderDay = data?.budget.periodStartDay ?? 1;
-    reminderDenied = false;
     sheet = 'reminder';
   }
   async function enableReminder(): Promise<void> {
@@ -75,11 +76,6 @@
     reminderBusy = true;
     error = undefined;
     try {
-      const permission = await app.native.notifications.requestPermission();
-      if (permission !== 'granted') {
-        reminderDenied = true;
-        return;
-      }
       await app.native.notifications.scheduleMonthlyReminder(
         reminderDay,
         m('settings.reminder.message'),
@@ -93,15 +89,10 @@
     }
   }
 
-  async function toggleLock(on: boolean): Promise<void> {
+  // The real lock: switching on asks for a code, switching off asks for it again (screens of the lock group).
+  function toggleLock(on: boolean): void {
     error = undefined;
-    try {
-      if (on) await app.native.lock.enable();
-      else await app.native.lock.disable();
-      await app.updateSettings({ lockEnabled: on });
-    } catch {
-      error = 'settings.lock.failed';
-    }
+    router.go(on ? '/settings/lock/setup' : '/settings/lock/disable');
   }
 
   let erasing = $state(false);
@@ -212,8 +203,11 @@
             onchange={toggleLock}
           />
         </div>
+        <LockSettingsRows />
       </Card>
     </section>
+
+    <InstallCard />
 
     <section>
       <SectionTitle>{m('settings.backup')}</SectionTitle>
@@ -229,6 +223,7 @@
           {m('settings.backup.restore')}
         </Button>
       </div>
+      <StorageNote />
     </section>
 
     <section class="last">
@@ -330,7 +325,6 @@
     >
       <p class="hint">{m('settings.reminder.explain')}</p>
       <DayGrid label={m('settings.reminder.day')} bind:value={reminderDay} />
-      {#if reminderDenied}<Note role="alert">{m('settings.reminder.denied')}</Note>{/if}
       {#if error}<Note role="alert">{m(error)}</Note>{/if}
       <Button disabled={reminderBusy} onclick={enableReminder}>
         {m('settings.reminder.enable')}

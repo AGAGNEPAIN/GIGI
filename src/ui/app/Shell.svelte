@@ -4,21 +4,30 @@
   import { findRoute } from './routes';
   import { PATHS } from './paths';
   import { t } from '../i18n/index.svelte';
+  import PwaManager from './PwaManager.svelte';
+  import LockGate from '../screens/lock/LockGate.svelte';
+  import { autoLock } from './auto-lock';
 
   const app = getApp();
   const route = $derived(findRoute(router.path));
   const Screen = $derived(route?.component);
 
+  // The app locks again when it comes back after being hidden for a while.
+  $effect(() => autoLock(app));
+
   // First launch (no budget) goes to the welcome screen; a stored budget goes home.
   $effect(() => {
-    if (app.status !== 'ready') return;
+    if (app.status !== 'ready' || app.locked) return;
     if (router.path === '/' || router.path === '')
       router.replace(app.hasBudget ? PATHS.home : PATHS.welcome);
   });
 </script>
 
+<PwaManager />
 {#if app.status === 'loading'}
   <main data-screen="Loading" aria-busy="true"></main>
+{:else if app.locked}
+  <LockGate />
 {:else if app.status === 'incompatible' || app.status === 'corrupt'}
   <main data-screen="StorageProblem" data-status={app.status}>
     <h1>

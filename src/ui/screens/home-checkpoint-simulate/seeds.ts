@@ -83,3 +83,17 @@ export function salaryOn31Budget(): BudgetData {
 }
 
 registerSeed('salary-on-31', () => ({ data: salaryOn31Budget(), today: '2026-11-29' }));
+
+/** The fictional budget on 28 Nov with a reminder day of the 20th: the last balance (15 Nov) is older than the 20th. */
+registerSeed('fiction-reminder', () => ({
+  data: fictionalBudget(),
+  today: '2026-11-28',
+  settings: { reminderDay: 20 },
+}));
+
+/** The same, with a backup 34 days old on 28 Nov: the reminder and the backup banners are shown together. */
+registerSeed('fiction-reminder-backup', () => ({
+  data: fictionalBudget(),
+  today: '2026-11-28',
+  settings: { reminderDay: 20, lastBackupDay: '2026-10-25' },
+}));

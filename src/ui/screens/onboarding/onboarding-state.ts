@@ -17,6 +17,8 @@ import {
   type Item,
 } from '../../../engine';
 import { monthlyEquivalent } from '../../../engine/checks';
+import { isPinRecord } from '../../../tauri/lock-core';
+import type { LockSetup } from '../../../tauri/native';
 
 /**
  * The onboarding state machine: what the user has answered so far, the order of the steps, the validation of each
@@ -156,6 +158,11 @@ export interface OnboardingState {
   currency: Currency;
   numberFormat: string;
   lock: LockChoice;
+  /**
+   * The code collected on the lock step: only its salted hash (and the biometric credential id), never the clear PIN.
+   * The lock is switched on with it when the onboarding is finished.
+   */
+  lockSetup?: LockSetup;
   /** Balance today, minor units; null until typed. */
   balance: number | null;
   incomes: IncomeEntry[];
@@ -169,7 +176,7 @@ export interface OnboardingState {
   sharing: { enabled: boolean; person: string; shares: ShareEntry[] };
   /** Optional earlier balance (provision priming). */
   earlier: { amount: number; date: Day } | null;
-  reminder: { enabled: boolean; day: number; permission?: 'granted' | 'denied' };
+  reminder: { enabled: boolean; day: number };
   /** Counter for the ids of new entries. */
   seq: number;
   /** Ids of items of an existing budget that the onboarding does not manage (new ids never reuse them). */
@@ -880,8 +887,6 @@ export function stateFromBudget(
     reminder: {
       enabled: settings.reminderDay !== undefined,
       day: settings.reminderDay ?? 1,
-      // A stored reminder day only exists when the notification permission was granted.
-      ...(settings.reminderDay !== undefined ? { permission: 'granted' as const } : {}),
     },
     reservedIds: [
       ...data.items.filter((i) => !isManagedItem(i)).map((i) => i.id),
@@ -911,6 +916,20 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
   const earlier = isRec(raw.earlier) ? raw.earlier : undefined;
   const reminder = isRec(raw.reminder) ? raw.reminder : {};
   const monthStart = isRec(raw.monthStart) ? raw.monthStart : {};
+  const rawSetup = raw.lockSetup;
+  const lockSetup: LockSetup | undefined =
+    isRec(rawSetup) && isPinRecord(rawSetup.pin)
+      ? {
+          pin: {
+            salt: rawSetup.pin.salt,
+            hash: rawSetup.pin.hash,
+            iterations: rawSetup.pin.iterations,
+          },
+          ...(typeof rawSetup.credentialId === 'string'
+            ? { credentialId: rawSetup.credentialId }
+            : {}),
+        }
+      : undefined;
   const ends: Record<string, Day> = {};
   if (isRec(raw.ends))
     for (const [k, v] of Object.entries(raw.ends)) if (isDayString(v)) ends[k] = v;
@@ -925,6 +944,7 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
     lock: (['biometric', 'pin', 'none'] as unknown[]).includes(raw.lock)
       ? (raw.lock as LockChoice)
       : d.lock,
+    ...(lockSetup ? { lockSetup } : {}),
     balance: Number.isSafeInteger(raw.balance) ? (raw.balance as number) : null,
     incomes: list(raw.incomes).map((e) => ({
       id: str(e.id),
@@ -982,9 +1002,6 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
     reminder: {
       enabled: reminder.enabled !== false,
       day: int(reminder.day, 1),
-      ...(reminder.permission === 'granted' || reminder.permission === 'denied'
-        ? { permission: reminder.permission }
-        : {}),
     },
     seq: Math.max(1, int(raw.seq, 1)),
     reservedIds: Array.isArray(raw.reservedIds)
@@ -1074,7 +1091,7 @@ export function stateFromDraft(
 export function skipStep(s: OnboardingState, step: StepId, today: Day): OnboardingState {
   switch (step) {
     case 'lock':
-      return { ...s, lock: 'none' };
+      return { ...s, lock: 'none', lockSetup: undefined };
     case 'provision':
       return { ...s, earlier: null };
     case 'sharing':
