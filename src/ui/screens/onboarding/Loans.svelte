@@ -7,6 +7,7 @@
   import Rows from './Rows.svelte';
   import { setEnd, validateStep } from './onboarding-state';
   import { getSession } from './session.svelte';
+  import { uiLocale } from './labels';
   import { endParts, endYears, monthName, pickEnd } from './view-model';
 
   const session = getSession();
@@ -25,7 +26,10 @@
     const p = endParts(day);
     return p
       ? t('onboarding.loans.endsOn', {
-          month: monthName(`${p.year}-${String(p.month).padStart(2, '0')}`, 'fr-FR').toLowerCase(),
+          month: monthName(
+            `${p.year}-${String(p.month).padStart(2, '0')}`,
+            uiLocale(),
+          ).toLowerCase(),
           year: p.year,
         })
       : t('onboarding.loans.noEnd');
@@ -74,7 +78,7 @@
           <PickerField
             label={t('onboarding.loans.month')}
             value={parts
-              ? monthName(`${parts.year}-${String(parts.month).padStart(2, '0')}`, 'fr-FR')
+              ? monthName(`${parts.year}-${String(parts.month).padStart(2, '0')}`, uiLocale())
               : t('onboarding.loans.choose')}
             empty={!parts}
             onclick={() => (picking = 'month')}
@@ -110,7 +114,7 @@
   closeLabel={t('common.close')}
   options={months.map((m) => ({
     value: String(m),
-    label: monthName(`2000-${String(m).padStart(2, '0')}`, 'fr-FR'),
+    label: monthName(`2000-${String(m).padStart(2, '0')}`, uiLocale()),
   }))}
   value={parts ? String(parts.month) : undefined}
   onselect={(v) => pick({ month: Number(v) })}

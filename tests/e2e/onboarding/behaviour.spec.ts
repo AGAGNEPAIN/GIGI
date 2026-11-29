@@ -466,6 +466,10 @@ test.describe('phone services', () => {
     await next(page).click();
     await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
     expect(await asked()).toBe(1);
+    // Nothing is scheduled before the end of the onboarding.
+    expect(await page.evaluate(() => localStorage.getItem('gigi:native:reminder'))).toBeNull();
+    await page.getByRole('button', { name: 'Voir mon budget' }).click();
+    await expect(page).toHaveURL(/#\/home$/);
     expect(await page.evaluate(() => localStorage.getItem('gigi:native:reminder'))).toContain(
       '"dayOfMonth":1',
     );
@@ -478,10 +482,15 @@ test.describe('phone services', () => {
         value: { permission: 'default', requestPermission: async () => 'denied' },
       });
     });
-    await open(page, 'onboarding-full', '/onboarding/reminder');
+    await open(page, 'onboarding-full', '/onboarding/reminder', '&storage=local');
     await next(page).click();
     await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
+    await page.getByRole('button', { name: 'Voir mon budget' }).click();
+    await expect(page).toHaveURL(/#\/home$/);
     expect(await page.evaluate(() => localStorage.getItem('gigi:native:reminder'))).toBeNull();
+    // The reminder day is stored only when the permission was granted.
+    const settings = await stored<{ reminderDay?: number }>(page, 'settings');
+    expect(settings?.reminderDay).toBeUndefined();
   });
 
   test('skipping the reminder asks nothing', async ({ page }) => {
@@ -501,7 +510,9 @@ test.describe('phone services', () => {
     await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
   });
 
-  test('the lock choice goes to the phone lock service', async ({ page }) => {
+  test('the lock choice goes to the phone lock service only when the onboarding is finished', async ({
+    page,
+  }) => {
     await open(page, 'onboarding-full', '/onboarding/lock');
     const lock = () => page.evaluate(() => localStorage.getItem('gigi:native:lock'));
     await expect(page.getByRole('radio', { name: /Biométrie/ })).toHaveAttribute(
@@ -510,14 +521,22 @@ test.describe('phone services', () => {
     );
     await next(page).click();
     await expect(page.locator('[data-screen="OnboardingBalance"]')).toBeVisible();
-    expect(await lock()).toBe('1');
-    await page.getByRole('button', { name: 'Retour' }).click();
-    await page.getByRole('radio', { name: /Pas de verrouillage/ }).click();
-    await next(page).click();
     expect(await lock()).toBeNull();
-    await page.getByRole('button', { name: 'Retour' }).click();
+    await page.evaluate(() => (location.hash = '#/onboarding/review'));
+    await page.getByRole('button', { name: 'Voir mon budget' }).click();
+    await expect(page).toHaveURL(/#\/home$/);
+    expect(await lock()).toBe('1');
+  });
+
+  test('"no lock" leaves the phone lock off, and skipping the step too', async ({ page }) => {
+    await open(page, 'onboarding-full', '/onboarding/lock');
+    const lock = () => page.evaluate(() => localStorage.getItem('gigi:native:lock'));
     await page.getByRole('radio', { name: /Code à 4 chiffres/ }).click();
     await page.getByRole('button', { name: 'Passer cette étape' }).click();
+    await expect(page.locator('[data-screen="OnboardingBalance"]')).toBeVisible();
+    await page.evaluate(() => (location.hash = '#/onboarding/review'));
+    await page.getByRole('button', { name: 'Voir mon budget' }).click();
+    await expect(page).toHaveURL(/#\/home$/);
     expect(await lock()).toBeNull();
   });
 });
@@ -669,5 +688,95 @@ test.describe('redoing the configuration from the settings', () => {
     ]);
     expect(after.data.budget.currency.code).toBe('EUR');
     expect(await stored(page, 'draft')).toBeUndefined();
+  });
+});
+
+test.describe('review findings', () => {
+  const importDraft = {
+    step: 'import',
+    state: {
+      items: [1, 2].map((n) => ({
+        id: `imported-${n}`,
+        label: `Poste importé ${n}`,
+        category: 'imported',
+        type: 'recurring',
+        periodicity: 'monthly',
+        start: '2026-11-01',
+        versions: [{ effectiveFrom: '2026-11-01', amount: 1500 * n }],
+      })),
+      needsDay: ['imported-1', 'imported-2'],
+    },
+  };
+
+  test('an import draft opens at the fixed charges and asks for each day', async ({ page }) => {
+    await page.addInitScript((draft) => {
+      localStorage.setItem('gigi:data:draft', JSON.stringify(draft));
+    }, importDraft);
+    await open(page, 'none', '/start', '&storage=local');
+    await expect(page.locator('[data-screen="ResumeDraft"]')).toBeVisible();
+    await page.getByRole('button', { name: /Reprendre à l’étape/ }).click();
+    await expect(page.locator('[data-screen="OnboardingFixedCharges"]')).toBeVisible();
+    await expect(page.getByText('15 € · Jour à choisir')).toBeVisible();
+    await expect(page.getByText('30 € · Jour à choisir')).toBeVisible();
+    await expect(next(page)).toBeDisabled();
+    for (const label of ['Poste importé 1', 'Poste importé 2']) {
+      await page.getByRole('button', { name: new RegExp(`^${label}`) }).click();
+      await page.getByRole('dialog').getByRole('button', { name: '12', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
+    }
+    await expect(page.getByText('· Jour à choisir')).toHaveCount(0);
+    await expect(next(page)).toBeEnabled();
+    const draft = await stored<{ step: string; state: { charges: { needsDay?: boolean }[] } }>(
+      page,
+      'draft',
+    );
+    expect(draft!.step).toBe('fixed-charges');
+    expect(draft!.state.charges.every((c) => !c.needsDay)).toBe(true);
+  });
+
+  test('skipping the provision step discards a partial answer and keeps the review open', async ({
+    page,
+  }) => {
+    await open(page, 'onboarding-full', '/onboarding/provision', '&storage=local');
+    await page.getByLabel(/Solde/).first().fill('abc');
+    await page.getByRole('button', { name: 'Passer cette étape' }).click();
+    await page.getByRole('button', { name: 'Passer cette étape' }).click();
+    await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
+    await page.getByRole('button', { name: 'Voir mon budget' }).click();
+    const { data } = (await stored<StoredBudget>(page, 'budget'))!;
+    expect(data.checkpoints.map((c) => c.id)).toEqual(['cp-start']);
+  });
+
+  test('an amount above the cap is refused in the entry sheet', async ({ page }) => {
+    await open(page, 'none', '/onboarding/fixed-charges');
+    await page.getByRole('button', { name: '+ Ajouter un autre poste' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Libellé').fill('Énorme');
+    await dialog.getByLabel('Montant').fill('9999999999999');
+    await expect(dialog.getByRole('alert')).toHaveText('Ce montant est trop élevé.');
+    await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    await dialog.getByLabel('Montant').fill('50');
+    await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
+  });
+
+  test('going back from the annual step keeps a filled form', async ({ page }) => {
+    await open(page, 'none', '/onboarding/annual', '&storage=local');
+    await page.getByLabel('Libellé').fill('Travaux');
+    await page.getByLabel('Montant').fill('900');
+    await page.getByRole('button', { name: 'Retour' }).click();
+    await expect(page.locator('[data-screen="OnboardingLoans"]')).toBeVisible();
+    const draft = await stored<{ state: { annuals: { label: string }[] } }>(page, 'draft');
+    expect(draft!.state.annuals).toMatchObject([{ label: 'Travaux' }]);
+  });
+
+  test('redoing the configuration after a finished one starts from the current data', async ({
+    page,
+  }) => {
+    await open(page, 'onboarding-full', '/onboarding/review', '&storage=local');
+    await page.getByRole('button', { name: 'Voir mon budget' }).click();
+    await expect(page).toHaveURL(/#\/home$/);
+    await page.evaluate(() => (location.hash = '#/onboarding/balance'));
+    await expect(page.locator('[data-screen="OnboardingBalance"]')).toBeVisible();
+    await expect(page.getByLabel('Solde du compte')).toHaveValue('');
   });
 });

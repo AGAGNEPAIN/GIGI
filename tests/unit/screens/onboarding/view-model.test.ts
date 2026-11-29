@@ -283,3 +283,21 @@ describe('labels', () => {
     expect(ofLabel('Habitation')).toBe('d’habitation');
   });
 });
+
+describe('shared annual items and locale', () => {
+  it('lists the part of a shared annual expense', () => {
+    let s = initialState();
+    s = {
+      ...s,
+      annuals: [
+        { id: 'tax', label: 'Taxe', category: 'x', amount: 10001, month: 5, day: 1, spread: null },
+      ],
+    };
+    s = setShare(s, 'tax', 5000);
+    expect(myParts(s)).toEqual([{ id: 'tax', label: 'Taxe', amount: 5001 }]);
+  });
+  it('names months in the requested locale', () => {
+    expect(monthName('2026-12', 'en-US')).toBe('December');
+    expect(monthName('2026-12', 'fr-FR')).toBe('Décembre');
+  });
+});

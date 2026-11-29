@@ -96,6 +96,8 @@ export const NUMBER_FORMATS = ['fr-FR', 'en-US', 'de-DE'] as const;
 export type EntryPeriodicity = 'monthly' | 'quarterly' | 'yearly';
 export const ENTRY_PERIODICITIES: EntryPeriodicity[] = ['monthly', 'quarterly', 'yearly'];
 export type LockChoice = 'biometric' | 'pin' | 'none';
+/** Step name written in the draft by the import screens. */
+export const IMPORT_STEP = 'import';
 
 export interface IncomeEntry {
   id: string;
@@ -114,6 +116,8 @@ export interface ChargeEntry {
   amount: number;
   day: number;
   periodicity: EntryPeriodicity;
+  /** True for an imported charge whose day of the month is still unknown (the user must pick it). */
+  needsDay?: boolean;
 }
 export interface VariableEntry {
   id: string;
@@ -157,7 +161,7 @@ export interface OnboardingState {
   sharing: { enabled: boolean; person: string; shares: ShareEntry[] };
   /** Optional earlier balance (provision priming). */
   earlier: { amount: number; date: Day } | null;
-  reminder: { enabled: boolean; day: number };
+  reminder: { enabled: boolean; day: number; permission?: 'granted' | 'denied' };
   /** Counter for the ids of new entries. */
   seq: number;
   /** Ids of items of an existing budget that the onboarding does not manage (new ids never reuse them). */
@@ -389,10 +393,19 @@ const isDayString = (x: unknown): x is Day =>
 // Validation (issue codes; the screens turn them into messages)
 
 const MAX_AMOUNT = 10 ** 11;
-const okAmount = (n: unknown): n is number =>
+export const okAmount = (n: unknown): n is number =>
   typeof n === 'number' && Number.isSafeInteger(n) && n > 0 && n < MAX_AMOUNT;
 const okDay = (n: unknown): boolean =>
   Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 31;
+
+const validateAnnual = (e: AnnualEntry): boolean =>
+  e.label.trim() !== '' &&
+  okAmount(e.amount) &&
+  Number.isInteger(e.month) &&
+  e.month >= 1 &&
+  e.month <= 12 &&
+  okDay(e.day) &&
+  (e.spread === null || (Number.isInteger(e.spread) && e.spread >= 2 && e.spread <= 24));
 
 export type StepIssue =
   | 'language'
@@ -401,6 +414,7 @@ export type StepIssue =
   | 'income-invalid'
   | 'month-start-no-income'
   | 'charge-invalid'
+  | 'charge-day-missing'
   | 'variable-invalid'
   | 'end-in-past'
   | 'annual-invalid'
@@ -440,6 +454,7 @@ export function validateStep(step: StepId, s: OnboardingState, today: Day): Step
     case 'fixed-charges':
       if (s.charges.some((e) => e.label.trim() === '' || !okAmount(e.amount) || !okDay(e.day)))
         out.push('charge-invalid');
+      if (s.charges.some((e) => e.needsDay === true)) out.push('charge-day-missing');
       break;
     case 'variable':
       if (s.variables.some((e) => e.label.trim() === '' || !okAmount(e.amount)))
@@ -452,19 +467,7 @@ export function validateStep(step: StepId, s: OnboardingState, today: Day): Step
       break;
     }
     case 'annual':
-      if (
-        s.annuals.some(
-          (e) =>
-            e.label.trim() === '' ||
-            !okAmount(e.amount) ||
-            !Number.isInteger(e.month) ||
-            e.month < 1 ||
-            e.month > 12 ||
-            !okDay(e.day) ||
-            (e.spread !== null && !(Number.isInteger(e.spread) && e.spread >= 2 && e.spread <= 24)),
-        )
-      )
-        out.push('annual-invalid');
+      if (s.annuals.some((e) => !validateAnnual(e))) out.push('annual-invalid');
       break;
     case 'sharing':
       if (s.sharing.enabled && s.sharing.shares.length > 0) {
@@ -659,7 +662,7 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
     budget: {
       currency: existing?.budget.currency ?? s.currency,
       startMonth: existing?.budget.startMonth ?? monthOf(anchor),
-      periodStartDay: s.monthStart.mode === 'salary' ? s.monthStart.day : 1,
+      periodStartDay: s.monthStart.mode === 'salary' ? (mainIncome(s)?.day ?? s.monthStart.day) : 1,
       minBalance: existing?.budget.minBalance ?? 0,
       overdraft: existing?.budget.overdraft ?? 0,
       provisionEnabled: existing?.budget.provisionEnabled ?? true,
@@ -766,7 +769,12 @@ export function stateFromBudget(
       })),
     ends,
     sharing: { enabled: shares.length > 0, person, shares },
-    reminder: { enabled: settings.reminderDay !== undefined, day: settings.reminderDay ?? 1 },
+    reminder: {
+      enabled: settings.reminderDay !== undefined,
+      day: settings.reminderDay ?? 1,
+      // A stored reminder day only exists when the notification permission was granted.
+      ...(settings.reminderDay !== undefined ? { permission: 'granted' as const } : {}),
+    },
     reservedIds: [
       ...data.items.filter((i) => !isManagedItem(i)).map((i) => i.id),
       ...data.incomes.filter((r) => !isManagedIncome(r)).map((r) => r.id),
@@ -830,6 +838,7 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
       amount: int(e.amount, 0),
       day: int(e.day, 1),
       periodicity: periodicity(e.periodicity),
+      ...(e.needsDay === true ? { needsDay: true } : {}),
     })),
     variables: list(raw.variables).map((e) => ({
       id: str(e.id),
@@ -860,7 +869,13 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
       earlier && Number.isSafeInteger(earlier.amount) && isDayString(earlier.date)
         ? { amount: earlier.amount as number, date: earlier.date }
         : null,
-    reminder: { enabled: reminder.enabled !== false, day: int(reminder.day, 1) },
+    reminder: {
+      enabled: reminder.enabled !== false,
+      day: int(reminder.day, 1),
+      ...(reminder.permission === 'granted' || reminder.permission === 'denied'
+        ? { permission: reminder.permission }
+        : {}),
+    },
     seq: Math.max(1, int(raw.seq, 1)),
     reservedIds: Array.isArray(raw.reservedIds)
       ? raw.reservedIds.filter((x): x is string => typeof x === 'string')
@@ -871,5 +886,107 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
 
 /** The step stored in a draft, or the first numbered step when unknown. */
 export function sanitizeStep(raw: unknown): StepId {
+  if (raw === IMPORT_STEP) return 'fixed-charges';
   return isStepId(raw) && !raw.startsWith('intro-') ? raw : 'language';
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Import draft: written by the import screens when there is no budget yet.
+
+const IMPORTED_ID = /^imported-\d+$/;
+
+/** The raw items of an import draft state ({ items, needsDay }), or an empty list. */
+function importedItems(raw: unknown): Rec[] {
+  return isRec(raw) ? list(raw.items) : [];
+}
+
+/**
+ * Adds the imported items to the answers as fixed charges whose day is missing. Charges of an earlier import
+ * (ids "imported-N") are replaced; every other answer is kept. Amounts are read as positive minor units.
+ */
+export function mergeImportedItems(s: OnboardingState, raw: unknown): OnboardingState {
+  const rawItems = importedItems(raw);
+  const flagged = new Set(
+    isRec(raw) && Array.isArray(raw.needsDay)
+      ? raw.needsDay.filter((x): x is string => typeof x === 'string')
+      : rawItems.map((e) => str(e.id)),
+  );
+  const imported: ChargeEntry[] = [];
+  for (const e of rawItems) {
+    const id = str(e.id);
+    if (id === '') continue;
+    const hasDay = Number.isInteger(e.dayOfMonth) && !flagged.has(id);
+    imported.push({
+      id,
+      label: str(e.label),
+      category: str(e.category, 'imported'),
+      amount: Math.abs(int(Array.isArray(e.versions) ? firstAmount(e.versions) : e.amount, 0)),
+      day: hasDay ? (e.dayOfMonth as number) : 1,
+      periodicity: 'monthly',
+      ...(hasDay ? {} : { needsDay: true }),
+    });
+  }
+  if (imported.length === 0) return s;
+  const importedIds = new Set(imported.map((c) => c.id));
+  const kept = s.charges.filter((c) => !IMPORTED_ID.test(c.id) && !importedIds.has(c.id));
+  const dropped = s.charges.filter((c) => IMPORTED_ID.test(c.id) && !importedIds.has(c.id));
+  let next: OnboardingState = {
+    ...s,
+    charges: [...imported, ...kept],
+    reservedIds: s.reservedIds.filter((id) => !importedIds.has(id)),
+  };
+  for (const c of dropped) next = forget(next, c.id);
+  return next;
+}
+
+function firstAmount(versions: unknown[]): unknown {
+  const v = versions.find(isRec);
+  return isRec(v) ? v.amount : undefined;
+}
+
+/** True when a stored draft was written by the import screens. */
+export const isImportDraft = (draft: { step: string } | undefined): boolean =>
+  draft?.step === IMPORT_STEP;
+
+/** The state described by a draft: an import draft adds its charges to the answers it may carry. */
+export function stateFromDraft(
+  draft: { step: string; state: unknown },
+  locale = 'fr-FR',
+): OnboardingState {
+  const base = sanitizeState(draft.state, locale);
+  return isImportDraft(draft) ? mergeImportedItems(base, draft.state) : base;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Skipping a step
+
+/** What "Passer" does to a step: its partial or invalid answers are discarded, so it can never block the review. */
+export function skipStep(s: OnboardingState, step: StepId, today: Day): OnboardingState {
+  switch (step) {
+    case 'lock':
+      return { ...s, lock: 'none' };
+    case 'provision':
+      return { ...s, earlier: null };
+    case 'sharing':
+      return { ...s, sharing: { enabled: false, person: '', shares: [] } };
+    case 'reminder':
+      return { ...s, reminder: { ...s.reminder, enabled: false } };
+    case 'variable': {
+      const variables = s.variables.filter((e) => e.label.trim() !== '' && okAmount(e.amount));
+      return { ...s, variables };
+    }
+    case 'annual': {
+      const ok = (e: AnnualEntry) => validateAnnual(e);
+      return { ...s, annuals: s.annuals.filter(ok) };
+    }
+    case 'loans': {
+      const first = startOfMonth(monthOf(today));
+      const ends = Object.fromEntries(
+        Object.entries(s.ends).filter(([, d]) => isDayString(d) && d >= first),
+      );
+      return { ...s, ends };
+    }
+    default:
+      return s;
+  }
 }

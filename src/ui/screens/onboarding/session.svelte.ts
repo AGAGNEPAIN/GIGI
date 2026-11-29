@@ -8,8 +8,11 @@ import {
   initialState,
   nextStep,
   previousStep,
-  sanitizeState,
+  isImportDraft,
+  mergeImportedItems,
   sanitizeStep,
+  skipStep,
+  stateFromDraft,
   stateFromBudget,
   stepPath,
   type OnboardingState,
@@ -44,16 +47,38 @@ export class OnboardingSession {
   /** Set when the budget could not be saved at the end. */
   failed = $state(false);
 
+  /** The draft the session last read or wrote: when `app.draft` is another one, it changed outside the session. */
+  private seen: App['draft'] = undefined;
+
   constructor(readonly app: App) {
     this.load();
+    this.seen = this.app.draft;
+  }
+
+  /**
+   * Re-reads the draft when it was written elsewhere (the import screens save a draft of their own). An import
+   * draft is merged into the answers in memory, then saved again in the onboarding shape.
+   */
+  sync(): void {
+    const draft = this.app.draft;
+    if (draft === this.seen) return;
+    this.seen = draft;
+    if (draft && isImportDraft(draft)) {
+      this.state = mergeImportedItems($state.snapshot(this.state) as OnboardingState, draft.state);
+      this.step = sanitizeStep(draft.step);
+      void this.save(this.step);
+    } else {
+      this.load();
+    }
   }
 
   /** Reads the draft, or the current budget (onboarding started again from the settings), or proposes fresh values. */
   private load(): void {
     const draft = this.app.draft;
     if (draft) {
-      this.state = sanitizeState(draft.state, deviceLocale());
+      this.state = stateFromDraft(draft, deviceLocale());
       this.step = sanitizeStep(draft.step);
+      if (isImportDraft(draft)) void this.save(this.step);
     } else if (this.app.data) {
       this.state = stateFromBudget(this.app.data, this.app.settings, deviceLocale(), templateOf);
     } else {
@@ -83,6 +108,13 @@ export class OnboardingSession {
       savedAt: stamp(this.today),
     };
     await this.app.saveDraft({ step, state });
+    this.seen = this.app.draft;
+  }
+
+  /** "Passer": discards the partial or invalid answers of the step, then goes on. */
+  async skip(step: StepId): Promise<void> {
+    this.state = skipStep($state.snapshot(this.state) as OnboardingState, step, this.today);
+    await this.next(step);
   }
 
   /** Saves the draft at `step` and shows it. */
@@ -105,6 +137,7 @@ export class OnboardingSession {
     await this.app.clearDraft();
     this.step = 'language';
     this.load();
+    this.seen = this.app.draft;
   }
 
   /** The end: saves the budget, forgets the draft and shows the home screen. */
@@ -114,11 +147,24 @@ export class OnboardingSession {
       const s = $state.snapshot(this.state) as OnboardingState;
       const data = buildBudget(s, this.today, this.app.data);
       await this.app.setData(data);
+      // The phone's lock and reminder are set only now, once the budget exists.
+      const lock = this.app.native.lock;
+      if (s.lock === 'none') await lock.disable();
+      else await lock.enable();
+      const reminderOn = s.reminder.enabled && s.reminder.permission === 'granted';
+      if (reminderOn)
+        await this.app.native.notifications.scheduleMonthlyReminder(
+          s.reminder.day,
+          t('onboarding.reminder.message'),
+        );
       await this.app.updateSettings({
         language: s.language,
-        reminderDay: s.reminder.enabled ? s.reminder.day : undefined,
+        lockEnabled: s.lock !== 'none',
+        reminderDay: reminderOn ? s.reminder.day : undefined,
       });
       await this.app.clearDraft();
+      // A later "redo the configuration" must start from the data as they are then.
+      sessions.delete(this.app);
       router.go(PATHS.home);
     } catch {
       this.failed = true;
@@ -134,6 +180,8 @@ export function getSession(): OnboardingSession {
   if (!session) {
     session = new OnboardingSession(app);
     sessions.set(app, session);
+  } else {
+    session.sync();
   }
   return session;
 }
