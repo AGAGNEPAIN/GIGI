@@ -82,21 +82,20 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   RestaurerErreur: built('RestoreError', '/restore?demo=incompatible-error', 'none'),
   // The tests of the foundation only know the built-in seeds, so the map uses `fiction`; the two edges that need
   // events and scenarios open the screen with the group's own seed `transfer-settings` (see seeds.ts there).
-  ViveReglages: built('Settings', '/settings'),
-  ViveRevenus: built('Incomes', '/settings/incomes'),
-  ViveFicheRevenu: built('IncomeForm', '/settings/incomes/salary'),
-  ViveEvenements: {
-    ...built('Events', '/settings/events'),
-    edgeOverrides: { 'Déménagement→ViveEvenementNouveau': { seed: 'transfer-settings' } },
-  },
+  ViveReglages: built('Settings', '/settings', 'transfer-settings-menu'),
+  ViveRevenus: built('Incomes', '/settings/incomes', 'transfer-settings'),
+  ViveFicheRevenu: built('IncomeForm', '/settings/incomes/salary', 'transfer-settings'),
+  ViveEvenements: built('Events', '/settings/events', 'transfer-settings'),
   ViveEvenementNouveau: built(
     'EventForm',
-    `/settings/events/new?name=${encodeURIComponent('Déménagement')}&date=2027-03-01&items=rent`,
+    `/settings/events/new?name=${encodeURIComponent('Déménagement')}&date=2027-03-01&items=new-rent,rent`,
+    'transfer-settings-event-form',
   ),
-  ViveScenarios: built('Scenarios', '/settings/scenarios'),
+  ViveScenarios: built('Scenarios', '/settings/scenarios', 'transfer-settings'),
   ViveScenarioNouveau: built(
     'ScenarioForm',
     `/settings/scenarios/new?name=${encodeURIComponent('Sans voiture')}&remove=car,fuel`,
+    'transfer-settings-scenario-form',
   ),
 
   // Group 3 — home, checkpoint, simulate, curve (src/ui/screens/home-checkpoint-simulate)
