@@ -259,7 +259,13 @@ test.describe('import: from file to the remaining steps', () => {
     await open(page, '/import/anomalies?demo=sample', { seed: 'none' });
     await page.getByRole('button', { name: 'Corriger les anomalies d’abord' }).click();
     await expect(page).toHaveURL(/#\/onboarding\/fixed-charges$/);
-    expect((await stored(page, 'draft')).state.items).toHaveLength(11);
+    // The import writes `state.items`; once onboarding has read the draft it rewrites it as `state.charges`.
+    await expect
+      .poll(async () => {
+        const draft = await stored(page, 'draft');
+        return (draft?.state.items ?? draft?.state.charges ?? []).length;
+      })
+      .toBe(11);
   });
 
   test('reaching a later screen without a file goes back to the file screen', async ({ page }) => {
