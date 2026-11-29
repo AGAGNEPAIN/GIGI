@@ -1,13 +1,7 @@
-import type {
-  AppLock,
-  FileSharing,
-  NativeServices,
-  NotificationPermission,
-  Notifications,
-} from './native';
+import { MemoryLockStore, WebAppLock, type LockStore } from './lock';
+import type { FileSharing, NativeServices, NotificationPermission, Notifications } from './native';
 
 const REMINDER_KEY = 'gigi:native:reminder';
-const LOCK_KEY = 'gigi:native:lock';
 
 export class WebNotifications implements Notifications {
   async permission(): Promise<NotificationPermission> {
@@ -27,22 +21,6 @@ export class WebNotifications implements Notifications {
   }
   async cancelReminder(): Promise<void> {
     localStorage.removeItem(REMINDER_KEY);
-  }
-}
-
-/** Simulation for dev and tests: authenticates nothing. Never use it to protect real data. */
-export class SimulatedAppLock implements AppLock {
-  async isEnabled() {
-    return localStorage.getItem(LOCK_KEY) === '1';
-  }
-  async enable() {
-    localStorage.setItem(LOCK_KEY, '1');
-  }
-  async disable() {
-    localStorage.removeItem(LOCK_KEY);
-  }
-  async unlock() {
-    return true;
   }
 }
 
@@ -87,10 +65,15 @@ export class WebFileSharing implements FileSharing {
   }
 }
 
-export function createWebNative(): NativeServices {
+export interface WebNativeOptions {
+  /** Where the lock record lives (the app passes its settings document); in memory when omitted. */
+  lockStore?: LockStore;
+}
+
+export function createWebNative(options: WebNativeOptions = {}): NativeServices {
   return {
     notifications: new WebNotifications(),
-    lock: new SimulatedAppLock(),
+    lock: new WebAppLock(options.lockStore ?? new MemoryLockStore()),
     sharing: new WebFileSharing(),
   };
 }

@@ -4,6 +4,7 @@
   import { router } from '../../../app/router.svelte';
   import InstallCard from '../../../app/InstallCard.svelte';
   import StorageNote from '../../../app/StorageNote.svelte';
+  import LockSettingsRows from '../../lock/LockSettingsRows.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
   import { Button, Card, DayGrid, Icon, SectionTitle, Sheet, Toggle } from '../../../components';
   import { LOCALE, m, mp } from '../msg';
@@ -95,15 +96,10 @@
     }
   }
 
-  async function toggleLock(on: boolean): Promise<void> {
+  // The real lock: switching on asks for a code, switching off asks for it again (screens of the lock group).
+  function toggleLock(on: boolean): void {
     error = undefined;
-    try {
-      if (on) await app.native.lock.enable();
-      else await app.native.lock.disable();
-      await app.updateSettings({ lockEnabled: on });
-    } catch {
-      error = 'settings.lock.failed';
-    }
+    router.go(on ? '/settings/lock/setup' : '/settings/lock/disable');
   }
 
   let erasing = $state(false);
@@ -214,6 +210,7 @@
             onchange={toggleLock}
           />
         </div>
+        <LockSettingsRows />
       </Card>
     </section>
 

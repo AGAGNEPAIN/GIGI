@@ -1,3 +1,7 @@
+import type { PinCheck, PinRecord } from './lock-core';
+
+export type { PinCheck, PinRecord };
+
 /** Native capability interfaces. Each has a web implementation (web.ts); Tauri replaces them in phase 6. */
 
 export type NotificationPermission = 'granted' | 'denied' | 'not-requested';
@@ -10,12 +14,37 @@ export interface Notifications {
   cancelReminder(): Promise<void>;
 }
 
+/** What the lock needs to be switched on: the PIN is already hashed, the clear PIN never travels. */
+export interface LockSetup {
+  pin: PinRecord;
+  /** WebAuthn credential created by `registerBiometric`, when the user also wants biometrics. */
+  credentialId?: string;
+}
+
+/**
+ * The app lock. Web: PIN (salted PBKDF2) plus optional WebAuthn, see lock-core.ts for the security model.
+ * Native (Tauri, phase 6): the same interface backed by the OS keystore and biometric prompt.
+ */
 export interface AppLock {
   isEnabled(): Promise<boolean>;
-  enable(): Promise<void>;
+  /** Switches the lock on with a prepared setup (a lock needs a PIN: calling it without one throws). */
+  enable(setup?: LockSetup): Promise<void>;
+  /** Switches the lock off and forgets the PIN, the counters and the biometric credential. */
   disable(): Promise<void>;
-  /** True when the user is authenticated (simulated on the web). */
+  /** Asks for biometrics. True only when the user was verified; false when unavailable, cancelled or failed. */
   unlock(): Promise<boolean>;
+  /** Hashes a PIN into a record (random salt). Nothing is stored. */
+  createPin(pin: string): Promise<PinRecord>;
+  /** Checks a PIN, counts failures and applies the delays (persisted). */
+  verifyPin(pin: string): Promise<PinCheck>;
+  /** Replaces the PIN of an enabled lock (the caller verified the old one). */
+  replacePin(pin: PinRecord): Promise<void>;
+  /** The device offers a verifying platform authenticator (Face ID, fingerprint). */
+  biometricAvailable(): Promise<boolean>;
+  /** Creates the biometric credential (needs a user gesture); undefined when cancelled or impossible. */
+  registerBiometric(): Promise<string | undefined>;
+  /** Attaches (or with undefined, removes) the biometric credential of an enabled lock. */
+  setBiometric(credentialId: string | undefined): Promise<void>;
 }
 
 export interface FileSharing {

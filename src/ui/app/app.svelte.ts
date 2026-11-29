@@ -15,6 +15,7 @@ import {
 } from '../../storage/repository';
 import type { Storage as AppStorage } from '../../storage/storage';
 import type { NativeServices } from '../../tauri/native';
+import type { LockSettings } from '../../tauri/lock-core';
 import { createWebNative } from '../../tauri/web';
 import { applyTheme } from '../theme';
 import { deviceToday } from './clock';
@@ -43,12 +44,23 @@ export class App {
   /** For the "incompatible version" message: the version found in storage. */
   foundVersion = $state<number | undefined>(undefined);
 
+  /** The user passed the lock in this session. Memory only: a local convenience gate, never stored. */
+  unlocked = $state(false);
+
   readonly repository: BudgetRepository;
   readonly native: NativeServices;
 
   constructor(private readonly options: AppOptions = {}) {
     this.repository = new BudgetRepository(options.storage ?? new BrowserStorage());
-    this.native = options.native ?? createWebNative();
+    this.native =
+      options.native ??
+      createWebNative({
+        // The app owns the settings document: the lock reads and writes its record through it.
+        lockStore: {
+          read: () => this.settings.lock && ($state.snapshot(this.settings.lock) as LockSettings),
+          write: (lock) => this.updateSettings({ lock, lockEnabled: lock !== undefined }),
+        },
+      });
     if (options.today) this.today = options.today;
   }
 
@@ -75,6 +87,19 @@ export class App {
       this.status = 'incompatible';
     } else this.status = 'corrupt';
     applyTheme(this.settings.theme);
+  }
+
+  /** The lock screen must cover the app (a lock is set and this session has not passed it). */
+  get locked(): boolean {
+    return this.settings.lock !== undefined && !this.unlocked;
+  }
+  /** Called once the PIN (or biometrics) was accepted, or right after the user created the lock. */
+  unlock(): void {
+    this.unlocked = true;
+  }
+  /** Covers the app again (it was hidden for a while). */
+  relock(): void {
+    this.unlocked = false;
   }
 
   get hasBudget(): boolean {
