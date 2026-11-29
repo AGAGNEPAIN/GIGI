@@ -1,0 +1,207 @@
+<script lang="ts">
+  import type { BudgetData } from '../../../engine';
+  import { getApp } from '../../app/app.svelte';
+  import { router } from '../../app/router.svelte';
+  import ScreenFrame from '../../app/ScreenFrame.svelte';
+  import { Icon } from '../../components';
+  import { formatAmount } from '../../format';
+  import { formatMonthYear } from '../../format-date';
+  import { closingView, defaultClosingMonth, isValidMonth, reopenMonthOf } from './closing-model';
+  import Main from './Main.svelte';
+  import { monthNameCapitalised } from './names';
+  import { secondSegment } from './route-path';
+  import { mt } from './t';
+
+  const app = getApp();
+  const locale = 'fr-FR';
+  const month = $derived(
+    isValidMonth(secondSegment()) ? secondSegment() : defaultClosingMonth(app.today),
+  );
+  const view = $derived(
+    app.data ? closingView($state.snapshot(app.data) as BudgetData, month) : undefined,
+  );
+  const currency = $derived(app.data?.budget.currency ?? { code: 'EUR', exponent: 2 });
+  let leaving = $state(false);
+  let failed = $state(false);
+
+  // A month that is not closed has no confirmation to show: go to the closing screen.
+  $effect(() => {
+    if (view && !view.closed && !leaving) router.replace(`/closing/${month}`);
+  });
+
+  async function reopen() {
+    const target = month;
+    leaving = true;
+    failed = false;
+    try {
+      await app.update((d) => reopenMonthOf(d, target));
+      router.go(`/closing/${target}`);
+    } catch {
+      failed = true;
+      leaving = false;
+    }
+  }
+</script>
+
+<ScreenFrame screen="ClosingDone">
+  <Main>
+    <div class="hero">
+      <div class="badge"><Icon name="check" size={40} stroke={3} /></div>
+      <div class="texts">
+        <h1>
+          {mt('done.titleLead', { month: monthNameCapitalised(month, locale) })}
+          <span class="mark">{mt('done.titleEnd')}</span>
+        </h1>
+        <div class="body">{mt('done.body')}</div>
+      </div>
+    </div>
+
+    {#if view}
+      <div class="card">
+        <div class="row">
+          <span>{mt('done.final')}</span>
+          <strong>{formatAmount(view.actual.closingBalance, currency, locale)}</strong>
+        </div>
+        <div class="row">
+          <span>{mt('done.untracked')}</span>
+          <strong>
+            {mt('done.perDay', { amount: formatAmount(view.untrackedPerDay, currency, locale) })}
+          </strong>
+        </div>
+        <div class="row">
+          <span>{mt('done.gap')}</span>
+          <strong>{formatAmount(view.gap, currency, locale, { signed: true })}</strong>
+        </div>
+      </div>
+      <div class="chip">
+        <Icon name="lock" size={16} />{mt('done.chip', { month: formatMonthYear(month, locale) })}
+      </div>
+    {/if}
+    {#if failed}<div class="error" role="alert">{mt('done.error')}</div>{/if}
+
+    <div class="bar">
+      <button type="button" class="primary" onclick={() => router.go('/table')}>
+        {mt('done.back')}
+      </button>
+      <button type="button" class="later" disabled={leaving} onclick={reopen}>
+        {mt('done.reopen')}
+      </button>
+    </div>
+  </Main>
+</ScreenFrame>
+
+<style>
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 1.125rem;
+    padding-top: 2.5rem;
+  }
+  .badge {
+    width: 5.25rem;
+    height: 5.25rem;
+    border-radius: 50%;
+    background: var(--mint);
+    color: var(--on-accent);
+    border: var(--border);
+    box-shadow: var(--shadow-4);
+    display: grid;
+    place-items: center;
+  }
+  .texts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  h1 {
+    margin: 0;
+    font-size: 2.25rem;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+  }
+  .mark {
+    background: var(--yellow);
+    color: var(--on-accent);
+    padding: 0 0.375rem;
+    border-radius: 0.5rem;
+  }
+  .body {
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+  .card {
+    margin-top: 0.75rem;
+    background: var(--card);
+    border: var(--border);
+    border-radius: 1.375rem;
+    box-shadow: var(--shadow-4);
+    overflow: hidden;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0 1rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .row + .row {
+    border-top: 2px solid var(--separator);
+  }
+  .chip {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--card);
+    border: 2px solid var(--border-color);
+    border-radius: 999px;
+    padding: 0.375rem 0.875rem 0.375rem 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+  .error {
+    background: var(--coral);
+    color: var(--on-accent);
+    border: var(--border);
+    border-radius: 1rem;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .bar {
+    margin: auto -1.125rem 0;
+    padding: 0.875rem 1.125rem 1.75rem;
+    background: var(--card);
+    border-top: var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  .primary {
+    min-height: 3.375rem;
+    border: var(--border);
+    border-radius: 1rem;
+    background: var(--violet);
+    color: var(--on-violet);
+    box-shadow: var(--shadow-4);
+    font-family: inherit;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .later {
+    min-height: 2.75rem;
+    border: 0;
+    background: transparent;
+    color: var(--violet-text);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
