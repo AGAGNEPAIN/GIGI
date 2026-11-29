@@ -194,7 +194,6 @@
             checked={reminderOn}
             onchange={askReminder}
           />
-          <p class="toggle-sub">{m('settings.reminder.sub')}</p>
         </div>
         <div class="toggle">
           <Toggle
@@ -368,12 +367,6 @@
   .toggle {
     padding: 0 1rem;
     border-top: 2px solid var(--separator);
-  }
-  .toggle-sub {
-    margin: -0.25rem 0 0.625rem;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--text-secondary);
   }
   .backup {
     background: var(--card);

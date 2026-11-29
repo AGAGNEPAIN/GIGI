@@ -169,8 +169,6 @@ const messages: Record<string, string> = {
   // changed: no notification, a banner shown inside the app
   'settings.reminder.explain':
     'Chaque mois, à partir de ce jour, GIGI vous rappelle de mettre à jour votre solde quand vous ouvrez l’application.',
-  // added: sub-text of the row
-  'settings.reminder.sub': 'S’affiche dans l’application, à son ouverture.',
   'settings.reminder.day': 'Jour du rappel',
   'settings.reminder.enable': 'Activer le rappel',
   'settings.reminder.message': 'C’est le moment de mettre à jour votre solde.',
