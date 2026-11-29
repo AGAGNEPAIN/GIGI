@@ -44,3 +44,4 @@ export {
 } from './closing';
 export { todayView, compareScenarios, type TodayView, type Upcoming } from './risk';
 export { applyScenario, effectiveItems, type Scenario } from './variants';
+export { validateBudgetData, isBudgetData } from './validation';

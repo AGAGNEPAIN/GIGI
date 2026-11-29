@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { BrowserStorage } from '../../src/storage/browser-storage';
+import { BrowserStorage } from '../../../src/storage/browser-storage';
 
 function fake(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'> {
   const m = new Map<string, string>();
