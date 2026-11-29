@@ -17,6 +17,8 @@ import {
   type Item,
 } from '../../../engine';
 import { monthlyEquivalent } from '../../../engine/checks';
+import { isPinRecord } from '../../../tauri/lock-core';
+import type { LockSetup } from '../../../tauri/native';
 
 /**
  * The onboarding state machine: what the user has answered so far, the order of the steps, the validation of each
@@ -156,6 +158,11 @@ export interface OnboardingState {
   currency: Currency;
   numberFormat: string;
   lock: LockChoice;
+  /**
+   * The code collected on the lock step: only its salted hash (and the biometric credential id), never the clear PIN.
+   * The lock is switched on with it when the onboarding is finished.
+   */
+  lockSetup?: LockSetup;
   /** Balance today, minor units; null until typed. */
   balance: number | null;
   incomes: IncomeEntry[];
@@ -911,6 +918,20 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
   const earlier = isRec(raw.earlier) ? raw.earlier : undefined;
   const reminder = isRec(raw.reminder) ? raw.reminder : {};
   const monthStart = isRec(raw.monthStart) ? raw.monthStart : {};
+  const rawSetup = raw.lockSetup;
+  const lockSetup: LockSetup | undefined =
+    isRec(rawSetup) && isPinRecord(rawSetup.pin)
+      ? {
+          pin: {
+            salt: rawSetup.pin.salt,
+            hash: rawSetup.pin.hash,
+            iterations: rawSetup.pin.iterations,
+          },
+          ...(typeof rawSetup.credentialId === 'string'
+            ? { credentialId: rawSetup.credentialId }
+            : {}),
+        }
+      : undefined;
   const ends: Record<string, Day> = {};
   if (isRec(raw.ends))
     for (const [k, v] of Object.entries(raw.ends)) if (isDayString(v)) ends[k] = v;
@@ -925,6 +946,7 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
     lock: (['biometric', 'pin', 'none'] as unknown[]).includes(raw.lock)
       ? (raw.lock as LockChoice)
       : d.lock,
+    ...(lockSetup ? { lockSetup } : {}),
     balance: Number.isSafeInteger(raw.balance) ? (raw.balance as number) : null,
     incomes: list(raw.incomes).map((e) => ({
       id: str(e.id),
@@ -1074,7 +1096,7 @@ export function stateFromDraft(
 export function skipStep(s: OnboardingState, step: StepId, today: Day): OnboardingState {
   switch (step) {
     case 'lock':
-      return { ...s, lock: 'none' };
+      return { ...s, lock: 'none', lockSetup: undefined };
     case 'provision':
       return { ...s, earlier: null };
     case 'sharing':

@@ -183,15 +183,17 @@ test.describe('settings', () => {
     expect((await stored(page, 'settings'))?.reminderDay).toBeUndefined();
   });
 
-  test('the lock switch is saved', async ({ page }) => {
+  test('the lock switch opens the code creation, and cancelling leaves the lock off', async ({
+    page,
+  }) => {
     await open(page, '/settings');
     const lock = page.getByRole('switch', { name: 'Verrouillage' });
     await lock.click();
-    await expect(lock).toHaveAttribute('aria-checked', 'true');
-    expect((await stored(page, 'settings')).lockEnabled).toBe(true);
-    await lock.click();
+    await expect(screen(page, 'LockSetup')).toBeVisible();
+    await page.getByRole('button', { name: 'Annuler' }).click();
+    await expect(screen(page, 'Settings')).toBeVisible();
     await expect(lock).toHaveAttribute('aria-checked', 'false');
-    expect((await stored(page, 'settings')).lockEnabled).toBe(false);
+    expect((await stored(page, 'settings'))?.lock).toBeUndefined();
   });
 
   test('"Refaire la configuration" goes to the start screen and keeps the data', async ({

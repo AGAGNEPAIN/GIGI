@@ -50,7 +50,12 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   OnboardingBienvenue2: done('Intro2', '/onboarding/intro/2', 'none'),
   OnboardingBienvenue3: done('Intro3', '/onboarding/intro/3', 'none'),
   OnboardingLangue: done('OnboardingLanguage', '/onboarding/language', 'none'),
-  OnboardingVerrouillage: done('OnboardingLock', '/onboarding/lock', 'draft'),
+  OnboardingVerrouillage: {
+    ...done('OnboardingLock', '/onboarding/lock', 'draft'),
+    // "Continuer" with a code or biometrics chosen first asks for the code (a screen that is not in the mockups):
+    // the button of the mockup is tested from the state after the code was created.
+    edgeOverrides: { 'Continuer→OnboardingSolde': { seed: 'draft-lock-ready' } },
+  },
   OnboardingSolde: done('OnboardingBalance', '/onboarding/balance', 'draft'),
   OnboardingRevenus: done('OnboardingIncome', '/onboarding/income', 'draft'),
   OnboardingDebutMois: done('OnboardingMonthStart', '/onboarding/month-start', 'draft'),

@@ -6,7 +6,8 @@
     | { type: 'decimal' }
     | { type: 'backspace' };
   interface Props {
-    minusLabel: string;
+    /** The minus key shows only when this is given (a PIN pad has none: an empty cell keeps its place). */
+    minusLabel?: string;
     backspaceLabel: string;
     /** When set, a decimal key is added (the mockup keypad has none: whole amounts only). */
     decimalLabel?: string;
@@ -20,14 +21,18 @@
   {#each digits as d (d)}
     <button type="button" onclick={() => onpress({ type: 'digit', digit: d })}>{d}</button>
   {/each}
-  <button
-    type="button"
-    class="minus"
-    aria-label={minusLabel}
-    onclick={() => onpress({ type: 'minus' })}
-  >
-    −
-  </button>
+  {#if minusLabel !== undefined}
+    <button
+      type="button"
+      class="minus"
+      aria-label={minusLabel}
+      onclick={() => onpress({ type: 'minus' })}
+    >
+      −
+    </button>
+  {:else}
+    <span class="gap" aria-hidden="true"></span>
+  {/if}
   <button type="button" onclick={() => onpress({ type: 'digit', digit: '0' })}>0</button>
   {#if decimalLabel !== undefined}<button
       type="button"
@@ -77,6 +82,9 @@
   .wide .decimal,
   .wide .minus + button {
     grid-column: span 3;
+  }
+  .gap {
+    grid-column: span 4;
   }
   .minus {
     background: var(--yellow);

@@ -156,7 +156,15 @@ export class OnboardingSession {
       // The phone's lock and reminder are set only now, once the budget exists.
       const lock = this.app.native.lock;
       if (s.lock === 'none') await lock.disable();
-      else await lock.enable();
+      else if (s.lockSetup) {
+        // The user just chose the code: this session is open (before the lock exists, so no lock screen flashes).
+        this.app.unlock();
+        await lock.enable({
+          pin: s.lockSetup.pin,
+          credentialId: s.lock === 'biometric' ? s.lockSetup.credentialId : undefined,
+        });
+      }
+      // Otherwise no code was collected (onboarding started again with a lock already set): the lock stays as it is.
       const reminderOn = s.reminder.enabled && s.reminder.permission === 'granted';
       if (reminderOn)
         await this.app.native.notifications.scheduleMonthlyReminder(
@@ -166,7 +174,7 @@ export class OnboardingSession {
       await this.app.updateSettings({
         language: s.language,
         numberFormat: s.numberFormat,
-        lockEnabled: s.lock !== 'none',
+        lockEnabled: await lock.isEnabled(),
         reminderDay: reminderOn ? s.reminder.day : undefined,
       });
       await this.app.clearDraft();
