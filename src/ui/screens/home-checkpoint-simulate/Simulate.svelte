@@ -10,7 +10,6 @@
   import { t } from '../../i18n/index.svelte';
   import { amountToEntry, cleanEntry, entryAmount } from './checkpoint-model';
   import { wholeUnits } from './money-text';
-  import ScreenBody from './ScreenBody.svelte';
   import SimChart from './SimChart.svelte';
   import {
     itemLink,
@@ -85,112 +84,111 @@
   screen="Simulate"
   tab="simulate"
   state={view ? view.verdict : outcome?.kind === 'out-of-range' ? 'out-of-range' : 'empty'}
+  gap={0.75}
 >
-  <ScreenBody gap={0.75}>
-    <h1>{t('hcs.sim.title')}</h1>
+  <h1>{t('hcs.sim.title')}</h1>
 
-    <Segmented
-      label={t('hcs.sim.frequency')}
-      options={[
-        { value: 'once', label: t('hcs.sim.once') },
-        { value: 'recurring', label: t('hcs.sim.monthly') },
-        { value: 'spread', label: t('hcs.sim.spread') },
-      ]}
-      bind:value={mode}
-      onchange={changeMode}
+  <Segmented
+    label={t('hcs.sim.frequency')}
+    options={[
+      { value: 'once', label: t('hcs.sim.once') },
+      { value: 'recurring', label: t('hcs.sim.monthly') },
+      { value: 'spread', label: t('hcs.sim.spread') },
+    ]}
+    bind:value={mode}
+    onchange={changeMode}
+  />
+
+  <div class="form">
+    <MoneyField
+      label={t('hcs.sim.amount')}
+      currencySymbol={symbol}
+      variant="compact"
+      bind:value={text}
+      onchange={() => (needsAmount = false)}
     />
+    <PickerField
+      label={t('hcs.sim.date')}
+      value={formatDay(date)}
+      onclick={() => (sheetOpen = true)}
+    />
+  </div>
 
-    <div class="form">
-      <MoneyField
-        label={t('hcs.sim.amount')}
-        currencySymbol={symbol}
-        variant="compact"
-        bind:value={text}
-        onchange={() => (needsAmount = false)}
-      />
-      <PickerField
-        label={t('hcs.sim.date')}
-        value={formatDay(date)}
-        onclick={() => (sheetOpen = true)}
-      />
-    </div>
+  {#if needsAmount}<p class="hint" role="alert">{t('hcs.sim.spreadNeedsAmount')}</p>{/if}
 
-    {#if needsAmount}<p class="hint" role="alert">{t('hcs.sim.spreadNeedsAmount')}</p>{/if}
+  {#if view?.moved}
+    <p class="hint">{t('hcs.sim.movedTo', { date: formatDay(view.effectiveDate) })}</p>
+  {/if}
 
-    {#if view?.moved}
-      <p class="hint">{t('hcs.sim.movedTo', { date: formatDay(view.effectiveDate) })}</p>
-    {/if}
+  {#if view}
+    <Verdict verdict={view.verdict} title={verdictTitle}>
+      {t('hcs.sim.lowest')}
+      <strong><Amount units={lowWhole} {currency} {negativeWord} /></strong>
+      {t('hcs.onDay', { date: formatDay(view.low.date) })}
+    </Verdict>
 
-    {#if view}
-      <Verdict verdict={view.verdict} title={verdictTitle}>
-        {t('hcs.sim.lowest')}
-        <strong><Amount units={lowWhole} {currency} {negativeWord} /></strong>
-        {t('hcs.onDay', { date: formatDay(view.low.date) })}
-      </Verdict>
+    <SimChart {view} {currency} label={curveLabel} withLabel={t('hcs.sim.legendWith')} />
 
-      <SimChart {view} {currency} label={curveLabel} withLabel={t('hcs.sim.legendWith')} />
-
-      {#if view.verdict === 'yes'}
-        <p class="card">
-          {t('hcs.sim.comfort1')}
-          <mark>{t('hcs.sim.comfort2')}</mark>
-          {t('hcs.sim.comfort3')}
-        </p>
-      {:else}
-        <div class="card row">
-          <p>
-            {#if view.verdict === 'tight'}
-              {t('hcs.sim.tightHint')}
-            {:else if view.suggestedDate}
-              {t('hcs.sim.passesFrom')} <mark>{formatDay(view.suggestedDate)}</mark>
-            {:else}
-              {t('hcs.sim.neverPasses', { date: formatDay(view.horizonEnd) })}
-            {/if}
-          </p>
-          {#if mode === 'once' && amount !== undefined}
-            <button
-              type="button"
-              class="spread"
-              onclick={() =>
-                router.go(simulateLink({ amount, date, mode: 'once' }, '/simulate/spread'))}
-            >
-              {t('hcs.sim.spreadButton')}
-            </button>
-          {/if}
-        </div>
-      {/if}
-
-      {#if view.provision === 'active'}
-        <p class="basis">
-          {t('hcs.sim.basis', { amount: formatAmount(view.dailyRate, currency) })}
-        </p>
-      {:else}
-        <div class="warning">
-          <span class="bang" aria-hidden="true">!</span>
-          <p>
-            <b>{t('hcs.sim.unreliable.title')}</b>
-            {view.provision === 'disabled'
-              ? t('hcs.sim.unreliable.disabled')
-              : t('hcs.sim.unreliable.body')}
-          </p>
-        </div>
-      {/if}
-
-      <div class="add">
-        <Button variant="secondary" size="md" onclick={() => router.go(itemLink(input))}>
-          {t('hcs.sim.addItem')}
-        </Button>
-      </div>
-    {:else if outcome?.kind === 'out-of-range'}
-      <p class="card" role="alert">
-        {t('hcs.sim.outOfRange', { date: formatDay(outcome.lastDay) })}
+    {#if view.verdict === 'yes'}
+      <p class="card">
+        {t('hcs.sim.comfort1')}
+        <mark>{t('hcs.sim.comfort2')}</mark>
+        {t('hcs.sim.comfort3')}
       </p>
-    {:else if data && data.checkpoints.length === 0}
-      <p class="basis">{t('hcs.sim.noBalance')}</p>
     {:else}
-      <p class="basis">{t('hcs.sim.empty')}</p>
+      <div class="card row">
+        <p>
+          {#if view.verdict === 'tight'}
+            {t('hcs.sim.tightHint')}
+          {:else if view.suggestedDate}
+            {t('hcs.sim.passesFrom')} <mark>{formatDay(view.suggestedDate)}</mark>
+          {:else}
+            {t('hcs.sim.neverPasses', { date: formatDay(view.horizonEnd) })}
+          {/if}
+        </p>
+        {#if mode === 'once' && amount !== undefined}
+          <button
+            type="button"
+            class="spread"
+            onclick={() =>
+              router.go(simulateLink({ amount, date, mode: 'once' }, '/simulate/spread'))}
+          >
+            {t('hcs.sim.spreadButton')}
+          </button>
+        {/if}
+      </div>
     {/if}
-  </ScreenBody>
+
+    {#if view.provision === 'active'}
+      <p class="basis">
+        {t('hcs.sim.basis', { amount: formatAmount(view.dailyRate, currency) })}
+      </p>
+    {:else}
+      <div class="warning">
+        <span class="bang" aria-hidden="true">!</span>
+        <p>
+          <b>{t('hcs.sim.unreliable.title')}</b>
+          {view.provision === 'disabled'
+            ? t('hcs.sim.unreliable.disabled')
+            : t('hcs.sim.unreliable.body')}
+        </p>
+      </div>
+    {/if}
+
+    <div class="add">
+      <Button variant="secondary" size="md" onclick={() => router.go(itemLink(input))}>
+        {t('hcs.sim.addItem')}
+      </Button>
+    </div>
+  {:else if outcome?.kind === 'out-of-range'}
+    <p class="card" role="alert">
+      {t('hcs.sim.outOfRange', { date: formatDay(outcome.lastDay) })}
+    </p>
+  {:else if data && data.checkpoints.length === 0}
+    <p class="basis">{t('hcs.sim.noBalance')}</p>
+  {:else}
+    <p class="basis">{t('hcs.sim.empty')}</p>
+  {/if}
 </ScreenFrame>
 
 <DateSheet

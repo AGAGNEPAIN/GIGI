@@ -11,6 +11,11 @@ describe('formatAmount', () => {
     expect(norm(formatAmount(118450, EUR, 'fr-FR', { decimals: true }))).toBe('1 184,50 €');
     expect(norm(formatAmount(120000, EUR, 'fr-FR', { decimals: true }))).toBe('1 200,00 €');
   });
+  it('groups 4-digit amounts with a no-break space, never the narrow one (the mockups use a plain-width space)', () => {
+    expect(formatAmount(240000, EUR)).toBe('2\u00a0400\u00a0€');
+    expect(formatAmount(120000, EUR)).toBe('1\u00a0200\u00a0€');
+    expect(formatAmount(118450, EUR)).not.toContain('\u202f');
+  });
   it('writes the minus as a real character, with a space, never colour alone', () => {
     expect(norm(formatAmount(-28000, EUR))).toBe('− 280 €');
     expect(formatAmount(-28000, EUR).startsWith('−')).toBe(true);

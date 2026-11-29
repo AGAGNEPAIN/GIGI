@@ -77,17 +77,37 @@ test('borders and hard shadows follow the panel theme (dark panel uses light ink
   expect(border.shadow).toContain('rgb(246, 243, 255)');
 });
 
+test('the amount field shows thousands grouped and keeps the typed text raw underneath', async ({
+  page,
+}) => {
+  await open(page, 'light');
+  const field = page.locator('section.panel').first().getByLabel('Solde actuel');
+  await field.fill('');
+  await field.pressSequentially('2400');
+  await expect(field).toHaveValue('2\u00a0400');
+  await field.pressSequentially(',5');
+  await expect(field).toHaveValue('2\u00a0400,5');
+});
+
+test('a controlled switch only asks: it changes when its parent says so', async ({ page }) => {
+  await open(page, 'light');
+  const sw = page.locator('section.panel').first().getByRole('switch', { name: 'Mode contrôlé' });
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+});
+
 test('keypad edits the amount field; the minus key and delete work', async ({ page }) => {
   await open(page, 'light');
   const panel = page.locator('section.panel').first();
   const field = panel.getByLabel('Solde actuel');
-  await expect(field).toHaveValue('-1184,50');
+  await expect(field).toHaveValue('-1\u00a0184,50');
   for (let i = 0; i < 3; i++) await panel.getByRole('button', { name: 'Effacer' }).click();
-  await expect(field).toHaveValue('-1184');
+  await expect(field).toHaveValue('-1\u00a0184');
   await panel.getByRole('button', { name: 'Signe moins' }).click();
-  await expect(field).toHaveValue('1184');
+  await expect(field).toHaveValue('1\u00a0184');
   await panel.locator('.keypad').getByRole('button', { name: '7', exact: true }).click();
-  await expect(field).toHaveValue('11847');
+  await expect(field).toHaveValue('11\u00a0847');
 });
 
 test('switch, segmented controls, day grid, checkbox rows and tab bar expose their state', async ({

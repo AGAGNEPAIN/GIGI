@@ -34,11 +34,8 @@
 
   type SheetName = 'language' | 'minBalance' | 'overdraft' | 'monthStart' | 'reminder' | 'delete';
   let sheet = $state<SheetName | undefined>(undefined);
-  /** Re-creates the toggles after a sheet closes: a cancelled reminder must not leave its switch on. */
-  let toggleKey = $state(0);
   const close = () => {
     sheet = undefined;
-    toggleKey++;
   };
 
   const status = $derived(backupStatus(app.settings.lastBackupDay, app.today));
@@ -75,7 +72,6 @@
       } catch {
         error = 'settings.reminder.failed';
       }
-      toggleKey++;
       return;
     }
     reminderDay = data?.budget.periodStartDay ?? 1;
@@ -114,8 +110,6 @@
     } catch {
       error = 'settings.lock.failed';
     }
-    // Re-creates the switch from the stored value: it must not stay on when enabling failed.
-    toggleKey++;
   }
 
   let erasing = $state(false);
@@ -205,18 +199,23 @@
           value={m('settings.monthStart.value', { day: data.budget.periodStartDay })}
           onclick={() => (sheet = 'monthStart')}
         />
-        {#key toggleKey}
-          <div class="toggle">
-            <Toggle label={m('settings.reminder')} checked={reminderOn} onchange={askReminder} />
-          </div>
-          <div class="toggle">
-            <Toggle
-              label={m('settings.lock')}
-              checked={app.settings.lockEnabled}
-              onchange={toggleLock}
-            />
-          </div>
-        {/key}
+        <!-- Controlled switches: they show the stored value, so a cancelled sheet or a failure leaves them as they were. -->
+        <div class="toggle">
+          <Toggle
+            controlled
+            label={m('settings.reminder')}
+            checked={reminderOn}
+            onchange={askReminder}
+          />
+        </div>
+        <div class="toggle">
+          <Toggle
+            controlled
+            label={m('settings.lock')}
+            checked={app.settings.lockEnabled}
+            onchange={toggleLock}
+          />
+        </div>
       </Card>
     </section>
 

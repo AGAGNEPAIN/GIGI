@@ -11,7 +11,6 @@
   import ActionIcon from './ActionIcon.svelte';
   import { deleteCheckpoint } from './checkpoint-actions';
   import { historyRows, savedModel } from './checkpoint-model';
-  import ScreenBody from './ScreenBody.svelte';
   import { spokenDay } from './text';
 
   const app = getApp();
@@ -39,89 +38,87 @@
   }
 </script>
 
-<ScreenFrame screen="CheckpointSaved" state={model?.feedback.kind ?? 'empty'}>
-  <ScreenBody gap={1}>
-    <div class="head">
-      <span class="check" aria-hidden="true"><Icon name="check" size={30} stroke={3} /></span>
-      <h1>{t('hcs.saved.title')}</h1>
-      {#if model}
-        <p class="summary">
-          {t('hcs.saved.summary', {
-            amount: formatAmount(model.saved.amount, currency, 'fr-FR', { decimals: false }),
-            date: formatDay(model.saved.date),
-          })}
-        </p>
-      {/if}
-    </div>
-
+<ScreenFrame screen="CheckpointSaved" state={model?.feedback.kind ?? 'empty'} gap={1}>
+  <div class="head">
+    <span class="check" aria-hidden="true"><Icon name="check" size={30} stroke={3} /></span>
+    <h1>{t('hcs.saved.title')}</h1>
     {#if model}
-      <Card tone="yellow" radius={26} shadow={5} padding="1rem 1.25rem" element="section">
-        <div class="learned">
-          <h2>{t('hcs.saved.learned')}</h2>
-          {#if model.feedback.kind === 'rate'}
-            <span class="sr">
-              {t('hcs.saved.spoken', {
-                amount: amountForScreenReader(model.feedback.perDay, currency, negativeWord),
-              })}
-            </span>
-            <div class="rate" aria-hidden="true">
-              <span class="big">
-                <Amount units={model.feedback.perDay} {currency} {negativeWord} />
-              </span>
-              <span class="unit">{t('hcs.perDay')}</span>
-            </div>
-            <p aria-hidden="true">{t('hcs.saved.explain')}</p>
-          {:else if model.feedback.kind === 'recent'}
-            <p class="strong">{t('hcs.saved.recentTitle')}</p>
-            <p>{t('hcs.saved.recentBody')}</p>
-          {:else if model.feedback.kind === 'disabled'}
-            <p>{t('hcs.saved.disabled')}</p>
-          {:else}
-            <p>{t('hcs.saved.notEstimated')}</p>
-          {/if}
-        </div>
-      </Card>
+      <p class="summary">
+        {t('hcs.saved.summary', {
+          amount: formatAmount(model.saved.amount, currency, 'fr-FR', { decimals: false }),
+          date: formatDay(model.saved.date),
+        })}
+      </p>
     {/if}
+  </div>
 
-    <section class="history">
-      <h2>{t('hcs.saved.history')}</h2>
-      <Card radius={20} shadow={0} padding="0" element="div">
-        <ul>
-          {#each rows as r (r.id)}
-            <li>
-              <div class="main">
-                <span class="amount"><Amount units={r.amount} {currency} {negativeWord} /></span>
-                <span class="date">{formatDayWithYear(r.date)}</span>
-              </div>
+  {#if model}
+    <Card tone="yellow" radius={26} shadow={5} padding="1rem 1.25rem" element="section">
+      <div class="learned">
+        <h2>{t('hcs.saved.learned')}</h2>
+        {#if model.feedback.kind === 'rate'}
+          <span class="sr">
+            {t('hcs.saved.spoken', {
+              amount: amountForScreenReader(model.feedback.perDay, currency, negativeWord),
+            })}
+          </span>
+          <div class="rate" aria-hidden="true">
+            <span class="big">
+              <Amount units={model.feedback.perDay} {currency} {negativeWord} />
+            </span>
+            <span class="unit">{t('hcs.perDay')}</span>
+          </div>
+          <p aria-hidden="true">{t('hcs.saved.explain')}</p>
+        {:else if model.feedback.kind === 'recent'}
+          <p class="strong">{t('hcs.saved.recentTitle')}</p>
+          <p>{t('hcs.saved.recentBody')}</p>
+        {:else if model.feedback.kind === 'disabled'}
+          <p>{t('hcs.saved.disabled')}</p>
+        {:else}
+          <p>{t('hcs.saved.notEstimated')}</p>
+        {/if}
+      </div>
+    </Card>
+  {/if}
+
+  <section class="history">
+    <h2>{t('hcs.saved.history')}</h2>
+    <Card radius={20} shadow={0} padding="0" element="div">
+      <ul>
+        {#each rows as r (r.id)}
+          <li>
+            <div class="main">
+              <span class="amount"><Amount units={r.amount} {currency} {negativeWord} /></span>
+              <span class="date">{formatDayWithYear(r.date)}</span>
+            </div>
+            <button
+              type="button"
+              class="icon edit"
+              aria-label={t('hcs.saved.editLabel', { date: spokenDay(r.date) })}
+              onclick={() => router.go(`/checkpoint?edit=${encodeURIComponent(r.id)}`)}
+            >
+              <ActionIcon name="edit" />
+            </button>
+            {#if !onlyOne}
               <button
                 type="button"
-                class="icon edit"
-                aria-label={t('hcs.saved.editLabel', { date: spokenDay(r.date) })}
-                onclick={() => router.go(`/checkpoint?edit=${encodeURIComponent(r.id)}`)}
+                class="icon"
+                aria-label={t('hcs.saved.deleteLabel', { date: spokenDay(r.date) })}
+                onclick={() => (toDelete = r.id)}
               >
-                <ActionIcon name="edit" />
+                <ActionIcon name="delete" />
               </button>
-              {#if !onlyOne}
-                <button
-                  type="button"
-                  class="icon"
-                  aria-label={t('hcs.saved.deleteLabel', { date: spokenDay(r.date) })}
-                  onclick={() => (toDelete = r.id)}
-                >
-                  <ActionIcon name="delete" />
-                </button>
-              {/if}
-            </li>
-          {/each}
-        </ul>
-      </Card>
-      {#if onlyOne}<p class="note">{t('hcs.saved.keepOne')}</p>{/if}
-    </section>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    </Card>
+    {#if onlyOne}<p class="note">{t('hcs.saved.keepOne')}</p>{/if}
+  </section>
 
-    <div class="actions">
-      <Button size="lg" onclick={() => router.go('/home')}>{t('hcs.saved.forecast')}</Button>
-    </div>
-  </ScreenBody>
+  <div class="actions">
+    <Button size="lg" onclick={() => router.go('/home')}>{t('hcs.saved.forecast')}</Button>
+  </div>
 </ScreenFrame>
 
 <Sheet

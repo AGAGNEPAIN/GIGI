@@ -3,12 +3,19 @@
     label: string;
     checked: boolean;
     onchange?: (checked: boolean) => void;
+    /**
+     * Controlled mode: the parent decides. A click only asks (`onchange(next)`); the switch changes when the parent
+     * passes a new `checked`, never before (a cancelled sheet or a failed action leaves it as it was).
+     * Without it, `bind:checked` flips the value at once.
+     */
+    controlled?: boolean;
   }
-  let { label, checked = $bindable(), onchange }: Props = $props();
+  let { label, checked = $bindable(), onchange, controlled = false }: Props = $props();
   const id = $props.id();
   function toggle() {
-    checked = !checked;
-    onchange?.(checked);
+    const next = !checked;
+    if (!controlled) checked = next;
+    onchange?.(next);
   }
 </script>
 

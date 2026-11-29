@@ -13,7 +13,6 @@
     reopenBlock,
     reopenMonthOf,
   } from './closing-model';
-  import Main from './Main.svelte';
   import { monthName, monthNameCapitalised } from './names';
   import { secondSegment } from './route-path';
   import { mt } from './t';
@@ -54,62 +53,60 @@
 </script>
 
 <ScreenFrame screen="ClosingDone">
-  <Main>
-    <div class="hero">
-      <div class="badge"><Icon name="check" size={40} stroke={3} /></div>
-      <div class="texts">
-        <h1>
-          {mt('done.titleLead', { month: monthNameCapitalised(month, locale) })}
-          <span class="mark">{mt('done.titleEnd')}</span>
-        </h1>
-        <div class="body">{mt('done.body')}</div>
+  <div class="hero">
+    <div class="badge"><Icon name="check" size={40} stroke={3} /></div>
+    <div class="texts">
+      <h1>
+        {mt('done.titleLead', { month: monthNameCapitalised(month, locale) })}
+        <span class="mark">{mt('done.titleEnd')}</span>
+      </h1>
+      <div class="body">{mt('done.body')}</div>
+    </div>
+  </div>
+
+  {#if view}
+    <div class="card">
+      <div class="row">
+        <span>{mt('done.final')}</span>
+        <strong>{formatAmount(view.actual.closingBalance, currency, locale)}</strong>
+      </div>
+      {#if view.untrackedPerDay > 0}
+        <div class="row">
+          <span>{mt('done.untracked')}</span>
+          <strong>
+            {mt('done.perDay', { amount: formatAmount(view.untrackedPerDay, currency, locale) })}
+          </strong>
+        </div>
+      {/if}
+      <div class="row">
+        <span>{mt('done.gap')}</span>
+        <strong>{formatAmount(view.gap, currency, locale, { signed: true })}</strong>
       </div>
     </div>
-
-    {#if view}
-      <div class="card">
-        <div class="row">
-          <span>{mt('done.final')}</span>
-          <strong>{formatAmount(view.actual.closingBalance, currency, locale)}</strong>
-        </div>
-        {#if view.untrackedPerDay > 0}
-          <div class="row">
-            <span>{mt('done.untracked')}</span>
-            <strong>
-              {mt('done.perDay', { amount: formatAmount(view.untrackedPerDay, currency, locale) })}
-            </strong>
-          </div>
-        {/if}
-        <div class="row">
-          <span>{mt('done.gap')}</span>
-          <strong>{formatAmount(view.gap, currency, locale, { signed: true })}</strong>
-        </div>
-      </div>
-      <div class="chip">
-        <Icon name="lock" size={16} />{mt('done.chip', { month: formatMonthYear(month, locale) })}
-      </div>
-    {/if}
-    {#if laterClosed}
-      <div class="error" role="status">
-        {mt('done.blocked', { month: monthName(laterClosed, locale) })}
-      </div>
-    {/if}
-    {#if failed}<div class="error" role="alert">{mt('done.error')}</div>{/if}
-
-    <div class="bar">
-      <button type="button" class="primary" onclick={() => router.go('/table')}>
-        {mt('done.back')}
-      </button>
-      <button
-        type="button"
-        class="later"
-        disabled={leaving || laterClosed !== undefined}
-        onclick={reopen}
-      >
-        {mt('done.reopen')}
-      </button>
+    <div class="chip">
+      <Icon name="lock" size={16} />{mt('done.chip', { month: formatMonthYear(month, locale) })}
     </div>
-  </Main>
+  {/if}
+  {#if laterClosed}
+    <div class="error" role="status">
+      {mt('done.blocked', { month: monthName(laterClosed, locale) })}
+    </div>
+  {/if}
+  {#if failed}<div class="error" role="alert">{mt('done.error')}</div>{/if}
+
+  <div class="bar">
+    <button type="button" class="primary" onclick={() => router.go('/table')}>
+      {mt('done.back')}
+    </button>
+    <button
+      type="button"
+      class="later"
+      disabled={leaving || laterClosed !== undefined}
+      onclick={reopen}
+    >
+      {mt('done.reopen')}
+    </button>
+  </div>
 </ScreenFrame>
 
 <style>

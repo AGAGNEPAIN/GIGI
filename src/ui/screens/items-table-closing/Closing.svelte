@@ -14,7 +14,6 @@
     isValidMonth,
   } from './closing-model';
   import FormHeader from './FormHeader.svelte';
-  import Main from './Main.svelte';
   import { monthName } from './names';
   import { secondSegment } from './route-path';
   import { mt } from './t';
@@ -72,67 +71,60 @@
 </script>
 
 <ScreenFrame screen="Closing">
-  <Main>
-    <FormHeader
-      backLabel={mt('closing.back')}
-      title={mt('closing.ended')}
-      chevron
-      onback={() => router.go('/table')}
-    />
-    <div class="intro">
-      <h1>{mt('closing.heading', { month: name })}</h1>
-      <div class="sub">{mt('closing.intro')}</div>
-    </div>
+  <FormHeader
+    backLabel={mt('closing.back')}
+    title={mt('closing.ended')}
+    chevron
+    onback={() => router.go('/table')}
+  />
+  <div class="intro">
+    <h1>{mt('closing.heading', { month: name })}</h1>
+    <div class="sub">{mt('closing.intro')}</div>
+  </div>
 
-    {#if view}
-      <div class="card">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col" class="first">{formatMonthYear(month, locale)}</th>
-              <th scope="col" class="num">{mt('closing.planned')}</th>
-              <th scope="col" class="num">{mt('closing.actual')}</th>
+  {#if view}
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" class="first">{formatMonthYear(month, locale)}</th>
+            <th scope="col" class="num">{mt('closing.planned')}</th>
+            <th scope="col" class="num">{mt('closing.actual')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each view.rows as row (row.key)}
+            <tr class:final={row.kind === 'final'}>
+              <th scope="row" class="first">{rowLabel(row.key)}</th>
+              <td class="num">{signed(row.planned, row.kind)}</td>
+              <td class="num" class:changed={row.actual !== row.planned}>
+                {signed(row.actual, row.kind)}
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {#each view.rows as row (row.key)}
-              <tr class:final={row.kind === 'final'}>
-                <th scope="row" class="first">{rowLabel(row.key)}</th>
-                <td class="num">{signed(row.planned, row.kind)}</td>
-                <td class="num" class:changed={row.actual !== row.planned}>
-                  {signed(row.actual, row.kind)}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-
-      {#if view.untrackedPerDay > 0}
-        <div class="perday">
-          <span class="big">{formatAmount(view.untrackedPerDay, currency, locale)}</span>
-          <span>{mt('closing.perDay')}</span>
-        </div>
-      {/if}
-      <div class="warning">{mt('closing.warning')}</div>
-      {#if blockText}<div class="error" role="status">{blockText}</div>{/if}
-      {#if failed}<div class="error" role="alert">{mt('closing.error')}</div>{/if}
-    {/if}
-
-    <div class="bar">
-      <button
-        type="button"
-        class="primary"
-        disabled={busy || block !== undefined}
-        onclick={confirm}
-      >
-        <Icon name="lock" size={20} />{mt('closing.confirm', { month: name })}
-      </button>
-      <button type="button" class="later" onclick={() => router.go('/table')}>
-        {mt('closing.later')}
-      </button>
+          {/each}
+        </tbody>
+      </table>
     </div>
-  </Main>
+
+    {#if view.untrackedPerDay > 0}
+      <div class="perday">
+        <span class="big">{formatAmount(view.untrackedPerDay, currency, locale)}</span>
+        <span>{mt('closing.perDay')}</span>
+      </div>
+    {/if}
+    <div class="warning">{mt('closing.warning')}</div>
+    {#if blockText}<div class="error" role="status">{blockText}</div>{/if}
+    {#if failed}<div class="error" role="alert">{mt('closing.error')}</div>{/if}
+  {/if}
+
+  <div class="bar">
+    <button type="button" class="primary" disabled={busy || block !== undefined} onclick={confirm}>
+      <Icon name="lock" size={20} />{mt('closing.confirm', { month: name })}
+    </button>
+    <button type="button" class="later" onclick={() => router.go('/table')}>
+      {mt('closing.later')}
+    </button>
+  </div>
 </ScreenFrame>
 
 <style>

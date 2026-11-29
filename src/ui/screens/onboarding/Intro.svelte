@@ -14,49 +14,40 @@
 </script>
 
 <ScreenFrame screen={`Intro${page}`}>
-  <main>
-    <div class="bar">
-      {#if page > 1}
-        <button type="button" class="text-button" onclick={back}>{t('common.back')}</button>
-      {:else}<span></span>{/if}
-      {#if page < 3}
-        <button type="button" class="text-button" onclick={skip}>
-          {t('onboarding.intro.skip')}
-        </button>
-      {/if}
-    </div>
+  <div class="bar">
+    {#if page > 1}
+      <button type="button" class="text-button" onclick={back}>{t('common.back')}</button>
+    {:else}<span></span>{/if}
+    {#if page < 3}
+      <button type="button" class="text-button" onclick={skip}>
+        {t('onboarding.intro.skip')}
+      </button>
+    {/if}
+  </div>
 
-    <div class="art"><Illustration {page} /></div>
+  <div class="art"><Illustration {page} /></div>
 
-    <div class="text">
-      <h1>
-        {t(`onboarding.intro${page}.title`)}
-        <span class="mark">{t(`onboarding.intro${page}.mark`)}</span>
-      </h1>
-      <p>{t(`onboarding.intro${page}.lead`)}</p>
-    </div>
-  </main>
+  <div class="text">
+    <h1>
+      {t(`onboarding.intro${page}.title`)}
+      <span class="mark">{t(`onboarding.intro${page}.mark`)}</span>
+    </h1>
+    <p>{t(`onboarding.intro${page}.lead`)}</p>
+  </div>
 
   {#snippet footer()}
-    <footer class="foot">
+    <div class="foot">
       <div class="dots" role="img" aria-label={t('onboarding.intro.page', { n: page })}>
         {#each [1, 2, 3] as i (i)}<span class:on={i === page}></span>{/each}
       </div>
       <button type="button" class="next" onclick={next}>
         {page === 3 ? t('onboarding.intro3.start') : t('onboarding.intro.next')}
       </button>
-    </footer>
+    </div>
   {/snippet}
 </ScreenFrame>
 
 <style>
-  main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    min-width: 0;
-  }
   .bar {
     margin: -1.375rem -0.5rem 0;
     padding-top: 0.75rem;

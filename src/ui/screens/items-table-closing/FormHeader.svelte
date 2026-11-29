@@ -12,7 +12,7 @@
   let { backLabel, onback, title, heading = false, chevron = false }: Props = $props();
 </script>
 
-<header>
+<header class:lifted={chevron}>
   <button type="button" class="back" onclick={onback}>
     {#if chevron}<span class="chev"><Icon name="chevron" size={18} stroke={2.6} /></span>{/if}
     {backLabel}
@@ -28,6 +28,13 @@
     grid-template-columns: minmax(5.25rem, auto) 1fr minmax(5.25rem, auto);
     align-items: center;
     gap: 0.25rem;
+    /* Measured on the mockups: the form headers are 76 px tall, with 10 px before the first field ... */
+    margin-bottom: 0.5rem;
+  }
+  /* ... and the closing screen's header ("‹ Tableau") sits 10 px higher, with no extra space. */
+  header.lifted {
+    margin-top: -0.625rem;
+    margin-bottom: 0;
   }
   .back {
     justify-self: start;

@@ -23,7 +23,6 @@
   import { t } from '../../i18n/index.svelte';
   import { isValidMonth } from './closing-model';
   import FormHeader from './FormHeader.svelte';
-  import Main from './Main.svelte';
   import {
     actualFor,
     balanceOnDay,
@@ -258,284 +257,280 @@
 
 {#if !isNew && !original}
   <ScreenFrame screen="ItemForm" state="not-found">
-    <Main>
-      <FormHeader
-        backLabel={mt('form.cancel')}
-        title={mt('form.notFound')}
-        heading
-        onback={() => router.go('/table')}
-      />
-    </Main>
+    <FormHeader
+      backLabel={mt('form.cancel')}
+      title={mt('form.notFound')}
+      heading
+      onback={() => router.go('/table')}
+    />
   </ScreenFrame>
 {:else}
   <ScreenFrame screen="ItemForm" state={v.type}>
-    <Main>
-      <FormHeader
-        backLabel={mt('form.cancel')}
-        title={original ? mt('form.titleEdit') : mt('form.titleNew')}
-        heading
-        onback={() => router.go('/table')}
-      />
+    <FormHeader
+      backLabel={mt('form.cancel')}
+      title={original ? mt('form.titleEdit') : mt('form.titleNew')}
+      heading
+      onback={() => router.go('/table')}
+    />
 
-      <div class="form">
-        <div class="pair first">
-          <Field label={mt('form.label')} bind:value={v.label} />
+    <div class="form">
+      <div class="pair first">
+        <Field label={mt('form.label')} bind:value={v.label} />
+        <PickerField
+          label={mt('form.category')}
+          value={v.category}
+          onclick={() => (categoryOpen = true)}
+        />
+      </div>
+
+      <div class="type">
+        <div class="type-title" id="type-title">{mt('form.type')}</div>
+        <Segmented
+          label={mt('form.type')}
+          options={TYPES.map((type) => ({ value: type, label: mt(`type.${type}`) }))}
+          value={v.type}
+          onchange={setType}
+        />
+      </div>
+
+      <div class="pair">
+        <MoneyField
+          variant="compact"
+          label={v.type === 'variable' ? mt('form.budget') : mt('form.amount')}
+          currencySymbol={symbol}
+          bind:value={v.amountText}
+        />
+        {#if v.type === 'variable'}
+          <div class="fixed">
+            <span class="fixed-label">{mt('form.periodicity')}</span>
+            <span class="fixed-value">{mt('form.periodicity.monthly')}</span>
+          </div>
+        {:else}
           <PickerField
-            label={mt('form.category')}
-            value={v.category}
-            onclick={() => (categoryOpen = true)}
+            label={mt('form.periodicity')}
+            value={periodicityLabel}
+            onclick={() => (periodicityOpen = true)}
           />
-        </div>
+        {/if}
+      </div>
 
-        <div class="type">
-          <div class="type-title" id="type-title">{mt('form.type')}</div>
-          <Segmented
-            label={mt('form.type')}
-            options={TYPES.map((type) => ({ value: type, label: mt(`type.${type}`) }))}
-            value={v.type}
-            onchange={setType}
+      {#if v.periodicity === 'every-n-months' && v.type !== 'variable'}
+        <Field label={mt('form.everyN')} inputmode="numeric" bind:value={v.everyNText} />
+      {/if}
+
+      {#if v.type === 'recurring' || v.type === 'savings'}
+        <button type="button" class="dayrow" onclick={() => (dayOpen = true)}>
+          <span>{mt('form.day')}</span>
+          <span class="dayvalue">
+            {#if v.dayOfMonth !== undefined}<span class="chip">{v.dayOfMonth}</span>{:else}
+              {mt('form.dayChoose')}{/if}
+            <Icon name="chevron" size={16} stroke={2.4} />
+          </span>
+        </button>
+      {/if}
+
+      {#if v.type === 'one-off'}
+        <button type="button" class="dayrow" onclick={() => (dateOpen = true)}>
+          <span>{mt('form.date')}</span>
+          <span class="dayvalue">
+            <span>{formatDayWithYear(v.start, locale)}</span>
+            <Icon name="chevron" size={16} stroke={2.4} />
+          </span>
+        </button>
+        <div class="note">
+          {mt('form.oneOffNote', {
+            date: dayAndMonthLong(v.start, locale, mt('form.firstOfMonth')),
+          })}
+          {#if balanceNote !== undefined}
+            {mt('form.oneOffBalance')}
+            <span class="mark"><Amount units={balanceNote} {currency} {negativeWord} /></span>
+          {/if}
+        </div>
+        <div class="card">
+          <Toggle label={mt('form.spread')} bind:checked={v.spreadOn} />
+        </div>
+        {#if v.spreadOn}
+          <Field
+            label={mt('form.installments')}
+            inputmode="numeric"
+            bind:value={v.installmentsText}
           />
-        </div>
-
+          <div class="note">
+            {mt('form.spreadNote', { count: v.installmentsText.trim() || '?' })}
+          </div>
+        {/if}
+      {:else}
         <div class="pair">
-          <MoneyField
-            variant="compact"
-            label={v.type === 'variable' ? mt('form.budget') : mt('form.amount')}
-            currencySymbol={symbol}
-            bind:value={v.amountText}
+          <PickerField
+            label={mt('form.start')}
+            value={formatDayWithYear(v.start, locale)}
+            onclick={() => (startOpen = true)}
           />
-          {#if v.type === 'variable'}
-            <div class="fixed">
-              <span class="fixed-label">{mt('form.periodicity')}</span>
-              <span class="fixed-value">{mt('form.periodicity.monthly')}</span>
+          <PickerField
+            label={mt('form.end')}
+            value={v.end ? formatDayWithYear(v.end, locale) : mt('form.noEnd')}
+            empty={v.end === undefined}
+            onclick={() => (endOpen = true)}
+          />
+        </div>
+      {/if}
+
+      {#if v.type === 'variable'}
+        <div class="note">{mt('form.variableNote')}</div>
+        {#if lastReal !== undefined}
+          <div class="lastreal">
+            <span>{mt('form.lastMonthReal')}</span>
+            <span class="strong"><Amount units={lastReal} {currency} {negativeWord} /></span>
+          </div>
+        {/if}
+      {/if}
+
+      {#if v.type === 'savings'}
+        <MoneyField
+          variant="compact"
+          label={mt('form.goal')}
+          currencySymbol={symbol}
+          bind:value={v.goalText}
+        />
+        {#if plan && goal}
+          <div class="goal">
+            <div class="goal-title">
+              {mt('form.goalReached', { month: monthYearShort(`${plan.reachedIn}-01`, locale) })}
             </div>
+            <ProgressBar label={mt('form.savingsProgress')} value={plan.saved} max={goal} />
+            <div class="goal-line">
+              <span>{mt('form.saved', { amount: fmt(plan.saved) })}</span>
+              <span>{mt('form.months', { count: plan.months })}</span>
+            </div>
+          </div>
+        {/if}
+        <div class="note">{mt('form.savingsNote')}</div>
+      {/if}
+
+      {#if v.type !== 'savings'}
+        <div class="card">
+          <Toggle label={mt('form.shared')} bind:checked={v.shared} />
+        </div>
+        {#if v.shared}
+          <Field label={mt('form.person')} bind:value={v.person} />
+          <div class="share">
+            <div class="share-field">
+              <Field
+                label={mt('form.myShare')}
+                inputmode="decimal"
+                suffix="%"
+                bind:value={v.myShareText}
+              />
+            </div>
+            {#if mine !== undefined}
+              <div class="share-result">
+                {mt('form.myShareResult')}
+                <span class="mark"><Amount units={mine} {currency} {negativeWord} /></span><br />
+                <span class="muted">{mt('form.myShareResultSuffix')}</span>
+              </div>
+            {/if}
+          </div>
+        {/if}
+      {/if}
+
+      {#if history.length > 0}
+        <div class="card history">
+          <div class="history-title">{mt('form.history')}</div>
+          {#each history as entry (entry.from)}
+            <div class="history-row">
+              <span class="strong">
+                <Amount units={entry.amount} {currency} {negativeWord} />
+              </span>
+              <span class="muted">
+                {entry.to
+                  ? mt('form.historyRange', {
+                      from: monthYearShort(entry.from, locale),
+                      to: monthYearShort(entry.to, locale),
+                    })
+                  : mt('form.historySince', { from: monthYearShort(entry.from, locale) })}
+              </span>
+              {#if history.length > 1 && entry !== history[history.length - 1]}
+                <button
+                  type="button"
+                  class="remove"
+                  aria-label={mt('form.changeRemove', {
+                    date: formatDayWithYear(entry.from, locale),
+                  })}
+                  onclick={() => (v = withRemovedChange(v, entry.from))}
+                >
+                  <Icon name="cross" size={16} stroke={2.6} />
+                </button>
+              {/if}
+            </div>
+          {/each}
+          {#if !changeOpen}
+            <Button variant="dashed" size="sm" onclick={() => (changeOpen = true)}>
+              {mt('form.addChange')}
+            </Button>
           {:else}
             <PickerField
-              label={mt('form.periodicity')}
-              value={periodicityLabel}
-              onclick={() => (periodicityOpen = true)}
+              label={mt('form.changeFrom')}
+              value={formatDayWithYear(changeFrom, locale)}
+              onclick={() => (changeDateOpen = true)}
             />
+            <MoneyField
+              variant="compact"
+              label={mt('form.changeAmount')}
+              currencySymbol={symbol}
+              bind:value={changeAmountText}
+            />
+            {#if changeError}<div class="error" role="alert">{mt('error.change')}</div>{/if}
+            <Button variant="secondary" size="sm" onclick={addChange}>
+              {mt('form.changeAdd')}
+            </Button>
           {/if}
         </div>
+      {/if}
 
-        {#if v.periodicity === 'every-n-months' && v.type !== 'variable'}
-          <Field label={mt('form.everyN')} inputmode="numeric" bind:value={v.everyNText} />
-        {/if}
-
-        {#if v.type === 'recurring' || v.type === 'savings'}
-          <button type="button" class="dayrow" onclick={() => (dayOpen = true)}>
-            <span>{mt('form.day')}</span>
-            <span class="dayvalue">
-              {#if v.dayOfMonth !== undefined}<span class="chip">{v.dayOfMonth}</span>{:else}
-                {mt('form.dayChoose')}{/if}
-              <Icon name="chevron" size={16} stroke={2.4} />
-            </span>
-          </button>
-        {/if}
-
-        {#if v.type === 'one-off'}
-          <button type="button" class="dayrow" onclick={() => (dateOpen = true)}>
-            <span>{mt('form.date')}</span>
-            <span class="dayvalue">
-              <span>{formatDayWithYear(v.start, locale)}</span>
-              <Icon name="chevron" size={16} stroke={2.4} />
-            </span>
-          </button>
-          <div class="note">
-            {mt('form.oneOffNote', {
-              date: dayAndMonthLong(v.start, locale, mt('form.firstOfMonth')),
-            })}
-            {#if balanceNote !== undefined}
-              {mt('form.oneOffBalance')}
-              <span class="mark"><Amount units={balanceNote} {currency} {negativeWord} /></span>
-            {/if}
+      {#if showActual && month}
+        <div class="card actual">
+          <div class="history-title">
+            {mt('form.actualHeading', { month: monthName(month, locale) })}
           </div>
-          <div class="card">
-            <Toggle label={mt('form.spread')} bind:checked={v.spreadOn} />
-          </div>
-          {#if v.spreadOn}
-            <Field
-              label={mt('form.installments')}
-              inputmode="numeric"
-              bind:value={v.installmentsText}
+          <div class="muted">{mt('form.actualPlanned', { amount: fmt(plannedMonth) })}</div>
+          {#if monthClosed}
+            <div class="note">{mt('form.actualClosed')}</div>
+          {:else}
+            <MoneyField
+              variant="compact"
+              label={mt('form.actualField')}
+              currencySymbol={symbol}
+              bind:value={actualText}
             />
-            <div class="note">
-              {mt('form.spreadNote', { count: v.installmentsText.trim() || '?' })}
-            </div>
-          {/if}
-        {:else}
-          <div class="pair">
-            <PickerField
-              label={mt('form.start')}
-              value={formatDayWithYear(v.start, locale)}
-              onclick={() => (startOpen = true)}
-            />
-            <PickerField
-              label={mt('form.end')}
-              value={v.end ? formatDayWithYear(v.end, locale) : mt('form.noEnd')}
-              empty={v.end === undefined}
-              onclick={() => (endOpen = true)}
-            />
-          </div>
-        {/if}
-
-        {#if v.type === 'variable'}
-          <div class="note">{mt('form.variableNote')}</div>
-          {#if lastReal !== undefined}
-            <div class="lastreal">
-              <span>{mt('form.lastMonthReal')}</span>
-              <span class="strong"><Amount units={lastReal} {currency} {negativeWord} /></span>
-            </div>
-          {/if}
-        {/if}
-
-        {#if v.type === 'savings'}
-          <MoneyField
-            variant="compact"
-            label={mt('form.goal')}
-            currencySymbol={symbol}
-            bind:value={v.goalText}
-          />
-          {#if plan && goal}
-            <div class="goal">
-              <div class="goal-title">
-                {mt('form.goalReached', { month: monthYearShort(`${plan.reachedIn}-01`, locale) })}
-              </div>
-              <ProgressBar label={mt('form.savingsProgress')} value={plan.saved} max={goal} />
-              <div class="goal-line">
-                <span>{mt('form.saved', { amount: fmt(plan.saved) })}</span>
-                <span>{mt('form.months', { count: plan.months })}</span>
-              </div>
-            </div>
-          {/if}
-          <div class="note">{mt('form.savingsNote')}</div>
-        {/if}
-
-        {#if v.type !== 'savings'}
-          <div class="card">
-            <Toggle label={mt('form.shared')} bind:checked={v.shared} />
-          </div>
-          {#if v.shared}
-            <Field label={mt('form.person')} bind:value={v.person} />
-            <div class="share">
-              <div class="share-field">
-                <Field
-                  label={mt('form.myShare')}
-                  inputmode="decimal"
-                  suffix="%"
-                  bind:value={v.myShareText}
-                />
-              </div>
-              {#if mine !== undefined}
-                <div class="share-result">
-                  {mt('form.myShareResult')}
-                  <span class="mark"><Amount units={mine} {currency} {negativeWord} /></span><br />
-                  <span class="muted">{mt('form.myShareResultSuffix')}</span>
-                </div>
-              {/if}
-            </div>
-          {/if}
-        {/if}
-
-        {#if history.length > 0}
-          <div class="card history">
-            <div class="history-title">{mt('form.history')}</div>
-            {#each history as entry (entry.from)}
-              <div class="history-row">
-                <span class="strong">
-                  <Amount units={entry.amount} {currency} {negativeWord} />
-                </span>
-                <span class="muted">
-                  {entry.to
-                    ? mt('form.historyRange', {
-                        from: monthYearShort(entry.from, locale),
-                        to: monthYearShort(entry.to, locale),
-                      })
-                    : mt('form.historySince', { from: monthYearShort(entry.from, locale) })}
-                </span>
-                {#if history.length > 1 && entry !== history[history.length - 1]}
-                  <button
-                    type="button"
-                    class="remove"
-                    aria-label={mt('form.changeRemove', {
-                      date: formatDayWithYear(entry.from, locale),
-                    })}
-                    onclick={() => (v = withRemovedChange(v, entry.from))}
-                  >
-                    <Icon name="cross" size={16} stroke={2.6} />
-                  </button>
-                {/if}
-              </div>
-            {/each}
-            {#if !changeOpen}
-              <Button variant="dashed" size="sm" onclick={() => (changeOpen = true)}>
-                {mt('form.addChange')}
-              </Button>
-            {:else}
-              <PickerField
-                label={mt('form.changeFrom')}
-                value={formatDayWithYear(changeFrom, locale)}
-                onclick={() => (changeDateOpen = true)}
-              />
-              <MoneyField
-                variant="compact"
-                label={mt('form.changeAmount')}
-                currencySymbol={symbol}
-                bind:value={changeAmountText}
-              />
-              {#if changeError}<div class="error" role="alert">{mt('error.change')}</div>{/if}
-              <Button variant="secondary" size="sm" onclick={addChange}>
-                {mt('form.changeAdd')}
+            <div class="note">{mt('form.actualHint')}</div>
+            {#if actualText.trim() !== ''}
+              <Button variant="link" size="sm" onclick={() => (actualText = '')}>
+                {mt('form.actualReset')}
               </Button>
             {/if}
-          </div>
-        {/if}
-
-        {#if showActual && month}
-          <div class="card actual">
-            <div class="history-title">
-              {mt('form.actualHeading', { month: monthName(month, locale) })}
-            </div>
-            <div class="muted">{mt('form.actualPlanned', { amount: fmt(plannedMonth) })}</div>
-            {#if monthClosed}
-              <div class="note">{mt('form.actualClosed')}</div>
-            {:else}
-              <MoneyField
-                variant="compact"
-                label={mt('form.actualField')}
-                currencySymbol={symbol}
-                bind:value={actualText}
-              />
-              <div class="note">{mt('form.actualHint')}</div>
-              {#if actualText.trim() !== ''}
-                <Button variant="link" size="sm" onclick={() => (actualText = '')}>
-                  {mt('form.actualReset')}
-                </Button>
-              {/if}
-            {/if}
-          </div>
-        {/if}
-
-        {#if attempted && messages.length > 0}
-          <div class="errors" role="alert">
-            <strong>{mt('form.errorsTitle')}</strong>
-            <ul>
-              {#each messages as m (m)}<li>{m}</li>{/each}
-            </ul>
-          </div>
-        {/if}
-        {#if saveFailed}<div class="errors" role="alert">{mt('error.save')}</div>{/if}
-
-        <div class="actions">
-          <Button disabled={busy} onclick={submit}>
-            {original ? mt('form.save') : mt('form.add')}
-          </Button>
-          {#if original}
-            <Button variant="link" onclick={() => (deleteOpen = true)}>{mt('form.delete')}</Button>
           {/if}
         </div>
+      {/if}
+
+      {#if attempted && messages.length > 0}
+        <div class="errors" role="alert">
+          <strong>{mt('form.errorsTitle')}</strong>
+          <ul>
+            {#each messages as m (m)}<li>{m}</li>{/each}
+          </ul>
+        </div>
+      {/if}
+      {#if saveFailed}<div class="errors" role="alert">{mt('error.save')}</div>{/if}
+
+      <div class="actions">
+        <Button disabled={busy} onclick={submit}>
+          {original ? mt('form.save') : mt('form.add')}
+        </Button>
+        {#if original}
+          <Button variant="link" onclick={() => (deleteOpen = true)}>{mt('form.delete')}</Button>
+        {/if}
       </div>
-    </Main>
+    </div>
   </ScreenFrame>
 
   <Sheet
