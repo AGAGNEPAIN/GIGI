@@ -1,0 +1,39 @@
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/inter';
+@import './jetons.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  font-size: 100%; /* texte agrandissable : tout en rem */
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--encre);
+  font-family: var(--police-texte);
+  font-variant-numeric: tabular-nums;
+}
+h1,
+h2,
+h3,
+.chiffre {
+  font-family: var(--police-titre);
+}
+button,
+input,
+select {
+  font-family: inherit;
+}
+button {
+  min-height: var(--cible-min);
+  min-width: var(--cible-min);
+}
+:focus-visible {
+  outline: 3px solid var(--violet);
+  outline-offset: 2px;
+}
