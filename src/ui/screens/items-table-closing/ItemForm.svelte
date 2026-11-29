@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { BudgetData, ItemType, Periodicity } from '../../../engine';
+  import { startOfMonth, type BudgetData, type ItemType, type Periodicity } from '../../../engine';
+  import type { AppSettings } from '../../../storage/repository';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
@@ -30,6 +31,8 @@
     buildItem,
     checkData,
     deleteItem,
+    effectiveVersions,
+    pruneScenarios,
     historyView,
     isMonthClosed,
     lastMonthReal,
@@ -61,7 +64,7 @@
   const TYPES: ItemType[] = ['recurring', 'one-off', 'variable', 'savings'];
 
   // What this screen shows is decided once, when it opens (the route says which item or which type).
-  const isNew = router.path.startsWith('/items/new');
+  const isNew = router.path === '/items/new' || router.path.startsWith('/items/new/');
   const lastSegment = router.path.split('/').pop() as ItemType;
   const routeType: ItemType = TYPES.includes(lastSegment) ? lastSegment : 'recurring';
   const original: StoredItem | undefined =
@@ -148,14 +151,12 @@
     );
   });
 
+  // A changed amount of an item with several versions is a new version from this day (the viewed month, or today).
+  const amountFrom = month ? startOfMonth(month) : app.today;
   const history = $derived.by(() => {
-    if (v.versions.length === 0) return [];
-    const typed = amount;
-    const shown =
-      typed === undefined
-        ? v.versions
-        : v.versions.map((x, i, all) => (i === all.length - 1 ? { ...x, amount: typed } : x));
-    return historyView(shown);
+    // One-off and spread items have a single amount: no history.
+    if (v.versions.length === 0 || v.type === 'one-off') return [];
+    return historyView(amount === undefined ? v.versions : effectiveVersions(v, amountFrom));
   });
 
   const balanceNote = $derived(
@@ -171,7 +172,12 @@
   const plan = $derived.by(() => {
     if (v.type !== 'savings' || !data || !goal || goal <= 0) return undefined;
     if (errors.amount || errors.day || errors.everyN) return undefined;
-    return savingsPlan(data, buildItem(v, original?.id ?? 'preview'), goal, app.today);
+    return savingsPlan(
+      data,
+      buildItem(v, original?.id ?? 'preview', { original, amountFrom }),
+      goal,
+      app.today,
+    );
   });
 
   function setType(type: ItemType) {
@@ -190,8 +196,9 @@
       newItemId(
         v.label,
         data.items.map((i) => i.id),
+        data.incomes.map((i) => i.id),
       );
-    const item = buildItem(v, id);
+    const item = buildItem(v, id, { original, amountFrom });
     const actual =
       showActual && !monthClosed && month
         ? {
@@ -219,7 +226,15 @@
     if (!original) return;
     busy = true;
     try {
-      await app.update((d) => deleteItem(d, original.id));
+      const id = original.id;
+      await app.update((d) => deleteItem(d, id));
+      // Saved scenarios (kept in the settings) must not point to the deleted item.
+      const scenarios = (app.settings as AppSettings & { scenarios?: unknown }).scenarios;
+      if (Array.isArray(scenarios)) {
+        const pruned = pruneScenarios($state.snapshot(scenarios) as never[], id);
+        if (pruned)
+          await app.updateSettings({ scenarios: pruned } as unknown as Partial<AppSettings>);
+      }
       deleteOpen = false;
       router.go('/table');
     } catch {
@@ -336,7 +351,9 @@
             </span>
           </button>
           <div class="note">
-            {mt('form.oneOffNote', { date: dayAndMonthLong(v.start, locale) })}
+            {mt('form.oneOffNote', {
+              date: dayAndMonthLong(v.start, locale, mt('form.firstOfMonth')),
+            })}
             {#if balanceNote !== undefined}
               {mt('form.oneOffBalance')}
               <span class="mark"><Amount units={balanceNote} {currency} {negativeWord} /></span>

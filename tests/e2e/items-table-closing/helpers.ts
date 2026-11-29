@@ -7,12 +7,13 @@ export type Scheme = 'light' | 'dark';
 export async function openScreen(
   page: Page,
   path: string,
-  opts: { seed?: string; scheme?: Scheme; lang?: string; storage?: 'local' } = {},
+  opts: { seed?: string; scheme?: Scheme; lang?: string; storage?: 'local'; today?: string } = {},
 ): Promise<void> {
   await page.emulateMedia({ colorScheme: opts.scheme ?? 'light' });
   const q = new URLSearchParams({ seed: opts.seed ?? 'fiction' });
   if (opts.lang) q.set('lang', opts.lang);
   if (opts.storage) q.set('storage', opts.storage);
+  if (opts.today) q.set('today', opts.today);
   await page.goto(`/?${q.toString()}#${path}`);
   await expect(page.locator('[data-screen]')).toBeVisible();
 }

@@ -31,6 +31,11 @@ const raw: Record<string, string> = {
   'table.legend.planned': 'Prévu',
   'table.legend.closed': 'Mois clôturé',
   'table.reimbursement': 'Remboursement · {label}',
+  'table.block.savings': 'Épargne',
+  'table.savingsNote': 'Le total des dépenses ne comprend pas l’épargne.',
+  'table.cell': '{item}, {month} : {amount}, {status}',
+  'table.unlisted': 'Postes sans montant sur ces 12 mois',
+  'table.unlistedHint': 'Terminés, passés ou trop lointains : touchez un poste pour le modifier.',
 
   // New item
   'new.cancel': 'Annuler',
@@ -93,6 +98,7 @@ const raw: Record<string, string> = {
   'form.months': '{count} mois',
   'form.savingsNote':
     "L'épargne réduit votre solde mais n'est pas une dépense : elle n'entre pas dans le total des dépenses.",
+  'form.firstOfMonth': '1er',
   'form.history': 'Historique des montants',
   'form.historySince': 'depuis {from}',
   'form.historyRange': 'de {from} à {to}',
@@ -159,6 +165,9 @@ const raw: Record<string, string> = {
   'closing.confirm': 'Clôturer {month}',
   'closing.later': 'Plus tard',
   'closing.error': 'La clôture a échoué. Rien n’a été modifié.',
+  'closing.blocked.beforeStart': 'Ce mois est antérieur au début du budget.',
+  'closing.blocked.tooEarly': 'Ce mois n’est pas encore terminé.',
+  'closing.blocked.previousOpen': 'Clôturez d’abord {month}.',
 
   // Closing done
   'done.titleLead': '{month} est',
@@ -172,6 +181,7 @@ const raw: Record<string, string> = {
   'done.back': 'Retour au tableau',
   'done.reopen': 'Annuler la clôture',
   'done.error': 'L’annulation a échoué. Rien n’a été modifié.',
+  'done.blocked': 'Annulez d’abord la clôture de {month}.',
 };
 
 export const itemsTableClosingFr: Record<string, string> = Object.fromEntries(

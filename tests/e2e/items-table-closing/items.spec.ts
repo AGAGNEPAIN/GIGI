@@ -197,11 +197,11 @@ test.describe('item form', () => {
     await openScreen(page, '/items/rent');
     await page.getByLabel('Montant').fill('820');
     await page.getByRole('button', { name: 'Annuler' }).click();
-    await expect(cell(page, /^800\s€/).first()).toBeVisible();
+    await expect(cell(page, /:\s800\s€, /).first()).toBeVisible();
     await go(page, '/items/rent');
     await page.getByLabel('Montant').fill('820');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
-    await expect(cell(page, /^820\s€/).first()).toBeVisible();
+    await expect(cell(page, /:\s820\s€, /).first()).toBeVisible();
   });
 
   test('amount history: a change at a date leaves the earlier months alone', async ({ page }) => {
@@ -373,7 +373,7 @@ test.describe('types', () => {
 test.describe('real amount of a month (optional)', () => {
   test('the item opened from a cell offers the real amount of that month', async ({ page }) => {
     await openScreen(page, '/table');
-    await cell(page, /^250\s€\s*, Prévu/)
+    await cell(page, /:\s250\s€, Prévu$/)
       .first()
       .click();
     await expect(page.getByText('Montant réel de décembre')).toBeVisible();
@@ -417,5 +417,45 @@ test.describe('real amount of a month (optional)', () => {
     await go(page, '/items/groceries?month=2026-10');
     await expect(page.getByText('Ce mois est clôturé : le montant réel est figé.')).toBeVisible();
     await expect(page.getByLabel('Montant réel')).toHaveCount(0);
+  });
+});
+
+test.describe('review fixes', () => {
+  test('an item whose id starts with "new" opens as an item, not as a new form', async ({
+    page,
+  }) => {
+    await openScreen(page, '/items/new/recurring', { storage: 'local' });
+    await page.getByLabel('Libellé').fill('Newsletter');
+    await page.getByLabel('Montant').fill('5');
+    await page.getByRole('button', { name: /Jour du mois/ }).click();
+    await dialog(page).getByRole('button', { name: '9', exact: true }).click();
+    await page.getByRole('button', { name: 'Ajouter ce poste' }).click();
+    await expect(page.locator('[data-screen="Table"]')).toBeVisible();
+    await go(page, '/items/newsletter');
+    await expect(page.getByLabel('Libellé')).toHaveValue('Newsletter');
+    await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
+  });
+
+  test('a one-off item has no amount history card', async ({ page }) => {
+    await openScreen(page, '/items/new/one-off');
+    await expect(page.getByText('Historique des montants')).toHaveCount(0);
+    await openScreen(page, '/items/rent');
+    await expect(page.getByText('Historique des montants')).toBeVisible();
+  });
+
+  test('editing the amount of an item with several versions adds a version from the viewed month', async ({
+    page,
+  }) => {
+    await openScreen(page, '/items/rent');
+    await page.getByRole('button', { name: /Changer le montant/ }).click();
+    await page.getByLabel('Nouveau montant').fill('850');
+    await page.getByRole('button', { name: 'Ajouter ce changement' }).click();
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await go(page, '/items/rent?month=2026-12');
+    await page.getByLabel('Montant', { exact: true }).first().fill('900');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    const buttons = page.getByRole('row', { name: /Loyer ou crédit/ }).getByRole('button');
+    await expect(buttons.nth(0)).toContainText('800');
+    await expect(buttons.nth(1)).toContainText('900');
   });
 });

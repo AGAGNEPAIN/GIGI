@@ -10,7 +10,7 @@ import {
 } from '../../../engine';
 
 export type CellStatus = 'planned' | 'actual' | 'closed';
-export type BlockId = 'fixed' | 'variable' | 'income';
+export type BlockId = 'fixed' | 'savings' | 'variable' | 'income';
 
 /** What is written under a row label ("le 5", "variable", ...): the screen turns it into text. */
 export type RowSub =
@@ -53,7 +53,9 @@ export interface TableColumn {
 export interface TableView {
   columns: TableColumn[];
   blocks: TableBlock[];
-  /** Total of the expenses of each month: charges, variable spending and the untracked estimate (savings are not expenses). */
+  /** Items with no line in the displayed months (ended, past one-off, yearly beyond the window): still reachable. */
+  unlisted: { id: string; label: string }[];
+  /** Total of the expenses of each month: charges, variable spending and the untracked estimate (savings are not expenses: they have their own block). */
   totals: number[];
   /** What is left at the end of each month (closing balance, so that it includes the opening balance and the savings). */
   rests: number[];
@@ -89,12 +91,15 @@ export function buildTableView(data: BudgetData, today: Day, count = 12): TableV
   const items = new Map(data.items.map((i) => [i.id, i]));
   const incomes = new Map(data.incomes.map((i) => [i.id, i]));
 
-  const rows: Record<BlockId, TableRow[]> = { fixed: [], variable: [], income: [] };
+  const rows: Record<BlockId, TableRow[]> = { fixed: [], savings: [], variable: [], income: [] };
+  const listed = new Set<string>();
   for (const line of table.lines) {
     const reimbursement = line.id.startsWith(REIMBURSEMENT);
     const itemId = reimbursement ? line.id.slice(REIMBURSEMENT.length) : line.id;
-    const item = items.get(itemId);
-    const income = incomes.get(itemId);
+    // The block says what a line is: an income and an item may share an identifier.
+    const item = line.block === 'income' && !reimbursement ? undefined : items.get(itemId);
+    const income = line.block === 'income' && !reimbursement ? incomes.get(itemId) : undefined;
+    if (item) listed.add(item.id);
     const row: TableRow = {
       key: `${line.block}|${line.id}`,
       id: itemId,
@@ -111,7 +116,8 @@ export function buildTableView(data: BudgetData, today: Day, count = 12): TableV
         : reimbursement
           ? () => `/items/${encode(itemId)}`
           : (month) => `/items/${encode(itemId)}?month=${month}`;
-    rows[line.block].push(row);
+    // The engine counts savings with the fixed charges but not in their total: they get a block of their own.
+    rows[item?.type === 'savings' && line.block === 'fixed' ? 'savings' : line.block].push(row);
   }
   // Charges and incomes in the order of the month (day of the month), then by label.
   const dayOf = (r: TableRow) =>
@@ -119,6 +125,7 @@ export function buildTableView(data: BudgetData, today: Day, count = 12): TableV
   const byDay = (a: TableRow, b: TableRow) =>
     dayOf(a) - dayOf(b) || (a.label ?? a.of ?? '').localeCompare(b.label ?? b.of ?? '', 'fr');
   rows.fixed.sort(byDay);
+  rows.savings.sort(byDay);
   rows.income.sort(byDay);
 
   const untracked = table.months.map((m) => m.summary.untracked);
@@ -131,7 +138,7 @@ export function buildTableView(data: BudgetData, today: Day, count = 12): TableV
       values: untracked,
     });
 
-  const blocks: TableBlock[] = (['fixed', 'variable', 'income'] as const)
+  const blocks: TableBlock[] = (['fixed', 'savings', 'variable', 'income'] as const)
     .map((id) => ({ id, rows: rows[id] }))
     .filter((b) => b.rows.length > 0);
 
@@ -143,6 +150,10 @@ export function buildTableView(data: BudgetData, today: Day, count = 12): TableV
       isToday: m.month === from,
     })),
     blocks,
+    unlisted: data.items
+      .filter((i) => !listed.has(i.id))
+      .map((i) => ({ id: i.id, label: i.label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'fr')),
     totals: table.months.map(
       (m) => m.summary.fixedCharges + m.summary.variableSpending + m.summary.untracked,
     ),
