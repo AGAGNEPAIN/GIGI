@@ -33,7 +33,12 @@ export interface Simulation {
 function additionsFor(p: Purchase, date: Day, last: Day): Addition[] {
   const day = dayOfMonthOf(date);
   const dates: Day[] = [];
-  const count = p.mode === 'once' ? 1 : (p.installments ?? Infinity);
+  const count =
+    p.mode === 'once'
+      ? 1
+      : p.mode === 'spread'
+        ? (p.installments ?? 1)
+        : (p.installments ?? Infinity);
   for (let i = 0; i < count; i++) {
     const d = i === 0 ? date : clampedDay(addMonths(monthOf(date), i), day);
     if (d > last) break;
@@ -62,6 +67,15 @@ function apply(without: CurvePoint[], additions: Addition[]): CurvePoint[] {
 export function simulate(d: BudgetData, purchase: Purchase, horizonMonths = 12): Simulation {
   const anchor = latestCheckpoint(d);
   if (!anchor) throw new Error('simulate: no checkpoint');
+  if (!Number.isSafeInteger(purchase.amount) || purchase.amount <= 0)
+    throw new RangeError('simulate: amount must be a positive integer');
+  if (!Number.isInteger(horizonMonths) || horizonMonths < 1)
+    throw new RangeError('simulate: horizonMonths must be an integer >= 1');
+  if (
+    purchase.installments !== undefined &&
+    (!Number.isInteger(purchase.installments) || purchase.installments < 1)
+  )
+    throw new RangeError('simulate: installments must be an integer >= 1');
   const without = curve(d, horizonMonths);
   const last = without.at(-1)!.date;
   const effectiveDate = purchase.date <= anchor.date ? addDays(anchor.date, 1) : purchase.date;

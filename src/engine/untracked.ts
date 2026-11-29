@@ -20,7 +20,6 @@ export interface Rate {
 }
 
 export const MIN_INTERVAL_DAYS = 7;
-export const MIN_HISTORY_DAYS = 30;
 export const WINDOW_MONTHS = 6;
 
 /** Expected balance at d2 starting from (d1, b1), before any provision (§8). */
@@ -69,13 +68,14 @@ export function median(xs: number[]): number {
 export function dailyRate(d: BudgetData): Rate {
   if (!d.budget.provisionEnabled)
     return { rate: 0, active: false, measures: [], reason: 'disabled' };
+  const raw = sortCheckpoints(d.checkpoints);
+  if (raw.length < 2) return { rate: 0, active: false, measures: [], reason: 'no-checkpoint' };
   const eff = effectiveCheckpoints(d.checkpoints);
-  if (eff.length < 2) return { rate: 0, active: false, measures: [], reason: 'no-checkpoint' };
   const all = measures(d);
-  const latest = eff.at(-1)!.date;
-  if (diffDays(eff[0]!.date, latest) < MIN_HISTORY_DAYS)
+  // One month of history, in calendar months, measured between the first and the latest real checkpoints.
+  if (eff.length < 2 || shiftMonths(raw[0]!.date, 1) > raw.at(-1)!.date)
     return { rate: 0, active: false, measures: all, reason: 'insufficient-history' };
-  const windowStart = shiftMonths(latest, -WINDOW_MONTHS);
+  const windowStart = shiftMonths(raw.at(-1)!.date, -WINDOW_MONTHS);
   const inWindow = all.filter((m) => m.to > windowStart);
   return {
     rate: Math.max(0, median(inWindow.map((m) => m.rate))),
@@ -105,7 +105,13 @@ export function assessBalance(d: BudgetData, date: Day, amount: number): Balance
   const untracked = expected - amount;
   const base = { entered: amount, expected, untracked, days };
   if (days < MIN_INTERVAL_DAYS) return { state: 'recent', ...base };
-  const med = median(measures(d).map((m) => m.rate));
-  if (med > 0 && untracked / days > 3 * med) return { state: 'unusual', ...base };
+  const windowStart = shiftMonths(prev.date, -WINDOW_MONTHS);
+  const med = median(
+    measures(d)
+      .filter((m) => m.to > windowStart)
+      .map((m) => m.rate),
+  );
+  // Too low OR too high (typo): the implied untracked rate is far from the usual one.
+  if (med > 0 && Math.abs(untracked / days) > 3 * med) return { state: 'unusual', ...base };
   return { state: 'consistent', ...base };
 }

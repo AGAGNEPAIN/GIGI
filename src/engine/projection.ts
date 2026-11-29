@@ -35,31 +35,41 @@ export function project(
   for (const a of opts.additions ?? [])
     if (a.date > anchor.date && a.date <= until)
       byDay.set(a.date, (byDay.get(a.date) ?? 0) + a.amount);
+  // A closed month after the anchor re-bases the curve on its frozen closing balance (§7.9).
+  const frozen = new Map(d.closedMonths.map((m) => [endOfMonth(m.month), m.actual.closingBalance]));
   const n = diffDays(anchor.date, until);
   const out: CurvePoint[] = [{ date: anchor.date, balance: anchor.amount }];
   let cumulative = 0;
+  let offset = 0;
   for (let k = 1; k <= n; k++) {
     const date = addDays(anchor.date, k);
     cumulative += byDay.get(date) ?? 0;
-    out.push({ date, balance: anchor.amount + cumulative - Math.round(rate * k) });
+    const rawBalance = anchor.amount + cumulative - Math.round(rate * k);
+    const fixed = frozen.get(date);
+    if (fixed !== undefined) offset = fixed - rawBalance;
+    out.push({ date, balance: rawBalance + offset });
   }
   return out;
 }
 
-/** Balance at day t: projection from the latest checkpoint <= t, backward reconstruction before the first one, or the frozen balance of a closed month. */
+/** Balance at day t: projection from the latest checkpoint <= t (re-based on a closed month when one lies between), or backward reconstruction before the first checkpoint. */
 export function balanceAt(d: BudgetData, t: Day): number {
-  const month = monthOf(t);
-  if (t === endOfMonth(month)) {
-    const closed = d.closedMonths.find((m) => m.month === month);
-    if (closed) return closed.actual.closingBalance;
-  }
   const anchor = latestCheckpoint(d, t);
-  if (anchor)
-    return (
+  if (anchor) {
+    const rate = dailyRate(d).rate;
+    const raw = (x: Day) =>
       anchor.amount +
-      flowBetween(d, anchor.date, t).net -
-      Math.round(dailyRate(d).rate * diffDays(anchor.date, t))
-    );
+      flowBetween(d, anchor.date, x).net -
+      Math.round(rate * diffDays(anchor.date, x));
+    const closed = d.closedMonths
+      .map((m) => ({ end: endOfMonth(m.month), balance: m.actual.closingBalance }))
+      .filter((m) => m.end > anchor.date && m.end <= t)
+      .sort((a, b) => (a.end < b.end ? -1 : 1))
+      .at(-1);
+    return closed ? closed.balance + raw(t) - raw(closed.end) : raw(t);
+  }
+  const closedBefore = d.closedMonths.find((m) => endOfMonth(m.month) === t);
+  if (closedBefore) return closedBefore.actual.closingBalance;
   const oldest = sortCheckpoints(d.checkpoints)[0];
   if (!oldest) return 0;
   return oldest.amount - flowBetween(d, t, oldest.date).net;
@@ -73,6 +83,7 @@ export function curve(d: BudgetData, months = 12): CurvePoint[] {
 }
 
 export function lowPoint(c: CurvePoint[]): CurvePoint {
+  if (c.length === 0) throw new RangeError('lowPoint: empty curve');
   let low = c[0]!;
   for (const p of c) if (p.balance < low.balance) low = p;
   return { date: low.date, balance: low.balance };

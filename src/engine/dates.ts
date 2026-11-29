@@ -66,7 +66,7 @@ export const endOfMonth = (m: Month): Day => {
 /** Day `d` of the month, clamped to the last day (31 becomes 28 in February). */
 export const clampedDay = (m: Month, d: number): Day => {
   const [y, mm] = parseMonth(m);
-  return `${m}-${pad(Math.min(d, daysInMonth(y, mm)))}`;
+  return `${m}-${pad(Math.max(1, Math.min(Math.trunc(d), daysInMonth(y, mm))))}`;
 };
 export const dayOfMonthOf = (d: Day): number => parse(d)[2];
 /** The same day `n` months earlier or later, clamped. */

@@ -57,8 +57,8 @@ describe('scenarios (v1)', () => {
       { id: 'ref', name: 'Current budget', remove: [], changes: [] },
       { id: 'nocar', name: 'No car', remove: ['car', 'fuel'], changes: [] },
     ]);
-    expect(r.find((x) => x.id === 'nocar')!.lowPoint.balance).toBeGreaterThan(
-      r.find((x) => x.id === 'ref')!.lowPoint.balance,
+    expect(r.find((x) => x.id === 'nocar')!.lowPoint!.balance).toBeGreaterThan(
+      r.find((x) => x.id === 'ref')!.lowPoint!.balance,
     );
   });
   it('compares scenarios by their low point', () => {
@@ -71,7 +71,7 @@ describe('scenarios (v1)', () => {
         changes: [{ itemId: 'rent', amount: cents(1200), effectiveFrom: '2026-12-01' }],
       },
     ]);
-    const low = Object.fromEntries(r.map((x) => [x.id, x.lowPoint.balance]));
+    const low = Object.fromEntries(r.map((x) => [x.id, x.lowPoint!.balance]));
     expect(low.rent!).toBeLessThan(low.ref!);
   });
 });

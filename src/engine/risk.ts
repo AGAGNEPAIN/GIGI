@@ -24,9 +24,13 @@ export interface TodayView {
   upcoming: Upcoming[];
 }
 
-export function todayView(d: BudgetData, date: Day, count = 5): TodayView | undefined {
+export function todayView(d: BudgetData, requested: Day, count = 5): TodayView | undefined {
+  const anchor = latestCheckpoint(d);
+  if (!anchor) return undefined;
+  // Occurrences dated up to the checkpoint day are already in the entered balance.
+  const date = requested > anchor.date ? requested : anchor.date;
   const c = curve(d, 13).filter((p) => p.date >= date);
-  if (!latestCheckpoint(d) || c.length === 0) return undefined;
+  if (c.length === 0) return undefined;
   const horizon = c.at(-1)!.date;
   const occ = occurrencesBetween(d, addDays(date, 1), horizon);
   const nextIncome = occ
@@ -63,10 +67,9 @@ export function compareScenarios(
   d: BudgetData,
   scenarios: Scenario[],
   months = 12,
-): { id: string; name: string; lowPoint: CurvePoint }[] {
-  return scenarios.map((s) => ({
-    id: s.id,
-    name: s.name,
-    lowPoint: lowPoint(curve(applyScenario(d, s), months)),
-  }));
+): { id: string; name: string; lowPoint?: CurvePoint }[] {
+  return scenarios.map((s) => {
+    const c = curve(applyScenario(d, s), months);
+    return { id: s.id, name: s.name, lowPoint: c.length > 0 ? lowPoint(c) : undefined };
+  });
 }

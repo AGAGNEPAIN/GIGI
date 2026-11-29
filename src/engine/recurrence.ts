@@ -27,6 +27,8 @@ const split = (total: number, n: number): number[] =>
   Money.fromMinorUnits(total)
     .allocate(Array(n).fill(1))
     .map((p) => p.minorUnits);
+const sumParts = (parts: number[], fromDay: number, toDay: number): number =>
+  parts.slice(fromDay - 1, toDay).reduce((a, b) => a + b, 0);
 
 function* monthsBetween(from: Day, to: Day): Generator<Month> {
   const last = monthIndex(monthOf(to));
@@ -39,7 +41,6 @@ interface Source {
   variable: boolean;
 }
 
-/** Raw occurrences (no nature) of a schedule within [from, to]. */
 interface Raw {
   month: Month;
   date?: Day;
@@ -49,9 +50,7 @@ interface Raw {
   toDay?: number;
 }
 
-const sumParts = (parts: number[], fromDay: number, toDay: number): number =>
-  parts.slice(fromDay - 1, toDay).reduce((a, b) => a + b, 0);
-
+/** Raw occurrences (no nature) of a schedule within [from, to]. Invalid schedules yield nothing. */
 function raw({ schedule, spread, variable }: Source, from: Day, to: Day): Raw[] {
   const out: Raw[] = [];
   const inWindow = (d: Day) =>
@@ -59,32 +58,38 @@ function raw({ schedule, spread, variable }: Source, from: Day, to: Day): Raw[] 
     d <= to &&
     d >= schedule.start &&
     (schedule.end === undefined || d <= schedule.end);
-
-  if (schedule.periodicity === 'one-off') {
-    if (inWindow(schedule.start))
-      out.push({
-        month: monthOf(schedule.start),
-        date: schedule.start,
-        amount: amountAt(schedule.versions, schedule.start),
-      });
-    return out;
-  }
   const firstMonth = monthOf(schedule.start);
   const day = schedule.dayOfMonth ?? dayOfMonthOf(schedule.start);
+
   if (spread) {
+    // Spread: the total (amount in force on the start date) is fixed at creation and split over n installments.
+    if (!Number.isInteger(spread.installments) || spread.installments < 1) return out;
     const parts = split(amountAt(schedule.versions, schedule.start), spread.installments);
     for (const m of monthsBetween(from, to)) {
       const i = monthIndex(m) - monthIndex(firstMonth);
       if (i < 0 || i >= spread.installments) continue;
       const date = clampedDay(m, day);
-      if (date >= from && date <= to) out.push({ month: m, date, amount: parts[i]! });
+      const due = date < schedule.start ? schedule.start : date;
+      if (inWindow(due)) out.push({ month: m, date: due, amount: parts[i]! });
     }
     return out;
   }
+  if (schedule.periodicity === 'one-off') {
+    if (inWindow(schedule.start))
+      out.push({
+        month: firstMonth,
+        date: schedule.start,
+        amount: amountAt(schedule.versions, schedule.start),
+      });
+    return out;
+  }
+  if (
+    schedule.periodicity === 'every-n-months' &&
+    (!Number.isInteger(schedule.n) || schedule.n! < 1)
+  )
+    return out;
   const step =
-    schedule.periodicity === 'every-n-months'
-      ? Math.max(1, schedule.n ?? 1)
-      : (STEP[schedule.periodicity] ?? 1);
+    schedule.periodicity === 'every-n-months' ? schedule.n! : (STEP[schedule.periodicity] ?? 1);
   for (const m of monthsBetween(from, to)) {
     const i = monthIndex(m) - monthIndex(firstMonth);
     if (i < 0 || i % step !== 0) continue;
@@ -92,7 +97,7 @@ function raw({ schedule, spread, variable }: Source, from: Day, to: Day): Raw[] 
       if (schedule.end !== undefined && m > monthOf(schedule.end)) continue;
       const envelope = amountAt(schedule.versions, startOfMonth(m));
       const n = dayOfMonthOf(endOfMonth(m));
-      const fromDay = m === monthOf(schedule.start) ? dayOfMonthOf(schedule.start) : 1;
+      const fromDay = m === firstMonth ? dayOfMonthOf(schedule.start) : 1;
       const toDay =
         schedule.end !== undefined && m === monthOf(schedule.end) ? dayOfMonthOf(schedule.end) : n;
       if (fromDay === 1 && toDay === n) out.push({ month: m, amount: envelope });
@@ -133,40 +138,45 @@ export function occurrencesBetween(d: BudgetData, from: Day, to: Day): Occurrenc
         toDay: o.toDay,
       });
       const s = p.sharing;
-      if (!s) continue;
-      const shared =
-        o.date !== undefined
-          ? o.date >= s.start && (s.end === undefined || o.date <= s.end)
-          : o.month >= monthOf(s.start) && (s.end === undefined || o.month <= monthOf(s.end));
-      if (!shared) continue;
+      // Savings are not shared expenses: no reimbursement.
+      if (!s || nature === 'savings' || s.rateBp <= 0 || s.rateBp > 10000) continue;
       // My share first (it gets any leftover cent), so the expected reimbursement stays prudent.
-      const reimbursement = Money.fromMinorUnits(o.envelope ?? o.amount).allocate([
-        10000 - s.rateBp,
-        s.rateBp,
-      ])[1]!.minorUnits;
-      if (reimbursement === 0) continue;
-      if (o.envelope === undefined) {
-        out.push({
-          itemId: p.id,
-          month: o.month,
-          date: o.date,
-          amount: reimbursement,
-          nature: 'reimbursement',
-        });
-      } else {
-        const env = Money.fromMinorUnits(o.envelope).allocate([10000 - s.rateBp, s.rateBp])[1]!
-          .minorUnits;
-        const n = dayOfMonthOf(endOfMonth(o.month));
-        out.push({
-          itemId: p.id,
-          month: o.month,
-          amount: sumParts(split(env, n), o.fromDay!, o.toDay!),
-          nature: 'reimbursement',
-          envelope: env,
-          fromDay: o.fromDay,
-          toDay: o.toDay,
-        });
+      const theirs = (amount: number) =>
+        Money.fromMinorUnits(amount).allocate([10000 - s.rateBp, s.rateBp])[1]!.minorUnits;
+      if (o.date !== undefined) {
+        if (o.date < s.start || (s.end !== undefined && o.date > s.end)) continue;
+        const r = theirs(o.amount);
+        if (r > 0)
+          out.push({
+            itemId: p.id,
+            month: o.month,
+            date: o.date,
+            amount: r,
+            nature: 'reimbursement',
+          });
+        continue;
       }
+      // Variable: the reimbursement covers only the days that are both active and shared.
+      const n = dayOfMonthOf(endOfMonth(o.month));
+      let fromDay = o.fromDay ?? 1;
+      let toDay = o.toDay ?? n;
+      if (monthOf(s.start) > o.month || (s.end !== undefined && monthOf(s.end) < o.month)) continue;
+      if (monthOf(s.start) === o.month) fromDay = Math.max(fromDay, dayOfMonthOf(s.start));
+      if (s.end !== undefined && monthOf(s.end) === o.month)
+        toDay = Math.min(toDay, dayOfMonthOf(s.end));
+      if (fromDay > toDay) continue;
+      const envelope = theirs(o.envelope ?? o.amount);
+      const amount = sumParts(split(envelope, n), fromDay, toDay);
+      if (amount > 0)
+        out.push({
+          itemId: p.id,
+          month: o.month,
+          amount,
+          nature: 'reimbursement',
+          envelope,
+          fromDay,
+          toDay,
+        });
     }
   }
   for (const r of d.incomes) {
