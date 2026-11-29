@@ -10,8 +10,8 @@ export default defineConfig({
     deviceScaleFactor: 1,
   },
   webServer: {
-    command: 'npm run build && npm run preview',
+    command: 'npm run build && npm run preview -- --strictPort',
     url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 });

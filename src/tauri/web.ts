@@ -6,8 +6,8 @@ import type {
   Verrouillage,
 } from './natif';
 
-const CLE_RAPPEL = 'gigi:rappel';
-const CLE_VERROU = 'gigi:verrou';
+const CLE_RAPPEL = 'gigi:natif:rappel';
+const CLE_VERROU = 'gigi:natif:verrou';
 
 export class NotificationsWeb implements Notifications {
   async permission(): Promise<PermissionNotification> {
@@ -19,7 +19,7 @@ export class NotificationsWeb implements Notifications {
   async demanderPermission(): Promise<PermissionNotification> {
     if (typeof Notification === 'undefined') return 'refusee';
     const r = await Notification.requestPermission();
-    return r === 'granted' ? 'accordee' : 'refusee';
+    return r === 'granted' ? 'accordee' : r === 'denied' ? 'refusee' : 'non-demandee';
   }
   async programmerRappelMensuel(jourDuMois: number, message: string): Promise<void> {
     // Simulation : on mémorise le rappel ; aucune planification réelle sur le web.
@@ -30,6 +30,7 @@ export class NotificationsWeb implements Notifications {
   }
 }
 
+/** Simulation pour le dev et les tests : n'authentifie rien. Ne jamais l'utiliser pour protéger de vraies données. */
 export class VerrouillageSimule implements Verrouillage {
   async estActif() {
     return localStorage.getItem(CLE_VERROU) === '1';
@@ -54,18 +55,29 @@ export class PartageWeb implements PartageFichier {
     document.body.append(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   importer(accept: string): Promise<{ nom: string; contenu: string } | undefined> {
     return new Promise((resolve) => {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = accept;
-      input.onchange = async () => {
-        const f = input.files?.[0];
-        resolve(f ? { nom: f.name, contenu: await f.text() } : undefined);
+      input.style.display = 'none';
+      document.body.append(input);
+      const fin = (v?: { nom: string; contenu: string }) => {
+        input.remove();
+        resolve(v);
       };
-      input.oncancel = () => resolve(undefined);
+      input.addEventListener('cancel', () => fin());
+      input.addEventListener('change', async () => {
+        const f = input.files?.[0];
+        if (!f) return fin();
+        try {
+          fin({ nom: f.name, contenu: await f.text() });
+        } catch {
+          fin();
+        }
+      });
       input.click();
     });
   }

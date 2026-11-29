@@ -1,29 +1,43 @@
 import type { Stockage } from './stockage';
 
+type Backend = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
+
+export class ErreurStockage extends Error {}
+
 /** Implémentation web de remplacement (localStorage). Remplacée par `store` de Tauri en phase 6. */
 export class StockageNavigateur implements Stockage {
+  private readonly fournisseur: () => Backend;
   constructor(
-    private readonly prefixe = 'gigi:',
-    private readonly backend: Pick<
-      Storage,
-      'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'
-    > = localStorage,
-  ) {}
+    private readonly prefixe = 'gigi:data:',
+    backend?: Backend,
+  ) {
+    this.fournisseur = () => backend ?? localStorage;
+  }
 
   async lire<T>(cle: string): Promise<T | undefined> {
-    const brut = this.backend.getItem(this.prefixe + cle);
-    return brut === null ? undefined : (JSON.parse(brut) as T);
+    const brut = this.fournisseur().getItem(this.prefixe + cle);
+    if (brut === null) return undefined;
+    try {
+      return JSON.parse(brut) as T;
+    } catch {
+      return undefined; // valeur corrompue : traitée comme absente
+    }
   }
   async ecrire(cle: string, valeur: unknown): Promise<void> {
-    this.backend.setItem(this.prefixe + cle, JSON.stringify(valeur));
+    try {
+      this.fournisseur().setItem(this.prefixe + cle, JSON.stringify(valeur));
+    } catch (e) {
+      throw new ErreurStockage(`Écriture impossible (${cle}) : ${String(e)}`);
+    }
   }
   async supprimer(cle: string): Promise<void> {
-    this.backend.removeItem(this.prefixe + cle);
+    this.fournisseur().removeItem(this.prefixe + cle);
   }
   async cles(): Promise<string[]> {
+    const b = this.fournisseur();
     const res: string[] = [];
-    for (let i = 0; i < this.backend.length; i++) {
-      const k = this.backend.key(i);
+    for (let i = 0; i < b.length; i++) {
+      const k = b.key(i);
       if (k?.startsWith(this.prefixe)) res.push(k.slice(this.prefixe.length));
     }
     return res;

@@ -29,3 +29,26 @@ describe('Montant (essai Dinero)', () => {
     );
   });
 });
+
+describe('Montant : garde-fous', () => {
+  it('refuse les ratios invalides', () => {
+    const m = Montant.depuisUnitesMineures(100);
+    expect(() => m.repartir([])).toThrow();
+    expect(() => m.repartir([0, 0])).toThrow();
+    expect(() => m.repartir([-1, 2])).toThrow();
+    expect(() => m.repartir([1.5, 1])).toThrow();
+    expect(() => m.repartir([NaN, 1])).toThrow();
+  });
+  it('refuse les entiers non sûrs et les dépassements', () => {
+    expect(() => Montant.depuisUnitesMineures(2 ** 53)).toThrow();
+    expect(() =>
+      Montant.depuisUnitesMineures(Number.MAX_SAFE_INTEGER).plus(Montant.depuisUnitesMineures(1)),
+    ).toThrow();
+  });
+  it('formate sans flottant, négatif et petits montants', () => {
+    expect(Montant.depuisUnitesMineures(5, { code: 'EUR', exposant: 2 }).formater('en-US')).toBe(
+      '€0.05',
+    );
+    expect(Montant.depuisUnitesMineures(-28000).formater('en-US')).toBe('-€280.00');
+  });
+});

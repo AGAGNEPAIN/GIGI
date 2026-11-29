@@ -16,6 +16,7 @@
   --texte-secondaire: #4a4658;
   --separateur: #e3dcf7;
   --bordure-couleur: var(--encre);
+  color-scheme: light dark;
 
   --bordure: 2.5px solid var(--bordure-couleur);
   --ombre-4: 4px 4px 0 var(--encre);
@@ -33,6 +34,10 @@
     --carte: #221f36;
     --encre: #f6f3ff;
     --bordure-couleur: #f6f3ff;
+    --texte-secondaire: #c4bfd6;
+    --violet-texte: #b9a9ff;
+    --separateur: #3a3555;
+    color-scheme: dark;
   }
 }
 :root[data-theme='dark'] {
@@ -40,4 +45,11 @@
   --carte: #221f36;
   --encre: #f6f3ff;
   --bordure-couleur: #f6f3ff;
+  --texte-secondaire: #c4bfd6;
+  --violet-texte: #b9a9ff;
+  --separateur: #3a3555;
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
 }

@@ -22,3 +22,13 @@ it('lit, écrit, liste et vide', async () => {
   await s.vider();
   expect(await s.lire('a')).toBeUndefined();
 });
+
+it('valeur corrompue = absente ; vider() préserve les clés hors préfixe', async () => {
+  const b = faux();
+  b.setItem('t:mauvais', '{pas du json');
+  b.setItem('gigi:natif:verrou', '1');
+  const s = new StockageNavigateur('t:', b);
+  expect(await s.lire('mauvais')).toBeUndefined();
+  await s.vider();
+  expect(b.getItem('gigi:natif:verrou')).toBe('1');
+});
