@@ -203,7 +203,7 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
       'Annuler→ViveSimulerNon': { path: '/items/new?from=simulate&amount=70000&date=2026-11-20' },
     },
   },
-  ViveFichePoste: built('ItemForm', '/items/rent'),
+  ViveFichePoste: built('ItemForm', '/items/rent', 'items-form'),
   ViveFichePonctuel: built(
     'ItemForm',
     '/items/new/one-off?label=Réparation voiture&category=Transport&amount=45000&date=2026-12-12',
@@ -214,7 +214,7 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   ),
   ViveFicheEpargne: built(
     'ItemForm',
-    '/items/new/savings?label=Voyage&category=Épargne&amount=10000&date=2026-12-28',
+    '/items/new/savings?label=Voyage&category=Épargne&amount=10000&date=2026-12-28&goal=120000',
   ),
   ViveCloture: built('Closing', '/closing/2026-10'),
   ViveClotureConfirmee: built('ClosingDone', '/closing/2026-10/done', 'fiction-closed'),
