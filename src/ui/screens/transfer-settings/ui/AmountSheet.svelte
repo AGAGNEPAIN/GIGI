@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { Currency } from '../../../../engine';
   import { applyKey, entryToMinorUnits } from '../../../amount-entry';
   import { Button, Keypad, MoneyField, Sheet } from '../../../components';
@@ -29,8 +30,12 @@
   }: Props = $props();
 
   let text = $state('');
+  // The text is set when the sheet opens only: a change of the data while it is open must not erase the typing.
+  let wasOpen = false;
   $effect(() => {
-    if (open) text = amountToText(value, currency.exponent);
+    const isOpen = open;
+    if (isOpen && !wasOpen) text = untrack(() => amountToText(value, currency.exponent));
+    wasOpen = isOpen;
   });
   const units = $derived(entryToMinorUnits(text, currency.exponent));
   const valid = $derived(units !== undefined && (allowNegative || units >= 0));

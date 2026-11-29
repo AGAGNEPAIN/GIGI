@@ -11,9 +11,10 @@
   import Hero from '../ui/Hero.svelte';
   import Note from '../ui/Note.svelte';
   import { remainingSteps } from './import-model';
-  import { wizard } from './import-store.svelte';
+  import { resetWhenLeavingImport, wizard } from './import-store.svelte';
 
   const app = getApp();
+  resetWhenLeavingImport();
 
   onMount(async () => {
     if (wizard.report) return;
@@ -47,11 +48,17 @@
       {/each}
     </ul>
   </Card>
-  <Note tone="yellow">{m('import.done.note')}</Note>
+  {#if app.hasBudget}
+    <Note tone="yellow">{m('import.done.dayNote')}</Note>
+  {:else}
+    <Note tone="yellow">{m('import.done.note')}</Note>
+  {/if}
 
   {#snippet footer()}
     <Footer>
-      <Button onclick={() => router.go('/onboarding/balance')}>{m('import.done.continue')}</Button>
+      <Button onclick={() => router.go(app.hasBudget ? '/table' : '/onboarding/balance')}>
+        {m('import.done.continue')}
+      </Button>
     </Footer>
   {/snippet}
 </ScreenFrame>

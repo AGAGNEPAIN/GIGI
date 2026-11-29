@@ -12,9 +12,10 @@
   import Hero from '../ui/Hero.svelte';
   import Note from '../ui/Note.svelte';
   import { columnCount, columnLetter, isMappingComplete, previewRows } from './import-model';
-  import { wizard } from './import-store.svelte';
+  import { resetWhenLeavingImport, wizard } from './import-store.svelte';
 
   const app = getApp();
+  resetWhenLeavingImport();
   type Role = 'label' | 'amount' | 'month';
   let open = $state<Role | undefined>(undefined);
 
@@ -86,7 +87,10 @@
             type="button"
             class="select"
             class:empty={role === 'month' && wizard.mapping.month === undefined}
-            aria-label="{m(`import.columns.role.${role}`)} : {valueOf(role)}"
+            aria-label={m('import.columns.roleValue', {
+              role: m(`import.columns.role.${role}`),
+              value: valueOf(role),
+            })}
             onclick={() => (open = role)}
           >
             {valueOf(role)}

@@ -23,6 +23,7 @@
   import Note from '../ui/Note.svelte';
   import {
     buildEvent,
+    NoItemsError,
     eventFormValues,
     itemChoices,
     namesOf,
@@ -50,7 +51,7 @@
 
   let form = $state(untrack(() => eventFormValues(stored, app.today, router.query)));
   let sheet = $state<'date' | 'end' | 'delete' | undefined>(undefined);
-  let failed = $state(false);
+  let failed = $state<'write' | 'no-items' | undefined>(undefined);
   const close = () => (sheet = undefined);
 
   const items = $derived(app.data?.items ?? []);
@@ -80,14 +81,14 @@
 
   async function save(): Promise<void> {
     if (errors.length > 0 || !app.data) return;
-    failed = false;
-    const built = buildEvent(
-      form,
-      stored,
-      items.map((p) => p.id),
-      [...app.data.events, ...extras.disabledEvents].map((e) => e.id),
-    );
+    failed = undefined;
     try {
+      const built = buildEvent(
+        form,
+        stored,
+        items.map((p) => p.id),
+        [...app.data.events, ...extras.disabledEvents].map((e) => e.id),
+      );
       if (parked) {
         await app.updateSettings(
           extrasUpdate({
@@ -103,8 +104,8 @@
         }));
       }
       router.go('/settings/events');
-    } catch {
-      failed = true;
+    } catch (e) {
+      failed = e instanceof NoItemsError ? 'no-items' : 'write';
     }
   }
 
@@ -173,7 +174,9 @@
     </div>
   {/if}
   {#if errors.includes('end')}<Note role="alert">{m('events.error.end')}</Note>{/if}
-  {#if failed}<Note role="alert">{m('events.error.save')}</Note>{/if}
+  {#if failed}<Note role="alert">
+      {failed === 'no-items' ? m('events.refused') : m('events.error.save')}
+    </Note>{/if}
 
   {#snippet footer()}
     <Footer bare>

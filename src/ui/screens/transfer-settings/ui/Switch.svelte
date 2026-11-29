@@ -3,9 +3,10 @@
     /** Accessible name ("Activer Déménagement"). */
     label: string;
     checked: boolean;
+    disabled?: boolean;
     onchange: (checked: boolean) => void;
   }
-  let { label, checked, onchange }: Props = $props();
+  let { label, checked, disabled = false, onchange }: Props = $props();
 </script>
 
 <!-- Switch for rows whose text is a separate button (events list). Same look as the Toggle component. -->
@@ -14,6 +15,7 @@
   role="switch"
   aria-checked={checked}
   aria-label={label}
+  {disabled}
   class="track"
   class:on={checked}
   onclick={() => onchange(!checked)}

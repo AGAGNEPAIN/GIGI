@@ -58,21 +58,38 @@ export function eventRows(data: BudgetData, parked: BudgetEvent[], today: Day): 
   );
 }
 
+export interface EventToggle {
+  data: BudgetData;
+  parked: BudgetEvent[];
+  /** Set when switching on is refused: every item the event touched has been deleted since it was parked. */
+  refused?: 'no-items';
+}
+
 /**
  * Switches an event on or off. The engine applies every event of `data.events`, so a switched-off event is
- * moved to `parked` (kept unchanged) and moved back when switched on.
+ * moved to `parked` (kept unchanged) and moved back when switched on. When switching on, item ids that no longer
+ * exist are dropped (the engine rejects an event that points at a deleted item); an event left with no item at
+ * all is refused. The event is never left in both lists, nor in neither.
  */
 export function setEventEnabled(
   data: BudgetData,
   parked: BudgetEvent[],
   id: string,
   enabled: boolean,
-): { data: BudgetData; parked: BudgetEvent[] } {
+): EventToggle {
   if (enabled) {
     const event = parked.find((e) => e.id === id);
     if (!event) return { data, parked };
+    const known = new Set(data.items.map((p) => p.id));
+    const cleaned: BudgetEvent = {
+      ...event,
+      activates: event.activates.filter((i) => known.has(i)),
+      stops: event.stops.filter((i) => known.has(i)),
+    };
+    if (cleaned.activates.length + cleaned.stops.length === 0)
+      return { data, parked, refused: 'no-items' };
     return {
-      data: { ...data, events: [...data.events, event] },
+      data: { ...data, events: [...data.events.filter((e) => e.id !== id), cleaned] },
       parked: parked.filter((e) => e.id !== id),
     };
   }
@@ -80,7 +97,7 @@ export function setEventEnabled(
   if (!event) return { data, parked };
   return {
     data: { ...data, events: data.events.filter((e) => e.id !== id) },
-    parked: [...parked, event],
+    parked: [...parked.filter((e) => e.id !== id), event],
   };
 }
 
@@ -102,6 +119,13 @@ export interface EventFormValues {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** A real calendar day ("2026-13-45" and "2026-02-30" are not). */
+export function isRealDay(s: string | undefined): s is Day {
+  if (s === undefined || !DAY.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
 /**
  * Starting values of the form. A new event can be pre-filled from the address (`?name=...&mode=stop&date=...&end=...
  * &items=rent,power`), which is how a link or a test opens the form already filled in.
@@ -117,8 +141,8 @@ export function eventFormValues(
     return {
       name: query.name ?? '',
       mode,
-      date: query.date && DAY.test(query.date) ? query.date : today,
-      end: query.end && DAY.test(query.end) ? query.end : undefined,
+      date: isRealDay(query.date) ? query.date : today,
+      end: isRealDay(query.end) ? query.end : undefined,
       activates: mode === 'activate' ? items : [],
       stops: mode === 'stop' ? items : [],
     };
@@ -155,7 +179,7 @@ export function validateEventForm(f: EventFormValues): EventError[] {
   return errors;
 }
 
-/** The event to store. Unknown item ids (items deleted since) are dropped. */
+/** The event to store. Unknown item ids (items deleted since) are dropped; an event left with no item is refused. */
 export function buildEvent(
   f: EventFormValues,
   existing: BudgetEvent | undefined,
@@ -163,14 +187,24 @@ export function buildEvent(
   takenIds: string[],
 ): BudgetEvent {
   const known = new Set(itemIds);
+  const activates = f.activates.filter((id) => known.has(id));
+  const stops = f.stops.filter((id) => known.has(id));
+  if (activates.length + stops.length === 0) throw new NoItemsError();
   return {
     id: existing?.id ?? uniqueId(f.name, takenIds, 'event'),
     name: f.name.trim(),
     date: f.date,
     ...(f.end !== undefined ? { end: f.end } : {}),
-    activates: f.activates.filter((id) => known.has(id)),
-    stops: f.stops.filter((id) => known.has(id)),
+    activates,
+    stops,
   };
+}
+
+/** Thrown by `buildEvent` when no item of the form exists any more. */
+export class NoItemsError extends Error {
+  constructor() {
+    super('The event touches no existing item');
+  }
 }
 
 /** What an item shows in the checklist: its amount in force and its day ("950 € · le 5"; no day for a variable one). */

@@ -53,6 +53,7 @@ const messages: Record<string, string> = {
   'import.anomalies.import.other': 'Importer les {count} postes',
   'import.anomalies.fixFirst': 'Corriger les anomalies d’abord',
   'import.anomalies.failed': 'Les postes n’ont pas pu être enregistrés. Rien n’a été modifié.',
+  'import.columns.roleValue': '{role} : {value}',
   'import.anomaly.title.label': '{label}',
   'import.anomaly.title.withAmount': '{label} · {declared}',
   'import.anomaly.title.total': 'Total du fichier : {declared}',
@@ -70,6 +71,9 @@ const messages: Record<string, string> = {
   'import.anomaly.ignored.badge': 'Ligne ignorée',
   'import.anomaly.negative.detail': 'Montant négatif : importé en valeur positive',
   'import.anomaly.negative.badge': 'Montant négatif',
+  'import.anomaly.inBudget.detail':
+    'Un poste identique existe déjà dans votre budget : il serait compté deux fois',
+  'import.anomaly.inBudget.badge': 'Déjà présent',
 
   // Import: done
   'import.done.title': 'Import terminé',
@@ -84,6 +88,8 @@ const messages: Record<string, string> = {
   'import.done.step.monthStart': 'Début du mois budgétaire',
   'import.done.note':
     'Il manque encore ces informations pour calculer vos prévisions. Cela prend 2 minutes.',
+  'import.done.dayNote':
+    'Les charges importées ont été placées le 1er du mois : vous pouvez modifier leur jour depuis le tableau.',
   'import.done.continue': 'Continuer la configuration',
 
   // Restore
@@ -106,6 +112,12 @@ const messages: Record<string, string> = {
   'restore.file.valid': 'Fichier valide et compatible avec cette version de GIGI.',
   'restore.file.note':
     'Vous arriverez directement sur l’écran principal, sans refaire la configuration.',
+  'restore.file.replaceOnce':
+    'Une seule copie est gardée : une nouvelle restauration remplacerait celle-ci. Exportez une sauvegarde avant de continuer.',
+  'restore.file.notIncluded':
+    'Les scénarios et les événements désactivés ne sont pas inclus dans les sauvegardes.',
+  'settings.backup.notIncluded':
+    'Les scénarios et les événements désactivés ne sont pas inclus dans les sauvegardes.',
   'restore.file.replace': 'Vos données actuelles seront remplacées. Une copie est conservée.',
   'restore.file.restore': 'Restaurer mes données',
   'restore.file.choose': 'Choisir un fichier',
@@ -246,7 +258,16 @@ const messages: Record<string, string> = {
   'events.example':
     'Exemple : « Déménagement » remplace l’ancien loyer par le nouveau à la date choisie.',
   'events.new': 'Nouvel événement',
+  'settings.currencyName.EUR': 'Euro',
+  'settings.languageName.fr': 'Français',
+  'settings.currencyAndLanguage': '{currency} · {language}',
+  'settings.failed': 'Le changement n’a pas pu être enregistré.',
+  'settings.lock.failed': 'Le verrouillage n’a pas pu être modifié.',
+  'settings.reminder.failed': 'Le rappel n’a pas pu être modifié.',
+  'settings.delete.failed': 'La suppression a échoué : vos données n’ont pas été effacées.',
   'events.failed': 'Le changement n’a pas pu être enregistré.',
+  'events.refused':
+    'Cet événement ne concerne plus aucun poste existant : modifiez-le avant de le réactiver.',
   'events.form.new': 'Nouvel événement',
   'events.form.edit': 'Modifier l’événement',
   'events.form.name': 'Nom de l’événement',

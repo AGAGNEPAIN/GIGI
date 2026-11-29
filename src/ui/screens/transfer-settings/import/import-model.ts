@@ -3,14 +3,16 @@ import {
   guessColumnsFromData,
   parseAmount,
   parseCsvDetailed,
+  buildImportedItems,
   parseMonth,
   type Anomaly,
   type Cell,
   type ColumnMapping,
   type ImportReport,
+  type ProposedItem,
   type Table,
 } from '../../../../import-export';
-import type { BudgetData, Month } from '../../../../engine';
+import { amountAt, type BudgetData, type Day, type Item, type Month } from '../../../../engine';
 
 /** One sheet of the chosen file. A CSV file is a single sheet; `lines` maps table rows to file lines (CSV only). */
 export interface SourceSheet {
@@ -125,7 +127,7 @@ export function previewRows(
 
 /** What the screen needs to show one anomaly: three message keys and their parameters. */
 export interface AnomalyView {
-  kind: Anomaly['kind'];
+  kind: ScreenAnomaly['kind'];
   titleKey: string;
   detailKey: string;
   badgeKey: string;
@@ -134,24 +136,74 @@ export interface AnomalyView {
   params: Record<string, string | number>;
 }
 
-const ORDER: Anomaly['kind'][] = [
+/** A proposed item whose label and amount already exist in the budget (importing it would double it). */
+export interface BudgetAnomaly {
+  kind: 'in-budget';
+  label: string;
+  declared: number;
+}
+export type ScreenAnomaly = Anomaly | BudgetAnomaly;
+
+/** Label as compared between files and items: trimmed, single spaces, lower case. */
+export const normLabel = (s: string): string => s.trim().replace(/\s+/g, ' ').toLowerCase();
+const norm = normLabel;
+
+/**
+ * The proposed items already present in the budget under the same normalised label and the same amount (in force
+ * today). `ignoreIds` are the items an earlier press of "Importer" stored and left untouched: they are replaced by
+ * this import, so they do not count.
+ */
+export function budgetDuplicates(
+  proposed: ProposedItem[],
+  items: Item[],
+  today: Day,
+  ignoreIds: string[] = [],
+): BudgetAnomaly[] {
+  const ignored = new Set(ignoreIds);
+  const existing = items
+    .filter((p) => !ignored.has(p.id))
+    .map((p) => ({
+      label: norm(p.label),
+      amount: amountAt(p.versions, today > p.start ? today : p.start),
+    }));
+  return proposed
+    .filter((p) =>
+      existing.some((e) => e.label === norm(p.label) && e.amount === Math.abs(p.amount)),
+    )
+    .map((p) => ({ kind: 'in-budget', label: p.label, declared: Math.abs(p.amount) }));
+}
+
+const ORDER: ScreenAnomaly['kind'][] = [
   'high-value',
   'negative-amount',
   'duplicate',
+  'in-budget',
   'invalid-amount',
   'missing-label',
   'total-mismatch',
 ];
 
 /** The anomalies in the order of the screen: values that look wrong first, then duplicates, ignored rows, totals. */
-export function sortAnomalies(anomalies: Anomaly[]): Anomaly[] {
+export function sortAnomalies(anomalies: ScreenAnomaly[]): ScreenAnomaly[] {
   return [...anomalies].sort(
-    (a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || (a.row ?? 0) - (b.row ?? 0),
+    (a, b) =>
+      ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) ||
+      ((a as Anomaly).row ?? 0) - ((b as Anomaly).row ?? 0),
   );
 }
 
 /** Turns an anomaly of the analysis into message keys and parameters. `money` formats minor units for display. */
-export function describeAnomaly(a: Anomaly, money: (units: number) => string): AnomalyView {
+export function describeAnomaly(
+  screenAnomaly: ScreenAnomaly,
+  money: (units: number) => string,
+): AnomalyView {
+  if (screenAnomaly.kind === 'in-budget') {
+    return view('in-budget', 'withAmount', 'inBudget.detail', 'inBudget.badge', {
+      label: screenAnomaly.label,
+      declared: money(screenAnomaly.declared),
+    });
+  }
+  const a = screenAnomaly;
   const params: Record<string, string | number> = {
     label: a.label ?? '',
     row: a.row ?? 0,
@@ -181,7 +233,7 @@ export function describeAnomaly(a: Anomaly, money: (units: number) => string): A
 }
 
 function view(
-  kind: Anomaly['kind'],
+  kind: ScreenAnomaly['kind'],
   title: string,
   detail: string,
   badge: string,
@@ -231,4 +283,61 @@ export function remainingSteps(data: BudgetData | undefined): RemainingStep[] {
     { id: 'income', done: (data?.incomes.length ?? 0) > 0 },
     { id: 'monthStart', done: data !== undefined },
   ];
+}
+
+/** JSON with sorted keys: two items with the same content give the same text whatever their key order. */
+export function stable(x: unknown): string {
+  return JSON.stringify(x, (_k, v: unknown) =>
+    v !== null && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as object).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : v,
+  );
+}
+
+/** An item stored by an earlier "import" press: its content then, to tell whether the user changed it since. */
+export interface CommittedItem {
+  id: string;
+  label: string;
+  snapshot: string;
+}
+
+export interface ImportPlan {
+  /** The items of the budget after the import. */
+  items: Item[];
+  /** The newly added items. */
+  built: Item[];
+  /** Normalised label -> id of an imported item the user edited: left alone, its proposed twin is not added. */
+  kept: Record<string, string>;
+}
+
+/**
+ * The budget items after importing `proposed`. What an earlier press stored is replaced, but only the items the
+ * user has not touched since: an edited or deleted imported item stays as it is (or stays deleted) and the
+ * proposed item with the same label is skipped. Every new item gets an explicit day 1 (the file has no day).
+ */
+export function planImport(
+  current: Item[],
+  previous: CommittedItem[],
+  proposed: ProposedItem[],
+  fallbackStart: Day,
+): ImportPlan {
+  const untouched = new Set<string>();
+  const touchedLabels = new Set<string>();
+  const kept: Record<string, string> = {};
+  for (const c of previous) {
+    const item = current.find((p) => p.id === c.id);
+    if (item && stable(item) === c.snapshot) untouched.add(c.id);
+    else {
+      touchedLabels.add(normLabel(c.label));
+      if (item) kept[normLabel(c.label)] = item.id;
+    }
+  }
+  const remaining = current.filter((p) => !untouched.has(p.id));
+  const wanted = proposed.filter((p) => !touchedLabels.has(normLabel(p.label)));
+  const built = buildImportedItems(
+    wanted,
+    fallbackStart,
+    remaining.map((p) => p.id),
+  ).items.map((p): Item => ({ ...p, dayOfMonth: 1 }));
+  return { items: [...remaining, ...built], built, kept };
 }

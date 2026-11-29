@@ -12,9 +12,10 @@
   import Hero from '../ui/Hero.svelte';
   import Note from '../ui/Note.svelte';
   import { columnCount } from './import-model';
-  import { wizard } from './import-store.svelte';
+  import { resetWhenLeavingImport, wizard } from './import-store.svelte';
 
   const app = getApp();
+  resetWhenLeavingImport();
   let sheetOpen = $state(false);
   let headerOpen = $state(false);
 
