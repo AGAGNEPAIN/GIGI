@@ -236,6 +236,8 @@ test.describe('validation', () => {
     const dlg = page.getByRole('dialog');
     await dlg.getByLabel('Montant').fill('1200');
     await dlg.getByRole('button', { name: 'Annuel' }).click();
+    await dlg.getByRole('button', { name: /^Mois de la prochaine échéance/ }).click();
+    await page.getByRole('dialog').last().getByRole('button', { name: 'Mars' }).click();
     await dlg.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByText('1 200 € · le 1er · annuel')).toBeVisible();
     await expect(page.locator('.total').first()).toContainText('100 €');
@@ -315,13 +317,11 @@ test.describe('sharing', () => {
   test('shares items, names the person and shows my part', async ({ page }) => {
     await open(page, 'onboarding-full', '/onboarding/sharing');
     await expect(
-      page.getByText('Soit 400 € de loyer ou crédit et 125 € de courses par mois pour vous.'),
+      page.getByText('Soit 400 € de loyer et 125 € de courses par mois pour vous.'),
     ).toBeVisible();
     await page.getByRole('button', { name: /^Courses/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Ma part : 25 %' }).click();
-    await expect(
-      page.getByText(/Soit 400\s€ de loyer ou crédit et 62,50\s€ de courses/),
-    ).toBeVisible();
+    await expect(page.getByText(/Soit 400\s€ de loyer et 62,50\s€ de courses/)).toBeVisible();
     await page.getByRole('button', { name: /^Courses/ }).click();
     await page
       .getByRole('dialog')
@@ -376,7 +376,7 @@ test.describe('draft and resume', () => {
     await expect(page.locator('[data-screen="OnboardingIncome"]')).toBeVisible();
     // Earlier answers are still there.
     await page.getByRole('button', { name: 'Retour' }).click();
-    await expect(page.getByLabel('Solde du compte')).toHaveValue('1200');
+    await expect(page.getByLabel('Solde du compte')).toHaveValue('1 200');
   });
 
   test('every change inside a step is saved too', async ({ page }) => {
@@ -390,7 +390,7 @@ test.describe('draft and resume', () => {
   });
 
   test('starting again forgets the draft and nothing else', async ({ page }) => {
-    await open(page, 'draft', '/start', '&storage=local');
+    await open(page, 'draft-partial', '/start', '&storage=local');
     await expect(page.locator('[data-screen="ResumeDraft"]')).toBeVisible();
     await expect(page.getByText('Dernière modification : 28 nov. à 21 h 14')).toBeVisible();
     await expect(page.getByText('Charges fixes').first()).toBeVisible();
@@ -552,7 +552,7 @@ test.describe('estimation of untracked spending', () => {
 
 test.describe('review: coherence warnings never block', () => {
   test('no charge: a warning, and the budget can still be created', async ({ page }) => {
-    await open(page, 'draft', '/onboarding/review');
+    await open(page, 'draft-partial', '/onboarding/review');
     await expect(
       page.getByText('Aucune charge saisie : le solde prévu sera trop optimiste.'),
     ).toBeVisible();
@@ -562,7 +562,7 @@ test.describe('review: coherence warnings never block', () => {
   test('charges above income: a warning and a useful projection, still not blocking', async ({
     page,
   }) => {
-    await open(page, 'draft', '/onboarding/fixed-charges');
+    await open(page, 'draft-partial', '/onboarding/fixed-charges');
     await page.getByRole('checkbox', { name: 'Loyer ou crédit' }).check();
     const dlg = page.getByRole('dialog');
     await dlg.getByLabel('Montant').fill('3000');
@@ -636,11 +636,20 @@ test.describe('the saved budget', () => {
   });
 
   test('the chosen currency is kept', async ({ page }) => {
-    await open(page, 'onboarding-full', '/onboarding/language', '&storage=local');
+    // The currency can only be changed before any amount is typed.
+    await open(page, 'none', '/onboarding/language', '&storage=local');
     await page.getByRole('button', { name: /^Devise/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Dollar américain ($)' }).click();
     await expect(page.getByText(/1\s234,56\s\$/)).toBeVisible();
-    await page.goto('/?storage=local#/onboarding/review');
+    await next(page).click();
+    await page.getByRole('button', { name: 'Passer cette étape' }).click();
+    await page.getByLabel('Solde du compte').fill('1200');
+    await next(page).click();
+    await page.getByRole('button', { name: '+ Ajouter un revenu' }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByLabel('Montant').fill('2400');
+    await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+    await advanceToReview(page);
     await page.getByRole('button', { name: 'Voir mon budget' }).click();
     const { data } = (await stored<StoredBudget>(page, 'budget'))!;
     expect(data.budget.currency.code).toBe('USD');

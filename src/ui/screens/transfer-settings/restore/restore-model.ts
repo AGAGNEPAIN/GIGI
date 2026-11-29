@@ -1,6 +1,4 @@
-import type { BudgetData } from '../../../../engine';
 import type { BackupInspection } from '../../../../import-export';
-import type { Extras } from '../extras';
 
 type Failure = Extract<BackupInspection, { ok: false }>;
 
@@ -65,25 +63,4 @@ export function describeRestoreError(failure: Failure): RestoreErrorView {
 /** The failure of an inspection, or undefined when the file is valid. */
 export function failureOf(inspection: BackupInspection): Failure | undefined {
   return inspection.ok ? undefined : inspection;
-}
-
-/**
- * Scenarios and switched-off events are stored beside the settings, not in backups. After a restore those that
- * point at an item the restored budget does not have are dropped (an event that cannot be switched on again, a
- * scenario the engine would reject). Returns the same extras when nothing has to go.
- */
-export function pruneExtras(extras: Extras, data: BudgetData): Extras {
-  const known = new Set(data.items.map((p) => p.id));
-  const scenarios = extras.scenarios.filter(
-    (s) => s.remove.every((id) => known.has(id)) && s.changes.every((c) => known.has(c.itemId)),
-  );
-  const disabledEvents = extras.disabledEvents.filter(
-    (e) => e.activates.every((id) => known.has(id)) && e.stops.every((id) => known.has(id)),
-  );
-  if (
-    scenarios.length === extras.scenarios.length &&
-    disabledEvents.length === extras.disabledEvents.length
-  )
-    return extras;
-  return { scenarios, disabledEvents };
 }

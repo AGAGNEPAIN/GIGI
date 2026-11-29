@@ -39,6 +39,8 @@ export interface EntryValue {
   amount: number;
   day: number;
   periodicity: EntryPeriodicity;
+  /** Month (1 to 12) of the next due date; only set when the periodicity is not monthly. */
+  month?: number;
   type: 'base' | 'bonus';
 }
 
@@ -50,6 +52,14 @@ export function unitsToText(units: number | null, exponent: number): string {
   const fraction = exponent ? abs.slice(-exponent) : '';
   const sign = units < 0 ? '-' : '';
   return /^0*$/.test(fraction) ? `${sign}${whole}` : `${sign}${whole},${fraction}`;
+}
+
+/** The same text with the thousands grouped by a plain space ("1 200"), as the mockups show a saved amount. */
+export function unitsToGroupedText(units: number | null, exponent: number): string {
+  const text = unitsToText(units, exponent);
+  const [whole = '', fraction] = text.split(',');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return fraction === undefined ? grouped : `${grouped},${fraction}`;
 }
 
 /** Minor units of a typed amount, or undefined while the text is not an amount. */

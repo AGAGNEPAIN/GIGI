@@ -15,18 +15,33 @@
     chevron?: boolean;
     /** Marks the selected row. */
     selected?: string;
+    /** Minimum height of a row, in rem (the mockups use 3.125 to 4). */
+    height?: number;
+    /** The offset shadow of the card (some mockups draw the list flat). */
+    shadow?: boolean;
+    /** Tints the selected row (a list that edits the picked row below; the mockup of the loans shows none). */
+    highlight?: boolean;
   }
-  let { rows, onselect, chevron = false, selected }: Props = $props();
+  let {
+    rows,
+    onselect,
+    chevron = false,
+    selected,
+    height = 3.125,
+    shadow = true,
+    highlight = true,
+  }: Props = $props();
 </script>
 
 {#if rows.length > 0}
-  <Card radius={22} padding="0">
+  <Card radius={22} padding="0" shadow={shadow ? 4 : 0}>
     <div class="list">
       {#each rows as row, i (row.id)}
         <button
           type="button"
           class:first={i === 0}
-          class:on={selected === row.id}
+          class:on={highlight && selected === row.id}
+          style:min-height="{height}rem"
           aria-pressed={selected === undefined ? undefined : selected === row.id}
           onclick={() => onselect(row.id)}
         >
@@ -47,7 +62,6 @@
   }
   button {
     width: 100%;
-    min-height: 3.25rem;
     border: 0;
     border-top: 2px solid var(--separator);
     background: transparent;
@@ -56,7 +70,7 @@
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 0.125rem 0.75rem;
+    gap: 0.125rem 0.625rem;
     padding: 0.25rem 1rem;
     font-family: inherit;
     text-align: left;
@@ -79,12 +93,11 @@
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     font-weight: 700;
     text-align: right;
   }
   .detail.muted {
-    font-size: 0.875rem;
     font-weight: 500;
     color: var(--text-secondary);
   }

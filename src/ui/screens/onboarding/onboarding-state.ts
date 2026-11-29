@@ -1,7 +1,9 @@
 import {
   EUR,
   addDays,
+  addMonths,
   clampedDay,
+  monthIndex,
   monthOf,
   shiftMonths,
   startOfMonth,
@@ -105,6 +107,8 @@ export interface IncomeEntry {
   amount: number;
   day: number;
   periodicity: EntryPeriodicity;
+  /** Month (1 to 12) of the next due date: required when the periodicity is not monthly. */
+  month?: number;
   type: 'base' | 'bonus';
 }
 export interface ChargeEntry {
@@ -116,6 +120,8 @@ export interface ChargeEntry {
   amount: number;
   day: number;
   periodicity: EntryPeriodicity;
+  /** Month (1 to 12) of the next due date: required when the periodicity is not monthly. */
+  month?: number;
   /** True for an imported charge whose day of the month is still unknown (the user must pick it). */
   needsDay?: boolean;
 }
@@ -357,6 +363,22 @@ export const fixedPerMonth = (s: OnboardingState): number =>
 export const variablePerMonth = (s: OnboardingState): number =>
   s.variables.reduce((t, e) => t + e.amount, 0);
 
+/**
+ * True as soon as any amount has been entered (balance, income, charge, envelope, annual expense, earlier balance,
+ * share): the currency can no longer change, because the typed amounts would not be converted.
+ */
+export function hasAnyAmount(s: OnboardingState): boolean {
+  return (
+    s.balance !== null ||
+    s.incomes.length > 0 ||
+    s.charges.length > 0 ||
+    s.variables.length > 0 ||
+    s.annuals.length > 0 ||
+    s.earlier !== null ||
+    s.sharing.shares.length > 0
+  );
+}
+
 /** Latest day an earlier balance can have: at least 30 days and one calendar month back. */
 export function latestEarlierDay(today: Day): Day {
   const a = addDays(today, -30);
@@ -370,6 +392,44 @@ export function nextAnnualDate(today: Day, month: number, day: number): Day {
   const mm = String(month).padStart(2, '0');
   const thisYear = clampedDay(`${year}-${mm}`, day);
   return thisYear > today ? thisYear : clampedDay(`${year + 1}-${mm}`, day);
+}
+
+const PERIODICITY_STEP: Record<EntryPeriodicity, number> = { monthly: 1, quarterly: 3, yearly: 12 };
+/** Months between two occurrences of an entry of this periodicity. */
+export const periodicityStep = (p: EntryPeriodicity): number => PERIODICITY_STEP[p];
+
+export const isMonthNumber = (n: unknown): n is number =>
+  Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 12;
+
+/** True when the entry is not monthly and has no valid due month yet. */
+export const needsMonth = (e: { periodicity: EntryPeriodicity; month?: number }): boolean =>
+  e.periodicity !== 'monthly' && !isMonthNumber(e.month);
+
+/**
+ * First day of the month of the first due date on or after `anchor`, for a due month (1 to 12) and a day. The engine
+ * places the occurrences of a quarterly or yearly entry at its start month plus multiples of the step, so this is the
+ * start to give the entry.
+ */
+export function firstDueStart(anchor: Day, month: number, day: number, step = 12): Day {
+  const year = Number(anchor.slice(0, 4));
+  // The due months of the cycle are `month` + k * step months; take the first one whose due date is not before the anchor.
+  for (let k = -Math.ceil(12 / step); k <= 2 * Math.ceil(12 / step); k++) {
+    const due = addMonths(`${year}-${String(month).padStart(2, '0')}`, k * step);
+    const date = clampedDay(due, day);
+    if (date >= anchor) return startOfMonth(monthOf(date));
+  }
+  return startOfMonth(monthOf(clampedDay(`${year + 1}-${String(month).padStart(2, '0')}`, day)));
+}
+
+/** Start of an income or charge: the budget start, or the month of its first due date when it is not monthly. */
+function entryStart(
+  e: { periodicity: EntryPeriodicity; month?: number; day: number },
+  budgetStart: Day,
+  anchor: Day,
+): Day {
+  return e.periodicity === 'monthly' || !isMonthNumber(e.month)
+    ? budgetStart
+    : firstDueStart(anchor, e.month, e.day, e.periodicity === 'quarterly' ? 3 : 12);
 }
 
 /** The earlier balance, when it can really be used (valid date and amount). */
@@ -445,14 +505,22 @@ export function validateStep(step: StepId, s: OnboardingState, today: Day): Step
       break;
     case 'income':
       if (s.incomes.length === 0) out.push('income-missing');
-      else if (s.incomes.some((e) => e.label.trim() === '' || !okAmount(e.amount) || !okDay(e.day)))
+      else if (
+        s.incomes.some(
+          (e) => e.label.trim() === '' || !okAmount(e.amount) || !okDay(e.day) || needsMonth(e),
+        )
+      )
         out.push('income-invalid');
       break;
     case 'month-start':
       if (s.monthStart.mode === 'salary' && !mainIncome(s)) out.push('month-start-no-income');
       break;
     case 'fixed-charges':
-      if (s.charges.some((e) => e.label.trim() === '' || !okAmount(e.amount) || !okDay(e.day)))
+      if (
+        s.charges.some(
+          (e) => e.label.trim() === '' || !okAmount(e.amount) || !okDay(e.day) || needsMonth(e),
+        )
+      )
         out.push('charge-invalid');
       if (s.charges.some((e) => e.needsDay === true)) out.push('charge-day-missing');
       break;
@@ -556,15 +624,18 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
   const anchor = earlier && earlier.date < today ? earlier.date : today;
   const start = startOfMonth(monthOf(anchor));
 
-  const incomes: Income[] = s.incomes.map((e) => ({
-    id: e.id,
-    label: e.label.trim(),
-    type: e.type,
-    periodicity: e.periodicity,
-    dayOfMonth: e.day,
-    start,
-    versions: [{ effectiveFrom: start, amount: e.amount }],
-  }));
+  const incomes: Income[] = s.incomes.map((e) => {
+    const from = entryStart(e, start, anchor);
+    return {
+      id: e.id,
+      label: e.label.trim(),
+      type: e.type,
+      periodicity: e.periodicity,
+      dayOfMonth: e.day,
+      start: from,
+      versions: [{ effectiveFrom: from, amount: e.amount }],
+    };
+  });
 
   const items: Item[] = [];
   const shareOf = (id: string) => s.sharing.shares.find((x) => x.itemId === id);
@@ -584,6 +655,9 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
   };
   for (const e of s.charges) {
     const end = s.ends[e.id];
+    const from = entryStart(e, start, anchor);
+    // A charge that ends before its first due date never costs anything: it is left out.
+    if (end !== undefined && end >= start && end < from) continue;
     items.push(
       withSharing({
         id: e.id,
@@ -592,9 +666,9 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
         type: 'recurring',
         periodicity: e.periodicity,
         dayOfMonth: e.day,
-        start,
+        start: from,
         ...(end !== undefined && end >= start ? { end } : {}),
-        versions: [{ effectiveFrom: start, amount: e.amount }],
+        versions: [{ effectiveFrom: from, amount: e.amount }],
       }),
     );
   }
@@ -677,6 +751,11 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
       stops: ev.stops.filter((id) => itemIds.has(id)),
     })),
     actuals: (existing?.actuals ?? []).filter((a) => itemIds.has(a.itemId)),
+    scenarios: (existing?.scenarios ?? []).map((s) => ({
+      ...s,
+      remove: s.remove.filter((id) => itemIds.has(id)),
+      changes: s.changes.filter((c) => itemIds.has(c.itemId)),
+    })),
   };
 }
 
@@ -684,13 +763,21 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
 function mergeSchedule<T extends Item | Income>(old: T, next: T, today: Day): T {
   const before = latestVersionAmount(old);
   const after = latestVersionAmount(next);
+  // The old start is kept only while the occurrences stay on the same cycle (same periodicity, same due month).
+  const sameCycle =
+    old.periodicity === next.periodicity &&
+    (old.periodicity === 'monthly' ||
+      (monthIndex(monthOf(old.start)) - monthIndex(monthOf(next.start))) %
+        (STEP_MONTHS[old.periodicity] ?? 1) ===
+        0);
   return {
     ...next,
-    start: old.start,
+    start: sameCycle ? old.start : next.start,
     versions:
       before === after ? old.versions : [...old.versions, { effectiveFrom: today, amount: after }],
   };
 }
+const STEP_MONTHS: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
 function latestVersionAmount(x: Item | Income): number {
   let best = x.versions[0]!;
   for (const v of x.versions) if (v.effectiveFrom >= best.effectiveFrom) best = v;
@@ -704,10 +791,12 @@ function latestVersionAmount(x: Item | Income): number {
  */
 export function stateFromBudget(
   data: BudgetData,
-  settings: { language: string; lockEnabled: boolean; reminderDay?: number },
+  settings: { language: string; lockEnabled: boolean; reminderDay?: number; numberFormat?: string },
   locale = 'fr-FR',
   /** Tells which template a label belongs to (so the row of that template shows as checked). */
   templateOf: (label: string, kind: 'fixed' | 'variable') => string | undefined = () => undefined,
+  /** Today, to read the due month of a quarterly charge as its next one (else the month of its start). */
+  today?: Day,
 ): OnboardingState {
   const base = initialState(locale);
   const usedTemplates = new Set<string>();
@@ -730,6 +819,15 @@ export function stateFromBudget(
   const ends: Record<string, Day> = {};
   for (const i of items) if (i.type === 'recurring' && i.end) ends[i.id] = i.end;
   const main = incomes.find((r) => r.type === 'base') ?? incomes[0];
+  const dueMonth = (x: Item | Income): { month?: number } => {
+    if (x.periodicity === 'monthly') return {};
+    const step = STEP_MONTHS[x.periodicity] ?? 1;
+    let m = monthOf(x.start);
+    // The next due month on or after today (never before the start).
+    if (today !== undefined)
+      while (clampedDay(m, x.dayOfMonth ?? 1) < today) m = addMonths(m, step);
+    return { month: Number(m.slice(5, 7)) };
+  };
   const p = data.budget.periodStartDay;
   return {
     ...base,
@@ -737,6 +835,9 @@ export function stateFromBudget(
       ? settings.language
       : base.language,
     currency: data.budget.currency,
+    numberFormat: (NUMBER_FORMATS as readonly string[]).includes(settings.numberFormat as string)
+      ? (settings.numberFormat as string)
+      : base.numberFormat,
     lock: settings.lockEnabled ? 'biometric' : 'none',
     incomes: incomes.map((r) => ({
       id: r.id,
@@ -744,6 +845,7 @@ export function stateFromBudget(
       amount: latestVersionAmount(r),
       day: r.dayOfMonth ?? 1,
       periodicity: r.periodicity as EntryPeriodicity,
+      ...dueMonth(r),
       type: r.type as 'base' | 'bonus',
     })),
     monthStart: { mode: p > 1 ? 'salary' : 'first', day: p > 1 ? p : (main?.dayOfMonth ?? 1) },
@@ -757,6 +859,7 @@ export function stateFromBudget(
         amount: latestVersionAmount(i),
         day: i.dayOfMonth ?? 1,
         periodicity: i.periodicity as EntryPeriodicity,
+        ...dueMonth(i),
       })),
     variables: items
       .filter((i) => i.type === 'variable')
@@ -824,6 +927,7 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
       amount: int(e.amount, 0),
       day: int(e.day, 1),
       periodicity: periodicity(e.periodicity),
+      ...(isMonthNumber(e.month) ? { month: e.month } : {}),
       type: e.type === 'bonus' ? 'bonus' : 'base',
     })),
     monthStart: {
@@ -838,6 +942,7 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
       amount: int(e.amount, 0),
       day: int(e.day, 1),
       periodicity: periodicity(e.periodicity),
+      ...(isMonthNumber(e.month) ? { month: e.month } : {}),
       ...(e.needsDay === true ? { needsDay: true } : {}),
     })),
     variables: list(raw.variables).map((e) => ({

@@ -22,7 +22,6 @@
   } from './checkpoint-model';
   import FlowHeader from './FlowHeader.svelte';
   import { withQuery } from './query';
-  import ScreenBody from './ScreenBody.svelte';
   import { agoText } from './text';
   import { parseQueryDay } from './simulate-model';
 
@@ -78,55 +77,9 @@
   }
 </script>
 
-<ScreenFrame screen="Checkpoint" state={stateName}>
-  <ScreenBody gap={0.75}>
-    <FlowHeader
-      backLabel={t('common.cancel')}
-      onback={backToHome}
-      title={t('hcs.checkpoint.title')}
-      heading
-    />
-
-    <p class="intro">{t('hcs.checkpoint.intro')}</p>
-
-    <MoneyField
-      label={t('hcs.checkpoint.field')}
-      currencySymbol={symbol}
-      keypad
-      bind:value={() => groupEntry(text), (v) => (text = cleanEntry(v))}
-      onchange={() => (problem = undefined)}
-    />
-
-    <div class="date-row">
-      <span class="date">
-        <Icon name="calendar" size={22} />
-        <span>{dateText}</span>
-      </span>
-      <button type="button" class="edit" onclick={() => (sheetOpen = true)}>
-        {t('hcs.checkpoint.edit')}
-      </button>
-    </div>
-
-    {#if gap !== undefined}
-      <p class="recent">{t('hcs.checkpoint.recent', { ago: agoText(gap) })}</p>
-    {:else}
-      <p class="hint">{t('hcs.checkpoint.negativeHint')}</p>
-    {/if}
-
-    {#if sameDay}
-      <p class="recent" role="status">{t('hcs.checkpoint.sameDay')}</p>
-    {/if}
-
-    {#if problem}
-      <p class="error" role="alert">
-        {problem === 'empty' ? t('hcs.checkpoint.errorEmpty') : t('hcs.checkpoint.errorFuture')}
-      </p>
-    {/if}
-
-    <div class="validate">
-      <Button size="lg" onclick={submit}>{t('hcs.checkpoint.validate')}</Button>
-    </div>
-
+<ScreenFrame screen="Checkpoint" state={stateName} gap={0.75}>
+  {#snippet footer()}
+    <Button size="lg" onclick={submit}>{t('hcs.checkpoint.validate')}</Button>
     <div class="keys">
       <Keypad
         minusLabel={t('hcs.checkpoint.minus')}
@@ -138,7 +91,49 @@
         }}
       />
     </div>
-  </ScreenBody>
+  {/snippet}
+  <FlowHeader
+    backLabel={t('common.cancel')}
+    onback={backToHome}
+    title={t('hcs.checkpoint.title')}
+    heading
+  />
+
+  <p class="intro">{t('hcs.checkpoint.intro')}</p>
+
+  <MoneyField
+    label={t('hcs.checkpoint.field')}
+    currencySymbol={symbol}
+    keypad
+    bind:value={() => groupEntry(text), (v) => (text = cleanEntry(v))}
+    onchange={() => (problem = undefined)}
+  />
+
+  <div class="date-row">
+    <span class="date">
+      <Icon name="calendar" size={22} />
+      <span>{dateText}</span>
+    </span>
+    <button type="button" class="edit" onclick={() => (sheetOpen = true)}>
+      {t('hcs.checkpoint.edit')}
+    </button>
+  </div>
+
+  {#if gap !== undefined}
+    <p class="recent">{t('hcs.checkpoint.recent', { ago: agoText(gap) })}</p>
+  {:else}
+    <p class="hint">{t('hcs.checkpoint.negativeHint')}</p>
+  {/if}
+
+  {#if sameDay}
+    <p class="recent" role="status">{t('hcs.checkpoint.sameDay')}</p>
+  {/if}
+
+  {#if problem}
+    <p class="error" role="alert">
+      {problem === 'empty' ? t('hcs.checkpoint.errorEmpty') : t('hcs.checkpoint.errorFuture')}
+    </p>
+  {/if}
 </ScreenFrame>
 
 <DateSheet
@@ -169,7 +164,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    min-height: 3.5rem;
+    box-sizing: content-box;
+    height: 3.5rem;
     padding: 0 0.5rem 0 1rem;
     background: var(--card);
     border: var(--border);
@@ -209,6 +205,7 @@
     border-radius: 14px;
     font-size: 0.875rem;
     font-weight: 600;
+    line-height: 1.35;
   }
   .error {
     margin: 0;
@@ -220,10 +217,8 @@
     font-size: 0.875rem;
     font-weight: 700;
   }
-  .validate {
-    margin-top: auto;
-  }
+  /* Pinned under the form, edge to edge: 14 px under the button (the frame's footer adds 12 px of padding below). */
   .keys {
-    margin: 0.875rem -1.125rem 0;
+    margin: 14px -1.125rem -0.75rem;
   }
 </style>

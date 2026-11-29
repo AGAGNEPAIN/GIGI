@@ -45,3 +45,12 @@ export function columnLabel(month: Month, locale = 'fr-FR'): string {
   const s = formatMonthShort(month, locale);
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** "1 déc. 2026": a day with its year, the first of the month as a plain number (the form's date boxes). */
+export function dayWithYearPlain(day: Day, locale = 'fr-FR'): string {
+  const [y, m, d] = ymd(day);
+  const month = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(
+    noonUtc(y, m, d),
+  );
+  return `${d} ${month} ${y}`;
+}

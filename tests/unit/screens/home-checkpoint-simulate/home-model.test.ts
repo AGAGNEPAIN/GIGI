@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { endOfMonth, expectedBalance, lowPoint, type BudgetData } from '../../../../src/engine';
+import {
+  dailyRate,
+  endOfMonth,
+  expectedBalance,
+  lowPoint,
+  type BudgetData,
+} from '../../../../src/engine';
 import { fictionalBudget, fictionalBudgetWithoutProvision } from '../../../../src/demo/fiction';
 import {
   homeStateTokens,
   homeView,
 } from '../../../../src/ui/screens/home-checkpoint-simulate/home-model';
-import { overdraftBudget } from '../../../../src/ui/screens/home-checkpoint-simulate/seeds';
+import {
+  overdraftBudget,
+  staleBannersBudget,
+} from '../../../../src/ui/screens/home-checkpoint-simulate/seeds';
 
 const TODAY = '2026-11-28';
 
@@ -93,6 +102,19 @@ describe('homeView', () => {
     expect(v.staleBackupDays).toBe(61);
     expect(v.month).toBe('2026-12');
     expect(homeStateTokens(v)).toBe('normal stale-balance stale-backup');
+  });
+
+  it('the fiction-banners seed: both reminders in November, a 33 EUR untracked rate, no risk', () => {
+    const d = staleBannersBudget();
+    const v = homeView(d, '2026-11-28', '2026-10-25')!;
+    expect(v.month).toBe('2026-11');
+    expect(v.lastBalance.date).toBe('2026-10-18');
+    expect(v.lastBalance.amount).toBe(120000);
+    expect(v.staleBalanceDays).toBe(41);
+    expect(v.staleBackupDays).toBe(34);
+    expect(v.estimate).toBe(false);
+    expect(v.riskyMonths).toEqual([]);
+    expect(dailyRate(d)).toMatchObject({ active: true, rate: 3300 });
   });
 
   it('30 days is not stale, 31 days is', () => {

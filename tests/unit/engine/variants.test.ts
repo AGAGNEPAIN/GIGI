@@ -75,3 +75,21 @@ describe('scenarios (v1)', () => {
     expect(low.rent!).toBeLessThan(low.ref!);
   });
 });
+
+describe('disabled events', () => {
+  it('an event with enabled: false is ignored by the projection', () => {
+    const d: BudgetData = datasetA();
+    d.events = [
+      { id: 'stop', name: 'Stop rent', date: '2027-03-01', activates: [], stops: ['rent'] },
+    ];
+    const months = (data: BudgetData) =>
+      occurrencesBetween(data, '2027-01-01', '2027-05-31')
+        .filter((o) => o.itemId === 'rent')
+        .map((o) => o.month);
+    expect(months(d)).toEqual(['2027-01', '2027-02']);
+    const off = { ...d, events: [{ ...d.events[0]!, enabled: false }] };
+    expect(months(off)).toEqual(['2027-01', '2027-02', '2027-03', '2027-04', '2027-05']);
+    const on = { ...d, events: [{ ...d.events[0]!, enabled: true }] };
+    expect(months(on)).toEqual(months(d));
+  });
+});

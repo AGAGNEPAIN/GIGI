@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Card, DateSheet, PickerField } from '../../components';
+  import { Card, DateSheet } from '../../components';
   import { formatAmount } from '../../format';
   import { formatDayWithYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
@@ -8,7 +8,7 @@
   import OnboardingFrame from './OnboardingFrame.svelte';
   import { latestEarlierDay, validateStep } from './onboarding-state';
   import { getSession } from './session.svelte';
-  import { currencySymbol, provisionEstimate, textToUnits, unitsToText } from './view-model';
+  import { currencySymbol, provisionEstimate, textToUnits, unitsToGroupedText } from './view-model';
 
   const session = getSession();
   const currency = $derived(session.state.currency);
@@ -16,7 +16,7 @@
   const latest = $derived(latestEarlierDay(session.today));
 
   let text = $state(
-    unitsToText(session.state.earlier?.amount ?? null, session.state.currency.exponent),
+    unitsToGroupedText(session.state.earlier?.amount ?? null, session.state.currency.exponent),
   );
   let date = $state(session.state.earlier?.date ?? latestEarlierDay(session.today));
   let picking = $state(false);
@@ -46,14 +46,12 @@
     label={t('onboarding.provision.label')}
     bind:value={text}
     symbol={currencySymbol(currency, locale)}
-    size="md"
     oninput={sync}
   />
-  <PickerField
-    label={t('onboarding.provision.date')}
-    value={formatDayWithYear(date)}
-    onclick={() => (picking = true)}
-  />
+  <button type="button" class="date" onclick={() => (picking = true)}>
+    <span>{t('onboarding.provision.date')}</span>
+    <span class="pill">{formatDayWithYear(date)}</span>
+  </button>
   {#if estimate.kind === 'ready'}
     <Card tone="yellow" radius={16} shadow={4} padding="0.75rem 0.875rem">
       <span class="caption">{t('onboarding.provision.estimate')}</span>
@@ -83,6 +81,29 @@
 />
 
 <style>
+  .date {
+    min-height: 3.75rem;
+    background: var(--card);
+    color: var(--ink);
+    border: var(--border);
+    border-radius: 1.125rem;
+    padding: 0 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .pill {
+    background: var(--yellow);
+    color: var(--on-accent);
+    border: 2px solid var(--border-color);
+    border-radius: 0.625rem;
+    padding: 2px 0.625rem;
+    font-weight: 700;
+  }
   .caption {
     display: block;
     font-size: 0.8125rem;

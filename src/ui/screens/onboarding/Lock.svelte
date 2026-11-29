@@ -3,6 +3,7 @@
   import { t } from '../../i18n/index.svelte';
   import Note from './Note.svelte';
   import OnboardingFrame from './OnboardingFrame.svelte';
+  import { radioKeys } from './radio-keys';
   import type { LockChoice } from './onboarding-state';
   import { getSession } from './session.svelte';
 
@@ -17,18 +18,20 @@
 <OnboardingFrame
   screen="OnboardingLock"
   step="lock"
+  footGap={0.625}
   title={t('onboarding.lock.title')}
   subtitle={t('onboarding.lock.lead')}
   oncontinue={proceed}
   onskip={skip}
 >
-  <div role="radiogroup" aria-label={t('onboarding.lock.group')} class="group">
+  <div role="radiogroup" aria-label={t('onboarding.lock.group')} class="group" use:radioKeys>
     {#each choices as choice (choice)}
       {@const on = session.state.lock === choice}
       <button
         type="button"
         role="radio"
         aria-checked={on}
+        tabindex={on ? 0 : -1}
         class="choice"
         class:on
         onclick={() => session.change((s) => ({ ...s, lock: choice }))}
@@ -53,7 +56,20 @@
           {:else if choice === 'pin'}
             <Icon name="lock" size={22} />
           {:else}
-            <Icon name="cross" size={22} />
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M6 6l12 12" />
+            </svg>
           {/if}
         </span>
         <span class="text">
@@ -65,8 +81,8 @@
           </span>
           <span class="sub">{t(`onboarding.lock.${choice}Sub`)}</span>
         </span>
-        <span class="mark">
-          {#if on}<Icon name="check" size={22} stroke={3} />{/if}
+        <span class="mark" class:on>
+          {#if on}<Icon name="check" size={16} stroke={3} />{/if}
         </span>
       </button>
     {/each}
@@ -90,18 +106,18 @@
     background: var(--card);
     border: var(--border);
     border-radius: var(--radius-m);
-    box-shadow: var(--shadow-4);
     display: flex;
     align-items: center;
     gap: 0.875rem;
     padding: 0.625rem 1rem;
   }
   .choice.on {
-    background: var(--surface-2);
+    box-shadow: var(--shadow-4);
   }
   .icon {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    box-sizing: border-box;
     border-radius: 0.75rem;
     background: var(--surface-2);
     border: 2px solid var(--border-color);
@@ -110,9 +126,6 @@
     justify-content: center;
     flex: none;
     color: var(--violet-text);
-  }
-  .choice.on .icon {
-    background: var(--card);
   }
   .text {
     flex: 1;
@@ -140,11 +153,24 @@
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--text-secondary);
+    margin-top: 0.125rem;
   }
   .mark {
-    width: 1.375rem;
+    width: 1.625rem;
+    height: 1.625rem;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: var(--border);
+    background: var(--card);
     flex: none;
     display: flex;
-    color: var(--violet-text);
+    align-items: center;
+    justify-content: center;
+    color: var(--on-violet);
+  }
+  /* The mockup's checked mark is drawn without border-box: 26 px plus the border. */
+  .mark.on {
+    box-sizing: content-box;
+    background: var(--violet);
   }
 </style>

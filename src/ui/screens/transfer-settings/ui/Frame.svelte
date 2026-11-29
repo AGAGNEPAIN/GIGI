@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import './local-tokens.css';
   import ScreenFrame from '../../../app/ScreenFrame.svelte';
   import type { TabId } from '../../../app/paths';
 
@@ -8,22 +9,12 @@
     tab?: TabId;
     state?: string;
     children: Snippet;
+    gap?: number;
+    top?: number;
     footer?: Snippet;
   }
-  let { screen, tab, state, children, footer }: Props = $props();
+  let { screen, tab, state, gap = 0.875, top = 0.75, children, footer }: Props = $props();
 </script>
 
-<!-- The shared frame, with the screen content in a <main> landmark (the frame itself has none). -->
-<ScreenFrame {screen} {tab} {state} {footer}>
-  <main>{@render children()}</main>
-</ScreenFrame>
-
-<style>
-  main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-</style>
+<!-- The shared frame (it renders the page's main landmark). -->
+<ScreenFrame {screen} {tab} {state} {gap} {top} {footer}>{@render children()}</ScreenFrame>

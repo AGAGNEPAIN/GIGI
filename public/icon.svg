@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="GIGI">
+  <rect width="512" height="512" fill="#14121f"/>
+  <circle cx="256" cy="256" r="150" fill="#ffd84d"/>
+  <path d="M338 236h-96v36h52c-8 22-28 36-54 36-36 0-62-27-62-62s26-62 62-62c20 0 36 8 48 22l26-26c-18-20-44-32-74-32-58 0-102 44-102 98s44 98 102 98c56 0 92-38 92-92 0-6 0-12-2-16z" fill="#14121f"/>
+</svg>

@@ -3,26 +3,16 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
-  import {
-    Badge,
-    Banner,
-    Button,
-    Card,
-    CashCurve,
-    Icon,
-    LogoChip,
-    StatTile,
-  } from '../../components';
+  import { Badge, Banner, Button, Card, Icon, LogoChip, StatTile } from '../../components';
   import { amountForScreenReader, formatAmount } from '../../format';
   import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import { monthAxis } from './chart-labels';
-  import CurveFrame from './CurveFrame.svelte';
   import FitAmount from './FitAmount.svelte';
+  import TraceChart from './TraceChart.svelte';
   import { homeStateTokens, homeView } from './home-model';
   import { incomeWordKey } from './income';
   import { wholeUnits } from './money-text';
-  import ScreenBody from './ScreenBody.svelte';
   import { agoText } from './text';
 
   const app = getApp();
@@ -61,171 +51,195 @@
   });
 
   const first = $derived(view?.riskyMonths[0]);
+  // Drawing heights of the mockups: 100 (60 when the two banners take the room, 90 for an estimate); the zero line
+  // sits 10 px above the bottom, 8 px for an estimate, and 34 px above it when a zone below zero is drawn.
+  const chartHeight = $derived(view?.estimate ? 90 : 100);
+  const zeroY = $derived(
+    view && view.lowPoint.balance < 0
+      ? Math.round(chartHeight * 0.66)
+      : chartHeight - (view?.estimate ? 8 : 10),
+  );
 </script>
 
-<ScreenFrame screen="Home" tab="home" state={homeStateTokens(view)}>
-  <ScreenBody gap={banners ? 0.5 : 0.875}>
-    <div class="top">
-      <LogoChip />
-      <button type="button" class="link" onclick={() => router.go('/today')}>
-        {t('hcs.home.todayLink')}
-      </button>
-      <Badge>{formatMonthYear(monthOf(view ? view.points[0]!.date : app.today))}</Badge>
-    </div>
+<ScreenFrame
+  screen="Home"
+  tab="home"
+  state={homeStateTokens(view)}
+  gap={banners ? 0.5 : 0.875}
+  top={banners ? 0.875 : 1.5}
+>
+  <div class="top">
+    <LogoChip />
+    <button type="button" class="link" onclick={() => router.go('/today')}>
+      {t('hcs.home.todayLink')}
+    </button>
+    <Badge>{formatMonthYear(monthOf(view ? view.points[0]!.date : app.today))}</Badge>
+  </div>
 
-    {#if view}
-      {#if view.staleBalanceDays !== undefined}
-        <Banner
-          tone="warning"
-          actionLabel={t('hcs.home.staleBalanceAction')}
-          onaction={() => router.go('/checkpoint')}
-        >
-          {t('hcs.home.staleBalance', { ago: agoText(view.staleBalanceDays) })}
-        </Banner>
-      {/if}
-      {#if view.staleBackupDays !== undefined}
-        <Banner
-          actionLabel={t('hcs.home.staleBackupAction')}
-          onaction={() => router.go('/settings')}
-        >
-          {t('hcs.home.staleBackup', { ago: agoText(view.staleBackupDays) })}
-        </Banner>
-      {/if}
-      {#if view.estimate}
-        <div class="estimate">
-          <Icon name="warning" size={20} stroke={2.4} />
-          <div>
-            <strong>{t('hcs.home.estimate.title')}</strong>
-            {t('hcs.home.estimate.body')}
-          </div>
-        </div>
-      {/if}
-
-      <Card
-        {tone}
-        radius={26}
-        shadow={5}
-        padding={banners ? '1rem 1.25rem 1.125rem' : '1.25rem 1.25rem 1.125rem'}
-        element="section"
+  {#if view}
+    {#if view.staleBalanceDays !== undefined}
+      <Banner
+        tone="warning"
+        actionLabel={t('hcs.home.staleBalanceAction')}
+        onaction={() => router.go('/checkpoint')}
       >
-        <div class="hero">
-          <div class="label-row">
-            <h1>{t('hcs.home.remaining')}</h1>
-            {#if view.estimate}<span class="chip">{t('hcs.home.estimateChip')}</span>{/if}
-          </div>
+        {t('hcs.home.staleBalance', { ago: agoText(view.staleBalanceDays) })}
+      </Banner>
+    {/if}
+    {#if view.staleBackupDays !== undefined}
+      <Banner actionLabel={t('hcs.home.staleBackupAction')} onaction={() => router.go('/settings')}>
+        {t('hcs.home.staleBackup', { ago: agoText(view.staleBackupDays) })}
+      </Banner>
+    {/if}
+    {#if view.estimate}
+      <div class="estimate">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="var(--violet-text)"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" />
+        </svg>
+        <div>
+          <strong>{t('hcs.home.estimate.title')}</strong>
+          {t('hcs.home.estimate.body')}
+        </div>
+      </div>
+    {/if}
+
+    <Card
+      {tone}
+      radius={26}
+      shadow={5}
+      padding={banners
+        ? '1.25rem 1.25rem 1.125rem'
+        : view?.estimate
+          ? '1.125rem 1.25rem'
+          : '1.25rem 1.25rem 1.125rem'}
+      element="section"
+    >
+      <div class="hero">
+        <div class="label-row">
+          <h1>{t('hcs.home.remaining')}</h1>
+          {#if view.estimate}<span class="chip">{t('hcs.home.estimateChip')}</span>{/if}
+        </div>
+        <FitAmount
+          units={wholeUnits(view.endOfMonth.balance, currency.exponent)}
+          {currency}
+          {negativeWord}
+          max={banners ? '3.75rem' : view.estimate ? '4rem' : '4.25rem'}
+          tracking={-0.03}
+          leading={1.02}
+        />
+        <p class="sub">{heroSub}</p>
+        {#if first}
+          <button
+            type="button"
+            class="risk"
+            onclick={() => router.go(`/risky-month/${first.month}`)}
+          >
+            <Icon name="warning" size={16} stroke={2.6} />
+            {t('hcs.home.riskBadge')}
+          </button>
+        {:else if !view.estimate}
+          <div class="ok"><Badge tone="ok">{t('hcs.home.noRisk')}</Badge></div>
+        {/if}
+      </div>
+    </Card>
+
+    {#if !view.estimate}
+      <div class="tiles">
+        <StatTile
+          label={t('hcs.home.lowPoint')}
+          sub={t('hcs.onDay', { date: formatDay(view.lowPoint.date) })}
+        >
           <FitAmount
-            units={wholeUnits(view.endOfMonth.balance, currency.exponent)}
+            units={wholeUnits(view.lowPoint.balance, currency.exponent)}
             {currency}
             {negativeWord}
-            max={banners ? '3.75rem' : '4.25rem'}
+            max="1.75rem"
           />
-          <p class="sub">{heroSub}</p>
-          {#if first}
-            <button
-              type="button"
-              class="risk"
-              onclick={() => router.go(`/risky-month/${first.month}`)}
-            >
-              <Icon name="warning" size={16} stroke={2.6} />
-              {t('hcs.home.riskBadge')}
-            </button>
-          {:else if !view.estimate}
-            <div class="ok"><Badge tone="ok">{t('hcs.home.noRisk')}</Badge></div>
-          {/if}
-        </div>
-      </Card>
-
-      {#if !view.estimate}
-        <div class="tiles">
-          <StatTile
-            label={t('hcs.home.lowPoint')}
-            sub={t('hcs.onDay', { date: formatDay(view.lowPoint.date) })}
-          >
-            <FitAmount
-              units={wholeUnits(view.lowPoint.balance, currency.exponent)}
-              {currency}
-              {negativeWord}
-              max="1.75rem"
-            />
-          </StatTile>
-          <StatTile
-            label={t('hcs.home.lastBalance')}
-            sub={t('hcs.onDay', { date: formatDay(view.lastBalance.date) })}
-          >
-            <FitAmount units={view.lastBalance.amount} {currency} {negativeWord} max="1.75rem" />
-          </StatTile>
-        </div>
-      {/if}
-
-      <Card radius={22} padding="0.75rem 0.875rem 0.5rem" element="section">
-        <div class="curve-head">
-          <h2>{t('hcs.home.next12')}</h2>
-          <button type="button" class="link small" onclick={() => router.go('/curve')}>
-            {view.estimate ? t('hcs.home.estimateSeeCurve') : t('hcs.home.seeCurve')}
-          </button>
-        </div>
-        <CurveFrame
-          values={view.points.map((p) => p.balance)}
-          height={100}
-          zoneLabel={t('hcs.curve.badge.zero')}
-          zeroLabel={formatAmount(0, currency)}
+        </StatTile>
+        <StatTile
+          label={t('hcs.home.lastBalance')}
+          sub={t('hcs.onDay', { date: formatDay(view.lastBalance.date) })}
         >
-          <CashCurve
-            series={[
-              {
-                values: view.points.map((p) => p.balance),
-                variant: view.estimate ? 'compare' : 'main',
-              },
-            ]}
-            label={curveLabel}
-            xLabels={monthAxis(view.points)}
-            markers={[
-              {
-                index: view.lowIndex,
-                tone: view.lowPoint.balance < 0 ? 'coral' : 'yellow',
-                text:
-                  view.lowPoint.balance < 0
-                    ? formatAmount(wholeUnits(view.lowPoint.balance, currency.exponent), currency)
-                    : undefined,
-              },
-            ]}
-            area={!view.estimate}
-          />
-        </CurveFrame>
-      </Card>
+          <FitAmount units={view.lastBalance.amount} {currency} {negativeWord} max="1.75rem" />
+        </StatTile>
+      </div>
+    {/if}
 
-      {#if view.estimate}
-        <Card tone="mint" radius={20} shadow={4} padding="0.75rem 1rem" element="section">
-          <div class="ask">
-            <h2>{t('hcs.home.askBalance.title')}</h2>
-            <p>{t('hcs.home.askBalance.body')}</p>
-          </div>
-        </Card>
-      {/if}
-    {:else}
-      <Card tone="mint" radius={20} shadow={4} padding="0.75rem 1rem" element="section">
+    <Card radius={22} padding="0.75rem 0.875rem 0.5rem" element="section">
+      <div class="curve-head" class:est={view.estimate}>
+        <h2>{t('hcs.home.next12')}</h2>
+        <button type="button" class="link small" onclick={() => router.go('/curve')}>
+          {view.estimate ? t('hcs.home.estimateSeeCurve') : t('hcs.home.seeCurve')}
+        </button>
+      </div>
+      <TraceChart
+        height={chartHeight}
+        displayHeight={banners ? 60 : undefined}
+        {zeroY}
+        zone={view.lowPoint.balance < 0}
+        zoneLabel={{ text: t('hcs.curve.badge.zero'), size: 11, y: chartHeight - 4 }}
+        series={[
+          {
+            values: view.points.map((p) => p.balance),
+            style: view.estimate ? 'estimate' : 'main',
+          },
+        ]}
+        label={curveLabel}
+        xLabels={monthAxis(view.points)}
+        markers={[
+          {
+            index: view.lowIndex,
+            tone: view.lowPoint.balance < 0 ? 'coral' : 'yellow',
+            text:
+              view.lowPoint.balance < 0
+                ? formatAmount(wholeUnits(view.lowPoint.balance, currency.exponent), currency)
+                : undefined,
+          },
+        ]}
+        area={!view.estimate && view.lowPoint.balance >= 0}
+      />
+    </Card>
+
+    {#if view.estimate}
+      <Card tone="mint" radius={20} shadow={0} padding="0.75rem 1rem" element="section">
         <div class="ask">
-          <h1>{t('hcs.noBalance.title')}</h1>
-          <p>{t('hcs.noBalance.body')}</p>
+          <h2>{t('hcs.home.askBalance.title')}</h2>
+          <p>{t('hcs.home.askBalance.body')}</p>
         </div>
       </Card>
     {/if}
+  {:else}
+    <Card tone="mint" radius={20} shadow={4} padding="0.75rem 1rem" element="section">
+      <div class="ask">
+        <h1>{t('hcs.noBalance.title')}</h1>
+        <p>{t('hcs.noBalance.body')}</p>
+      </div>
+    </Card>
+  {/if}
 
-    <div class="actions">
-      <Button size="lg" onclick={() => router.go('/checkpoint')}>{t('hcs.update')}</Button>
-      <Button variant="secondary" size="md" onclick={() => router.go('/simulate')}>
-        {t('hcs.canIAfford')}
-      </Button>
-    </div>
-  </ScreenBody>
+  <div class="actions">
+    <Button size="lg" onclick={() => router.go('/checkpoint')}>{t('hcs.update')}</Button>
+    <Button variant="secondary" size="md" onclick={() => router.go('/simulate')}>
+      {t('hcs.canIAfford')}
+    </Button>
+  </div>
 </ScreenFrame>
 
 <style>
   .top {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    min-height: 2.25rem;
+    height: 2.25rem;
   }
   .link {
     min-height: var(--min-target);
@@ -261,9 +275,9 @@
     font-weight: 600;
   }
   .chip {
-    background: var(--card);
-    color: var(--ink);
-    border: 2px solid var(--border-color);
+    background: #fff;
+    color: #14121f;
+    border: 2px solid #14121f;
     border-radius: 999px;
     padding: 2px 10px;
     font-size: 0.75rem;
@@ -276,13 +290,13 @@
   }
   .risk {
     align-self: flex-start;
-    margin-top: 0.75rem;
+    margin-top: 4px;
     min-height: var(--min-target);
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: var(--card);
-    color: var(--ink);
+    background: #fff;
+    color: #14121f;
     border: 2px solid var(--border-color);
     border-radius: 999px;
     padding: 0 12px 0 8px;
@@ -295,8 +309,9 @@
     margin-top: 0.75rem;
     align-self: flex-start;
   }
-  .estimate :global(svg) {
+  .estimate svg {
     flex: none;
+    margin-top: 1px;
   }
   .estimate {
     display: flex;
@@ -308,6 +323,7 @@
     padding: 0.75rem 0.875rem;
     font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.4;
   }
   .tiles {
     display: grid;
@@ -319,6 +335,13 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 0.25rem;
+  }
+  .curve-head.est {
+    align-items: baseline;
+  }
+  .curve-head.est .link.small {
+    margin-top: -12px;
+    margin-bottom: -12px;
   }
   h2 {
     margin: 0;
@@ -332,10 +355,16 @@
     font-size: 1.0625rem;
     font-weight: 700;
   }
+  .ask {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
   .ask p {
-    margin: 0.25rem 0 0;
+    margin: 0;
     font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.4;
   }
   .actions {
     display: flex;

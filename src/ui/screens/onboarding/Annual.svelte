@@ -1,15 +1,6 @@
 <script lang="ts">
-  import {
-    Button,
-    Card,
-    DayGrid,
-    Field,
-    MoneyField,
-    OptionSheet,
-    PickerField,
-    Sheet,
-    Toggle,
-  } from '../../components';
+  import { Button, Card, DayGrid, OptionSheet, Sheet, Toggle } from '../../components';
+  import { groupDigits, stripGrouping } from '../../amount-entry';
   import { monthOf } from '../../../engine';
   import { formatAmount } from '../../format';
   import { t } from '../../i18n/index.svelte';
@@ -42,6 +33,8 @@
   let day = $state(1);
   let spread = $state(false);
   let installments = $state(10);
+  let labelInput: HTMLInputElement | undefined = $state();
+  let amountInput: HTMLInputElement | undefined = $state();
   let picking = $state<'month' | 'day' | undefined>();
 
   const amount = $derived(textToUnits(amountText, currency.exponent));
@@ -109,9 +102,26 @@
   }
 </script>
 
+{#snippet down()}
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M6 9l6 6 6-6" />
+  </svg>
+{/snippet}
+
 <OnboardingFrame
   screen="OnboardingAnnual"
   step="annual"
+  footGap={0.625}
   title={t('onboarding.annual.title')}
   subtitle={t('onboarding.annual.lead')}
   canContinue={(blank || filled) && issues.length === 0}
@@ -135,31 +145,57 @@
     onselect={load}
   />
 
-  <Card radius={22} padding="0.875rem 1rem">
+  <Card radius={22} padding="0">
     <div class="form">
-      <Field label={t('onboarding.entry.label')} bind:value={label} />
-      <MoneyField
-        label={t('onboarding.entry.amount')}
-        bind:value={amountText}
-        currencySymbol={currencySymbol(currency, locale)}
-        variant="compact"
-      />
-      {#if tooLarge}<p class="error" role="alert">{t('onboarding.entry.amountTooLarge')}</p>{/if}
-      <div class="two">
-        <PickerField
-          label={t('onboarding.annual.month')}
-          value={monthText(month)}
-          onclick={() => (picking = 'month')}
-        />
-        <PickerField
-          label={t('onboarding.annual.day')}
-          value={t('onboarding.annual.dayValue', { day: dayLabel(day) })}
-          onclick={() => (picking = 'day')}
+      <!-- The whole cell is the touch target: tapping anywhere in it focuses the input. -->
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div class="cell" data-target onclick={() => labelInput?.focus()}>
+        <label for="annual-label">{t('onboarding.entry.label')}</label>
+        <input
+          id="annual-label"
+          class="text"
+          type="text"
+          bind:this={labelInput}
+          bind:value={label}
         />
       </div>
-      <Toggle label={t('onboarding.annual.spread')} bind:checked={spread} />
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div class="cell sep" data-target onclick={() => amountInput?.focus()}>
+        <label for="annual-amount">{t('onboarding.entry.amount')}</label>
+        <div class="line">
+          <input
+            id="annual-amount"
+            class="text"
+            bind:this={amountInput}
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            value={groupDigits(stripGrouping(amountText))}
+            oninput={(e) => (amountText = stripGrouping(e.currentTarget.value))}
+          />
+          <span class="symbol">{currencySymbol(currency, locale)}</span>
+        </div>
+      </div>
+      {#if tooLarge}<p class="error" role="alert">{t('onboarding.entry.amountTooLarge')}</p>{/if}
+      <div class="two sep">
+        <button type="button" class="cell pick" onclick={() => (picking = 'month')}>
+          <span class="caption">{t('onboarding.annual.month')}</span>
+          <span class="value">
+            {monthText(month)}{@render down()}
+          </span>
+        </button>
+        <button type="button" class="cell pick left" onclick={() => (picking = 'day')}>
+          <span class="caption">{t('onboarding.annual.day')}</span>
+          <span class="value">
+            {t('onboarding.annual.dayValue', { day: dayLabel(day) })}{@render down()}
+          </span>
+        </button>
+      </div>
+      <div class="toggle sep">
+        <Toggle label={t('onboarding.annual.spread')} bind:checked={spread} />
+      </div>
       {#if spread}
-        <div class="stepper">
+        <div class="stepper sep">
           <span class="stepper-label" id="installments-label">
             {t('onboarding.annual.installments')}
           </span>
@@ -188,7 +224,7 @@
   </Card>
 
   {#if preview}
-    <Note>
+    <Note tone="yellow">
       {t(preview.even ? 'onboarding.annual.previewEven' : 'onboarding.annual.previewUneven', {
         count: preview.count,
         amount: formatAmount(preview.perInstallment, currency, locale),
@@ -244,27 +280,99 @@
 </Sheet>
 
 <style>
+  /* One card of rows split by 2 px rules, as in the mockup (the rows are div boxes: their min-height excludes the rule). */
   .form {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    overflow: hidden;
+    border-radius: 19px;
+  }
+  .sep {
+    border-top: 2px solid var(--separator);
+  }
+  .cell {
+    padding: 0.5rem 1rem;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  label,
+  .caption {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .line {
+    display: flex;
+    align-items: baseline;
+    gap: 0.375rem;
+  }
+  .text {
+    width: 100%;
+    min-width: 0;
+    height: 2.125rem;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 1.375rem;
+    font-weight: 700;
+    padding: 0;
+  }
+  .cell:focus-within {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+  .symbol {
+    font-size: 1.125rem;
+    font-weight: 700;
   }
   .error {
-    margin: -0.375rem 0 0;
+    margin: 0;
+    padding: 0.25rem 1rem;
     font-size: 0.875rem;
     font-weight: 600;
+    border-top: 2px solid var(--separator);
   }
   .two {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
+    display: flex;
+  }
+  .pick {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pick.left {
+    border-left: 2px solid var(--separator);
+  }
+  .value {
+    height: 2.125rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .toggle {
+    padding: 0 1rem;
+  }
+  .toggle :global(.row) {
+    box-sizing: content-box;
+    min-height: 3.5rem;
+    font-size: 1rem;
   }
   .stepper {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    min-height: var(--min-target);
+    box-sizing: content-box;
+    min-height: 3.5rem;
+    padding: 0 1rem;
   }
   .stepper-label {
     font-size: 1rem;
@@ -283,7 +391,7 @@
     background: var(--card);
     color: var(--ink);
     font-family: inherit;
-    font-size: 1.25rem;
+    font-size: 1.375rem;
     font-weight: 700;
     cursor: pointer;
   }
@@ -292,9 +400,9 @@
     cursor: not-allowed;
   }
   output {
-    min-width: 1.5rem;
+    min-width: 1.625rem;
     text-align: center;
-    font-size: 1.125rem;
+    font-size: 1.25rem;
     font-weight: 700;
   }
 </style>

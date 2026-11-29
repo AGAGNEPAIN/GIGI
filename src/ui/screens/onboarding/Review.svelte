@@ -58,6 +58,7 @@
   subtitle={t('onboarding.review.lead')}
   canContinue={missing === undefined}
   continueLabel={t('onboarding.review.finish')}
+  autosave={false}
   oncontinue={() => session.finish()}
 >
   <Card radius={22} padding="0">
@@ -95,7 +96,19 @@
     </div>
   {:else}
     <div class="ok" role="status">
-      <Icon name="check" size={20} stroke={3} />
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M5 12l5 5 9-10" />
+      </svg>
       <span>{t('onboarding.review.noRisk')}</span>
     </div>
   {/if}
@@ -138,21 +151,21 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    min-height: 3.25rem;
-    padding: 0.25rem 1rem;
+    box-sizing: content-box;
+    min-height: 3.125rem;
+    padding: 0 1rem;
     border-top: 2px solid var(--separator);
   }
   .row.first {
     border-top: 0;
   }
   dt {
-    font-size: 0.9375rem;
-    font-weight: 500;
-    color: var(--text-secondary);
+    font-size: 1rem;
+    font-weight: 600;
   }
   dd {
     margin: 0;
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 700;
     text-align: right;
   }
@@ -163,12 +176,12 @@
     gap: 0.625rem;
     border: var(--border);
     border-radius: var(--radius-s);
-    padding: 0.625rem 0.875rem;
+    padding: 0.75rem 0.875rem;
     font-size: 0.9375rem;
     font-weight: 700;
     color: var(--on-accent);
   }
-  .ok :global(svg),
+  /* The mockup's check mark shrinks beside a wrapped sentence (17 px). */
   .risk :global(svg) {
     flex: none;
   }

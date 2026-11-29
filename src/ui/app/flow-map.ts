@@ -49,14 +49,14 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   OnboardingBienvenue1: done('Intro1', '/onboarding/intro/1', 'none'),
   OnboardingBienvenue2: done('Intro2', '/onboarding/intro/2', 'none'),
   OnboardingBienvenue3: done('Intro3', '/onboarding/intro/3', 'none'),
-  OnboardingLangue: done('OnboardingLanguage', '/onboarding/language', 'draft'),
+  OnboardingLangue: done('OnboardingLanguage', '/onboarding/language', 'none'),
   OnboardingVerrouillage: done('OnboardingLock', '/onboarding/lock', 'draft'),
   OnboardingSolde: done('OnboardingBalance', '/onboarding/balance', 'draft'),
   OnboardingRevenus: done('OnboardingIncome', '/onboarding/income', 'draft'),
   OnboardingDebutMois: done('OnboardingMonthStart', '/onboarding/month-start', 'draft'),
   ViveOnboardingCharges: done('OnboardingFixedCharges', '/onboarding/fixed-charges', 'draft'),
   OnboardingVariables: done('OnboardingVariable', '/onboarding/variable', 'draft'),
-  OnboardingPrets: done('OnboardingLoans', '/onboarding/loans', 'draft'),
+  OnboardingPrets: done('OnboardingLoans', '/onboarding/loans', 'onboarding-loans'),
   OnboardingAnnuels: done('OnboardingAnnual', '/onboarding/annual', 'draft'),
   OnboardingPartage: done('OnboardingSharing', '/onboarding/sharing', 'draft'),
   OnboardingNonSuivies: done('OnboardingProvision', '/onboarding/provision', 'draft'),
@@ -82,21 +82,20 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   RestaurerErreur: built('RestoreError', '/restore?demo=incompatible-error', 'none'),
   // The tests of the foundation only know the built-in seeds, so the map uses `fiction`; the two edges that need
   // events and scenarios open the screen with the group's own seed `transfer-settings` (see seeds.ts there).
-  ViveReglages: built('Settings', '/settings'),
-  ViveRevenus: built('Incomes', '/settings/incomes'),
-  ViveFicheRevenu: built('IncomeForm', '/settings/incomes/salary'),
-  ViveEvenements: {
-    ...built('Events', '/settings/events'),
-    edgeOverrides: { 'Déménagement→ViveEvenementNouveau': { seed: 'transfer-settings' } },
-  },
+  ViveReglages: built('Settings', '/settings', 'transfer-settings-menu'),
+  ViveRevenus: built('Incomes', '/settings/incomes', 'transfer-settings'),
+  ViveFicheRevenu: built('IncomeForm', '/settings/incomes/salary', 'transfer-settings'),
+  ViveEvenements: built('Events', '/settings/events', 'transfer-settings'),
   ViveEvenementNouveau: built(
     'EventForm',
-    `/settings/events/new?name=${encodeURIComponent('Déménagement')}&date=2027-03-01&items=rent`,
+    `/settings/events/new?name=${encodeURIComponent('Déménagement')}&date=2027-03-01&items=new-rent,rent`,
+    'transfer-settings-event-form',
   ),
-  ViveScenarios: built('Scenarios', '/settings/scenarios'),
+  ViveScenarios: built('Scenarios', '/settings/scenarios', 'transfer-settings'),
   ViveScenarioNouveau: built(
     'ScenarioForm',
     `/settings/scenarios/new?name=${encodeURIComponent('Sans voiture')}&remove=car,fuel`,
+    'transfer-settings-scenario-form',
   ),
 
   // Group 3 — home, checkpoint, simulate, curve (src/ui/screens/home-checkpoint-simulate)
@@ -110,7 +109,12 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
     today: '2026-11-20',
     implemented: true,
   },
-  ViveAccueilBandeaux: { screen: 'Home', path: '/home', seed: 'fiction-stale', implemented: true },
+  ViveAccueilBandeaux: {
+    screen: 'Home',
+    path: '/home',
+    seed: 'fiction-banners',
+    implemented: true,
+  },
   ViveAccueilPremier: {
     screen: 'Home',
     path: '/home',
@@ -135,7 +139,7 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   },
   ViveMajSolde: {
     screen: 'Checkpoint',
-    path: '/checkpoint',
+    path: '/checkpoint?amount=118450',
     seed: 'fiction',
     implemented: true,
     // 3,011 € is close to the expected 3,440.71 € on 28 Nov (consistent); 11,840 € is far from it (unusual).
@@ -190,7 +194,7 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   },
   ViveSimulerEtaler: {
     screen: 'SimulateSpread',
-    path: '/simulate/spread?amount=60000&date=2026-11-20',
+    path: '/simulate/spread?amount=79100&date=2026-11-20',
     seed: 'fiction',
     implemented: true,
   },
@@ -203,7 +207,7 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
       'Annuler→ViveSimulerNon': { path: '/items/new?from=simulate&amount=70000&date=2026-11-20' },
     },
   },
-  ViveFichePoste: built('ItemForm', '/items/rent'),
+  ViveFichePoste: built('ItemForm', '/items/rent', 'items-form'),
   ViveFichePonctuel: built(
     'ItemForm',
     '/items/new/one-off?label=Réparation voiture&category=Transport&amount=45000&date=2026-12-12',
@@ -214,7 +218,7 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   ),
   ViveFicheEpargne: built(
     'ItemForm',
-    '/items/new/savings?label=Voyage&category=Épargne&amount=10000&date=2026-12-28',
+    '/items/new/savings?label=Voyage&category=Épargne&amount=10000&date=2026-12-28&goal=120000',
   ),
   ViveCloture: built('Closing', '/closing/2026-10'),
   ViveClotureConfirmee: built('ClosingDone', '/closing/2026-10/done', 'fiction-closed'),

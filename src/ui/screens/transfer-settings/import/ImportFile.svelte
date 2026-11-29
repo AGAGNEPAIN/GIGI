@@ -4,13 +4,14 @@
   import { router } from '../../../app/router.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
   import ScreenHeader from '../ui/Header.svelte';
-  import { Button, Card, OptionSheet, SettingsRow } from '../../../components';
+  import { Button, Card, OptionSheet } from '../../../components';
   import { demoParam } from '../demo-hooks';
   import { m, mp } from '../msg';
   import Footer from '../ui/Footer.svelte';
   import FileCard from '../ui/FileCard.svelte';
   import Hero from '../ui/Hero.svelte';
   import Note from '../ui/Note.svelte';
+  import ValueRow from '../ui/ValueRow.svelte';
   import { columnCount } from './import-model';
   import { resetWhenLeavingImport, wizard } from './import-store.svelte';
 
@@ -44,14 +45,14 @@
     <FileCard name={wizard.source.fileName} {detail} />
     <Card radius={22} padding="0">
       {#if wizard.source.kind === 'excel'}
-        <SettingsRow
+        <ValueRow
           first
           label={m('import.file.sheet')}
           value={wizard.sheet?.name ?? ''}
           onclick={() => (sheetOpen = true)}
         />
       {/if}
-      <SettingsRow
+      <ValueRow
         first={wizard.source.kind !== 'excel'}
         label={m('import.file.firstRow')}
         value={wizard.hasHeader ? m('import.file.headers') : m('import.file.noHeaders')}

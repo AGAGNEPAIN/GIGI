@@ -21,8 +21,24 @@
     markers?: CurveMarker[];
     area?: boolean;
     height?: number;
+    /** Label of the negative zone ("Sous zéro"), shown at the bottom only when the curve goes below zero. */
+    zoneLabel?: string;
+    /** Label of the zero line ("0 €"), shown above the line only when the curve goes below zero. */
+    zeroLabel?: string;
+    /** Draws a vertical cursor line at this index of the main series. */
+    cursorIndex?: number;
   }
-  let { series, label, xLabels = [], markers = [], area = false, height = 100 }: Props = $props();
+  let {
+    series,
+    label,
+    xLabels = [],
+    markers = [],
+    area = false,
+    height = 100,
+    zoneLabel,
+    zeroLabel,
+    cursorIndex,
+  }: Props = $props();
 
   // The drawing is measured, not stretched: circles, text and strokes keep their shape at any card width.
   let measured = $state(330);
@@ -96,6 +112,23 @@
       {/if}
     {/each}
   </svg>
+  <!-- Overlay: same box and scale as the drawing; the picture is described by `label`, so these are decorative. -->
+  {#if cursorIndex !== undefined && main && main.values.length > 0}
+    <span
+      class="cursor"
+      aria-hidden="true"
+      style:left="{layout.x(cursorIndex, main.values.length) - 1}px"
+      style:height="{height}px"
+    ></span>
+  {/if}
+  {#if layout.hasNegative}
+    {#if zeroLabel}
+      <span class="zero" aria-hidden="true" style:top="{layout.zeroY - 17}px">{zeroLabel}</span>
+    {/if}
+    {#if zoneLabel}
+      <span class="zone" aria-hidden="true" style:top="{height - 20}px">{zoneLabel}</span>
+    {/if}
+  {/if}
   {#if xLabels.length}
     <div class="axis" aria-hidden="true">
       {#each xLabels as l, i (i)}<span>{l}</span>{/each}
@@ -104,6 +137,28 @@
 </div>
 
 <style>
+  .curve {
+    position: relative;
+  }
+  .cursor {
+    position: absolute;
+    top: 0;
+    width: 2px;
+    background: var(--violet);
+    pointer-events: none;
+  }
+  .zero,
+  .zone {
+    position: absolute;
+    right: 6px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--ink);
+    pointer-events: none;
+  }
+  .zero {
+    right: 4px;
+  }
   svg {
     display: block;
     width: 100%;

@@ -28,10 +28,23 @@
 </script>
 
 {#if draft}
-  <ScreenFrame screen="ResumeDraft" state={step}>
-    <main>
+  <ScreenFrame screen="ResumeDraft" state={step} top={4} gap={0}>
+    <div class="wrap">
       <div class="top">
-        <div class="logo" aria-hidden="true"><Icon name="check" size={34} stroke={3} /></div>
+        <div class="logo history" aria-hidden="true">
+          <svg
+            width="42"
+            height="42"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 12a8 8 0 108-8H8M8 4L5 7l3 3M12 8v4l3 2" />
+          </svg>
+        </div>
         <h1>
           {t('onboarding.resume.title')} <span class="mark">{t('onboarding.resume.mark')}</span>
         </h1>
@@ -59,10 +72,8 @@
           </p>
         {/if}
       </section>
-    </main>
 
-    {#snippet footer()}
-      <footer class="actions">
+      <div class="actions">
         <button type="button" class="primary" onclick={() => router.go(stepPath(step))}>
           {t('onboarding.resume.continue', { n })}
         </button>
@@ -70,12 +81,12 @@
           {t('onboarding.resume.restart')}
         </button>
         <p class="note">{t('onboarding.resume.restartNote')}</p>
-      </footer>
-    {/snippet}
+      </div>
+    </div>
   </ScreenFrame>
 {:else}
-  <ScreenFrame screen="Welcome">
-    <main>
+  <ScreenFrame screen="Welcome" top={4} gap={0}>
+    <div class="wrap welcomewrap">
       <div class="top welcome">
         <div class="logo big" aria-hidden="true">
           <svg width="46" height="46" viewBox="0 0 44 44" fill="none">
@@ -151,27 +162,34 @@
         </span>
         <p class="free">{t('onboarding.welcome.noAccount')}</p>
       </div>
-    </main>
+    </div>
   </ScreenFrame>
 {/if}
 
 <style>
-  main {
+  /* The mockups pad the content by 22 px (the frame gives 18 px) and put the buttons at the bottom of the content. */
+  .wrap {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    min-width: 0;
+    gap: 1.375rem;
+    padding: 0 0.25rem;
+  }
+  .welcomewrap {
+    gap: 1.625rem;
   }
   .top {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    padding-top: 2.5rem;
+    gap: 1.25rem;
+  }
+  .top > p {
+    margin-top: -0.625rem;
   }
   .logo {
-    width: 4.75rem;
-    height: 4.75rem;
+    width: 5rem;
+    height: 5rem;
+    box-sizing: border-box;
     border-radius: 1.5rem;
     background: var(--violet);
     color: var(--yellow);
@@ -181,21 +199,21 @@
     align-items: center;
     justify-content: center;
   }
-  .welcome {
-    padding-top: 2.75rem;
-    gap: 1.25rem;
+  .logo.history {
+    background: var(--yellow);
+    color: var(--on-accent);
   }
   h1 {
     margin: 0;
-    font-size: 2rem;
-    line-height: 1.06;
+    font-size: 2.375rem;
+    line-height: 1.05;
     font-weight: 700;
     letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
   }
   .big-title {
     font-size: 2.5rem;
     line-height: 1.04;
-    overflow-wrap: anywhere;
   }
   .mark {
     background: var(--yellow);
@@ -214,19 +232,18 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    margin-top: 0.75rem;
   }
   .path {
     min-height: 4.125rem;
     border: var(--border);
-    border-radius: var(--radius-m);
+    border-radius: 1.25rem;
     background: var(--card);
     color: var(--ink);
     box-shadow: var(--shadow-4);
     display: flex;
     align-items: center;
     gap: 0.875rem;
-    padding: 0.5rem 1.125rem;
+    padding: 0 1.125rem;
     text-align: left;
     cursor: pointer;
     font-family: inherit;
@@ -261,7 +278,7 @@
   }
   .privacy {
     margin-top: auto;
-    padding-bottom: 1.5rem;
+    padding-bottom: 2.25rem;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -291,10 +308,13 @@
     border: var(--border);
     border-radius: 1.375rem;
     box-shadow: var(--shadow-4);
-    padding: 1rem 1.125rem;
+    padding: 0.875rem 1rem;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.625rem;
+  }
+  .card :global([role='progressbar']) {
+    height: 1rem;
   }
   .row {
     display: flex;
@@ -321,14 +341,14 @@
     gap: 0.5rem;
   }
   .chips li {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0.25rem;
     background: var(--mint);
     color: var(--on-accent);
     border: 2px solid var(--border-color);
     border-radius: 999px;
-    padding: 0.25rem 0.625rem;
+    padding: 0.1875rem 0.625rem;
     font-size: 0.8125rem;
     font-weight: 700;
   }
@@ -339,26 +359,29 @@
     color: var(--text-secondary);
   }
   .actions {
+    margin-top: auto;
+    padding-bottom: 2.25rem;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    padding-bottom: 1rem;
   }
   .actions button {
-    min-height: 3.375rem;
     border: var(--border);
     border-radius: 1rem;
     font-family: inherit;
-    font-size: 1.0625rem;
     font-weight: 700;
     cursor: pointer;
   }
   .primary {
+    min-height: 3.375rem;
+    font-size: 1.0625rem;
     background: var(--violet);
     color: var(--on-violet);
     box-shadow: var(--shadow-4);
   }
   .secondary {
+    min-height: 3rem;
+    font-size: 1rem;
     background: var(--card);
     color: var(--ink);
     box-shadow: var(--shadow-4);

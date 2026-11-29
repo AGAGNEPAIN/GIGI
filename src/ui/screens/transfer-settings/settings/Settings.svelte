@@ -3,21 +3,12 @@
   import { getApp } from '../../../app/app.svelte';
   import { router } from '../../../app/router.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
-  import {
-    Banner,
-    Button,
-    Card,
-    DayGrid,
-    SectionTitle,
-    SettingsRow,
-    Sheet,
-    Toggle,
-  } from '../../../components';
+  import { Button, Card, DayGrid, Icon, SectionTitle, Sheet, Toggle } from '../../../components';
   import { LOCALE, m, mp } from '../msg';
   import AmountSheet from '../ui/AmountSheet.svelte';
   import Note from '../ui/Note.svelte';
+  import ValueRow from '../ui/ValueRow.svelte';
   import { wizard } from '../import/import-store.svelte';
-  import { readExtras } from '../extras';
   import {
     backupMessage,
     backupStatus,
@@ -28,17 +19,15 @@
 
   const app = getApp();
   const data = $derived(app.data);
+  const activeEvents = $derived(data?.events.filter((e) => e.enabled !== false).length ?? 0);
   $effect(() => {
     if (app.status === 'ready' && !app.data) router.replace('/start');
   });
 
   type SheetName = 'language' | 'minBalance' | 'overdraft' | 'monthStart' | 'reminder' | 'delete';
   let sheet = $state<SheetName | undefined>(undefined);
-  /** Re-creates the toggles after a sheet closes: a cancelled reminder must not leave its switch on. */
-  let toggleKey = $state(0);
   const close = () => {
     sheet = undefined;
-    toggleKey++;
   };
 
   const status = $derived(backupStatus(app.settings.lastBackupDay, app.today));
@@ -46,7 +35,6 @@
     const msg = backupMessage(status);
     return m(msg.key, { count: msg.count, days: msg.count });
   });
-  const extras = $derived(readExtras(app.settings));
   const money = (units: number) => (data ? formatAmount(units, data.budget.currency, LOCALE) : '');
 
   /** Message key of the last failed action, shown on the page and in the sheet that started it. */
@@ -76,7 +64,6 @@
       } catch {
         error = 'settings.reminder.failed';
       }
-      toggleKey++;
       return;
     }
     reminderDay = data?.budget.periodStartDay ?? 1;
@@ -115,8 +102,6 @@
     } catch {
       error = 'settings.lock.failed';
     }
-    // Re-creates the switch from the stored value: it must not stay on when enabling failed.
-    toggleKey++;
   }
 
   let erasing = $state(false);
@@ -149,14 +134,14 @@
   }
 </script>
 
-<ScreenFrame screen="Settings" tab="settings">
+<ScreenFrame screen="Settings" tab="settings" top={1} gap={0.625}>
   <h1>{m('settings.title')}</h1>
   {#if error && sheet === undefined}<Note role="alert">{m(error)}</Note>{/if}
 
   {#if data}
     <section>
       <SectionTitle>{m('settings.budget')}</SectionTitle>
-      <Card radius={22} padding="0">
+      <Card radius={20} padding="0">
         <div class="tiles">
           <button type="button" onclick={() => router.go('/settings/incomes')}>
             <span class="tile-title">{m('settings.incomes')}</span>
@@ -165,17 +150,17 @@
           <button type="button" onclick={() => router.go('/settings/events')}>
             <span class="tile-title">{m('settings.events')}</span>
             <span class="tile-sub">
-              {data.events.length === 0
+              {activeEvents === 0
                 ? m('settings.events.none')
-                : mp('settings.events.count', data.events.length)}
+                : mp('settings.events.count', activeEvents)}
             </span>
           </button>
           <button type="button" onclick={() => router.go('/settings/scenarios')}>
             <span class="tile-title">{m('settings.scenarios')}</span>
             <span class="tile-sub">
-              {extras.scenarios.length === 0
+              {(app.data?.scenarios.length ?? 0) === 0
                 ? m('settings.scenarios.none')
-                : mp('settings.scenarios.count', extras.scenarios.length)}
+                : mp('settings.scenarios.count', app.data?.scenarios.length ?? 0)}
             </span>
           </button>
         </div>
@@ -184,48 +169,58 @@
 
     <section>
       <SectionTitle>{m('settings.preferences')}</SectionTitle>
-      <Card radius={22} padding="0">
-        <SettingsRow
+      <Card radius={20} padding="0">
+        <ValueRow
+          compact
           first
           label={m('settings.language')}
           value={currencyAndLanguage(data.budget.currency.code, app.settings.language)}
           onclick={() => (sheet = 'language')}
         />
-        <SettingsRow
+        <ValueRow
+          compact
           label={m('settings.minBalance')}
           value={money(data.budget.minBalance)}
           onclick={() => (sheet = 'minBalance')}
         />
-        <SettingsRow
+        <ValueRow
+          compact
           label={m('settings.overdraft')}
           value={money(data.budget.overdraft)}
           onclick={() => (sheet = 'overdraft')}
         />
-        <SettingsRow
+        <ValueRow
+          compact
           label={m('settings.monthStart')}
           value={m('settings.monthStart.value', { day: data.budget.periodStartDay })}
           onclick={() => (sheet = 'monthStart')}
         />
-        {#key toggleKey}
-          <div class="toggle">
-            <Toggle label={m('settings.reminder')} checked={reminderOn} onchange={askReminder} />
-          </div>
-          <div class="toggle">
-            <Toggle
-              label={m('settings.lock')}
-              checked={app.settings.lockEnabled}
-              onchange={toggleLock}
-            />
-          </div>
-        {/key}
+        <!-- Controlled switches: they show the stored value, so a cancelled sheet or a failure leaves them as they were. -->
+        <div class="toggle">
+          <Toggle
+            controlled
+            label={m('settings.reminder')}
+            checked={reminderOn}
+            onchange={askReminder}
+          />
+        </div>
+        <div class="toggle">
+          <Toggle
+            controlled
+            label={m('settings.lock')}
+            checked={app.settings.lockEnabled}
+            onchange={toggleLock}
+          />
+        </div>
       </Card>
     </section>
 
     <section>
       <SectionTitle>{m('settings.backup')}</SectionTitle>
-      <Banner tone={status.stale ? 'warning' : 'neutral'} icon={status.stale}>
+      <div class="backup" class:stale={status.stale}>
+        {#if status.stale}<Icon name="warning" size={20} stroke={2.6} />{/if}
         <span data-testid="backup-status" data-stale={status.stale}>{backupText}</span>
-      </Banner>
+      </div>
       <div class="pair">
         <Button variant="primary" size="md" onclick={() => app.exportBackup()}>
           {m('settings.backup.export')}
@@ -234,12 +229,11 @@
           {m('settings.backup.restore')}
         </Button>
       </div>
-      <Note>{m('settings.backup.notIncluded')}</Note>
     </section>
 
-    <section>
-      <Card radius={22} padding="0">
-        <SettingsRow first label={m('settings.redo')} onclick={() => router.go('/start')} />
+    <section class="last">
+      <Card radius={20} shadow={0} padding="0">
+        <ValueRow compact first label={m('settings.redo')} onclick={() => router.go('/start')} />
         <button
           type="button"
           class="danger"
@@ -362,33 +356,64 @@
 
 <style>
   h1 {
-    margin: -0.5rem 0 0;
+    margin: 0;
     font-size: 1.75rem;
+    line-height: 2.25rem;
     font-weight: 700;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
   }
   section {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.375rem;
+  }
+  .last {
+    margin-bottom: 0.75rem;
   }
   .toggle {
     padding: 0 1rem;
     border-top: 2px solid var(--separator);
+  }
+  .backup {
+    background: var(--card);
+    border: var(--border);
+    border-radius: 1rem;
+    padding: 0.625rem 0.875rem;
+    display: flex;
+    gap: 0.625rem;
+    align-items: flex-start;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .backup.stale {
+    background: var(--yellow);
+    color: #14121f;
+  }
+  .backup :global(svg) {
+    flex: none;
+    margin-top: 1px;
   }
   .pair {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0.625rem;
   }
+  .pair :global(.btn) {
+    min-height: 3rem;
+    height: 3rem;
+    border-radius: 0.875rem;
+    box-shadow: var(--shadow-3);
+    font-size: 0.9375rem;
+  }
   .tiles {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .tiles button {
-    min-height: 3.75rem;
+    min-height: 4rem;
     border: 0;
-    border-left: 2px solid var(--separator);
+    border-right: 2px solid var(--separator);
     background: transparent;
     color: inherit;
     font-family: inherit;
@@ -396,16 +421,16 @@
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    gap: 2px;
-    padding: 0.5rem 0.75rem;
+    gap: 1px;
+    padding: 0 0.75rem;
     text-align: left;
     cursor: pointer;
   }
-  .tiles button:first-child {
-    border-left: 0;
+  .tiles button:last-child {
+    border-right: 0;
   }
   .tile-title {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 700;
     overflow-wrap: anywhere;
   }
@@ -426,8 +451,8 @@
     font-weight: 700;
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 0.5rem;
+    padding: 0 1rem;
     cursor: pointer;
   }
   .hint {

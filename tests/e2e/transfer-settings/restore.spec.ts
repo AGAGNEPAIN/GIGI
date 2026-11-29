@@ -21,9 +21,9 @@ test.describe('restore', () => {
     await open(page, '/restore?demo=valid', { seed: 'none' });
     await expect(page.getByText('gigi-sauvegarde-2026-11-20.json')).toBeVisible();
     await expect(page.getByText('Sauvegarde du 20 nov. 2026 · version 1')).toBeVisible();
-    await expect(page.getByText('1 revenu · 7 postes')).toBeVisible();
-    await expect(page.getByText('2 soldes')).toBeVisible();
-    await expect(page.getByText('0 mois')).toBeVisible();
+    await expect(page.getByText('1 revenu · 9 postes')).toBeVisible();
+    await expect(page.getByText('6 soldes')).toBeVisible();
+    await expect(page.getByText('3 mois')).toBeVisible();
     await expect(
       page.getByText('Fichier valide et compatible avec cette version de GIGI.'),
     ).toBeVisible();
@@ -32,7 +32,7 @@ test.describe('restore', () => {
     await page.getByRole('button', { name: 'Restaurer mes données' }).click();
     await expect(page).toHaveURL(/#\/home$/);
     const budget = await stored(page, 'budget');
-    expect(budget.data.items).toHaveLength(7);
+    expect(budget.data.items).toHaveLength(9);
     expect(budget.data.incomes[0].label).toBe('Salaire');
   });
 
@@ -145,6 +145,19 @@ test.describe('restore', () => {
     await expect(page).toHaveURL(/#\/home$/);
     expect(await stored(page, 'budget.prev')).toEqual(before);
     expect((await stored(page, 'budget')).data.incomes).toHaveLength(1);
+  });
+
+  test('a second restore keeps the original budget in the older slot', async ({ page }) => {
+    await open(page, '/restore?demo=valid', { seed: 'transfer-settings' });
+    const original = await stored(page, 'budget');
+    await page.getByRole('button', { name: 'Restaurer mes données' }).click();
+    await expect(page).toHaveURL(/#\/home$/);
+    const first = await stored(page, 'budget');
+    await page.evaluate(() => (location.hash = '#/restore?demo=valid'));
+    await page.getByRole('button', { name: 'Restaurer mes données' }).click();
+    await expect(page).toHaveURL(/#\/home$/);
+    expect(await stored(page, 'budget.prev')).toEqual(first);
+    expect(await stored(page, 'budget.prev2')).toEqual(original);
   });
 
   test('"Retour" goes to the welcome screen without a budget and to the settings with one', async ({

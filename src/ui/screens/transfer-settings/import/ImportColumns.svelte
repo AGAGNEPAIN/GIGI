@@ -101,7 +101,7 @@
     </ul>
   </Card>
 
-  <Card radius={22} padding="0">
+  <Card radius={22} padding="0" shadow={0}>
     <div class="preview">
       <h2>{m('import.columns.preview')}</h2>
       {#each rows as r, i (i)}
@@ -148,35 +148,40 @@
     padding: 0;
   }
   .roles li {
-    min-height: 3.875rem;
+    min-height: 3.75rem;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.25rem 0.625rem 0.25rem 1rem;
+    gap: 0.625rem;
+    padding: 0 1rem;
     border-top: 2px solid var(--separator);
   }
   .roles li:first-child {
     border-top: 0;
   }
+  /* In the mockup the separator is added to the 60 px of the row. */
+  .roles li + li {
+    min-height: 3.875rem;
+  }
   .role {
-    font-size: 1rem;
+    flex: 1;
+    font-size: 0.9375rem;
     font-weight: 600;
+    line-height: 1.2;
   }
   .select {
-    min-height: var(--min-target);
-    min-width: 9.5rem;
+    height: var(--min-target);
+    min-width: 9.375rem;
     border: var(--border);
     border-radius: 0.75rem;
-    background: var(--bg);
+    background: var(--inset);
     color: var(--ink);
     font-family: inherit;
-    font-size: 1rem;
+    font-size: 0.9375rem;
     font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: 6px;
     padding: 0 0.75rem;
     cursor: pointer;
   }
@@ -189,38 +194,35 @@
     transform: rotate(90deg);
   }
   .preview {
-    padding: 0.625rem 1rem 0.375rem;
+    padding-bottom: 0.375rem;
   }
   h2 {
-    margin: 0 0 0.25rem;
+    margin: 0;
+    padding: 0.625rem 1rem 0.25rem;
     font-size: 0.8125rem;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--text-secondary);
   }
   .row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 0.75rem;
-    min-height: 2.5rem;
-    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.375rem 1rem;
     border-top: 2px solid var(--separator);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 600;
   }
-  .row:first-of-type {
-    border-top: 0;
-  }
   .label {
+    flex: 1;
+    min-width: 0;
     overflow-wrap: anywhere;
   }
   .amount {
-    font-weight: 700;
+    width: 3.75rem;
     text-align: right;
   }
   .month {
-    min-width: 4.5rem;
+    width: 5.25rem;
     text-align: right;
-    font-weight: 500;
     color: var(--text-secondary);
   }
 </style>

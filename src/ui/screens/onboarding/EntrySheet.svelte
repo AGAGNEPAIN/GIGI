@@ -1,10 +1,26 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { Currency } from '../../../engine';
-  import { Button, DayGrid, Field, MoneyField, Segmented, Sheet } from '../../components';
+  import {
+    Button,
+    DayGrid,
+    Field,
+    MoneyField,
+    OptionSheet,
+    PickerField,
+    Segmented,
+    Sheet,
+  } from '../../components';
   import { t } from '../../i18n/index.svelte';
-  import { okAmount, type EntryPeriodicity } from './onboarding-state';
-  import { currencySymbol, textToUnits, unitsToText, type EntryValue } from './view-model';
+  import { isMonthNumber, okAmount, type EntryPeriodicity } from './onboarding-state';
+  import { uiLocale } from './labels';
+  import {
+    currencySymbol,
+    monthName,
+    textToUnits,
+    unitsToText,
+    type EntryValue,
+  } from './view-model';
 
   interface Props {
     open: boolean;
@@ -44,6 +60,9 @@
   let day = $state(1);
   let periodicity = $state<EntryPeriodicity>('monthly');
   let type = $state<'base' | 'bonus'>('base');
+  /** Month of the next due date (1 to 12), asked when the periodicity is not monthly. */
+  let month = $state<number | undefined>();
+  let pickingMonth = $state(false);
 
   // Each time the sheet opens, the form starts from the entry being edited.
   $effect(() => {
@@ -54,16 +73,32 @@
       day = initial.day;
       periodicity = initial.periodicity ?? 'monthly';
       type = initial.type ?? 'base';
+      month = isMonthNumber(initial.month) ? initial.month : undefined;
+      pickingMonth = false;
     });
   });
 
   const amount = $derived(textToUnits(amountText, currency.exponent));
   const tooLarge = $derived(amount !== undefined && amount > 0 && !okAmount(amount));
-  const valid = $derived(label.trim() !== '' && amount !== undefined && okAmount(amount));
+  const monthRequired = $derived(kind !== 'variable' && periodicity !== 'monthly');
+  const monthText = (m: number) => monthName(`2000-${String(m).padStart(2, '0')}`, uiLocale());
+  const valid = $derived(
+    label.trim() !== '' &&
+      amount !== undefined &&
+      okAmount(amount) &&
+      (!monthRequired || isMonthNumber(month)),
+  );
 
   function save() {
     if (!valid || amount === undefined) return;
-    onsave({ label: label.trim(), amount, day, periodicity, type });
+    onsave({
+      label: label.trim(),
+      amount,
+      day,
+      periodicity,
+      type,
+      ...(monthRequired && month !== undefined ? { month } : {}),
+    });
   }
 </script>
 
@@ -102,6 +137,14 @@
         ]}
       />
     {/if}
+    {#if monthRequired}
+      <PickerField
+        label={t('onboarding.entry.dueMonth')}
+        value={month === undefined ? t('onboarding.entry.dueMonthPlaceholder') : monthText(month)}
+        empty={month === undefined}
+        onclick={() => (pickingMonth = true)}
+      />
+    {/if}
     {#if kind === 'income'}
       <Segmented
         label={t('onboarding.entry.incomeType')}
@@ -118,6 +161,21 @@
     {/if}
   </form>
 </Sheet>
+<OptionSheet
+  open={open && pickingMonth}
+  title={t('onboarding.entry.dueMonth')}
+  closeLabel={t('common.close')}
+  options={Array.from({ length: 12 }, (_, i) => ({
+    value: String(i + 1),
+    label: monthText(i + 1),
+  }))}
+  value={month === undefined ? undefined : String(month)}
+  onselect={(v) => {
+    month = Number(v);
+    pickingMonth = false;
+  }}
+  onclose={() => (pickingMonth = false)}
+/>
 
 <style>
   .form {

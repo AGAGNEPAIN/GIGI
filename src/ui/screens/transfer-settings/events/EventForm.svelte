@@ -4,20 +4,15 @@
   import { getApp } from '../../../app/app.svelte';
   import { router } from '../../../app/router.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
-  import ScreenHeader from '../ui/Header.svelte';
-  import {
-    Button,
-    Card,
-    CheckRow,
-    DateSheet,
-    Field,
-    PickerField,
-    Segmented,
-    Sheet,
-  } from '../../../components';
+  import CheckItem from '../ui/CheckItem.svelte';
+  import FormField from '../ui/FormField.svelte';
+  import FormHeader from '../ui/FormHeader.svelte';
+  import FormPicker from '../ui/FormPicker.svelte';
+  import FormSegmented from '../ui/FormSegmented.svelte';
+  import { Button, Card, DateSheet, Sheet } from '../../../components';
   import { formatAmount } from '../../../format';
   import { formatDayWithYear } from '../../../format-date';
-  import { extrasUpdate, readExtras } from '../extras';
+  import { dayText } from '../ui/day-text';
   import { LOCALE, m, mp } from '../msg';
   import Footer from '../ui/Footer.svelte';
   import Note from '../ui/Note.svelte';
@@ -35,14 +30,9 @@
 
   const app = getApp();
   const isNew = $derived(router.path === '/settings/events/new');
-  const extras = $derived(readExtras(app.settings));
   const stored = $derived(
-    isNew
-      ? undefined
-      : (app.data?.events.find((e) => e.id === router.params.id) ??
-          extras.disabledEvents.find((e) => e.id === router.params.id)),
+    isNew ? undefined : app.data?.events.find((e) => e.id === router.params.id),
   );
-  const parked = $derived(!isNew && extras.disabledEvents.some((e) => e.id === router.params.id));
   $effect(() => {
     if (app.status !== 'ready') return;
     if (!app.data) router.replace('/start');
@@ -87,22 +77,14 @@
         form,
         stored,
         items.map((p) => p.id),
-        [...app.data.events, ...extras.disabledEvents].map((e) => e.id),
+        app.data.events.map((e) => e.id),
       );
-      if (parked) {
-        await app.updateSettings(
-          extrasUpdate({
-            disabledEvents: extras.disabledEvents.map((e) => (e.id === built.id ? built : e)),
-          }),
-        );
-      } else {
-        await app.update((d) => ({
-          ...d,
-          events: stored
-            ? d.events.map((e) => (e.id === built.id ? built : e))
-            : [...d.events, built],
-        }));
-      }
+      await app.update((d) => ({
+        ...d,
+        events: stored
+          ? d.events.map((e) => (e.id === built.id ? built : e))
+          : [...d.events, built],
+      }));
       router.go('/settings/events');
     } catch (e) {
       failed = e instanceof NoItemsError ? 'no-items' : 'write';
@@ -111,48 +93,43 @@
 
   async function remove(): Promise<void> {
     if (!stored) return;
-    if (parked)
-      await app.updateSettings(
-        extrasUpdate({ disabledEvents: extras.disabledEvents.filter((e) => e.id !== stored.id) }),
-      );
-    else await app.update((d) => ({ ...d, events: d.events.filter((e) => e.id !== stored.id) }));
+    await app.update((d) => ({ ...d, events: d.events.filter((e) => e.id !== stored.id) }));
     close();
     router.go('/settings/events');
   }
 </script>
 
-<ScreenFrame screen="EventForm" state={isNew ? 'new' : 'edit'}>
-  <ScreenHeader
+<ScreenFrame screen="EventForm" state={isNew ? 'new' : 'edit'} top={0.75} gap={0.75}>
+  <FormHeader
     backLabel={m('common.cancel')}
     onback={() => router.go('/settings/events')}
     title={isNew ? m('events.form.new') : m('events.form.edit')}
   />
 
-  <Field size="lg" label={m('events.form.name')} bind:value={form.name} />
-  <Segmented
+  <FormField label={m('events.form.name')} bind:value={form.name} />
+  <FormSegmented
     label={m('events.form.effect')}
     options={modeOptions}
     value={form.mode}
     onchange={(mode: EventMode) => (form = { ...form, mode })}
   />
   <div class="pair">
-    <PickerField
+    <FormPicker
       label={m('events.form.date')}
-      value={formatDayWithYear(form.date, LOCALE)}
+      value={dayText(form.date, LOCALE)}
       onclick={() => (sheet = 'date')}
     />
-    <PickerField
+    <FormPicker
       label={m('events.form.end')}
-      value={form.end ? formatDayWithYear(form.end, LOCALE) : m('events.form.noEnd')}
-      empty={form.end === undefined}
+      value={form.end ? dayText(form.end, LOCALE) : m('events.form.noEnd')}
       onclick={() => (sheet = 'end')}
     />
   </div>
 
   <h2 class="group">{m('events.form.items')}</h2>
-  <Card radius={20} shadow={0} padding="0">
+  <Card radius={22} padding="0">
     {#each choices as c, i (c.id)}
-      <CheckRow
+      <CheckItem
         first={i === 0}
         label={c.label}
         checked={selected.includes(c.id)}
@@ -162,16 +139,17 @@
               amount: formatAmount(c.amount, currency, LOCALE),
               day: c.day,
             })}
-        muted
         onchange={(on) => (form = toggleItem(form, c.id, on))}
       />
     {/each}
   </Card>
 
   {#if sentences.length > 0}
-    <div class="sentences" data-testid="event-sentences">
-      {#each sentences as s (s)}<p>{s}</p>{/each}
-    </div>
+    <Note>
+      <span data-testid="event-sentences">
+        {#each sentences as s (s)}<span class="sentence">{s}</span>{/each}
+      </span>
+    </Note>
   {/if}
   {#if errors.includes('end')}<Note role="alert">{m('events.error.end')}</Note>{/if}
   {#if failed}<Note role="alert">
@@ -237,20 +215,17 @@
 <style>
   .pair {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.625rem;
   }
   .group {
-    margin: 0;
+    margin: 0 0 -0.25rem;
     font-size: 0.9375rem;
     font-weight: 700;
   }
-  .sentences {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
+  .sentence {
+    display: block;
   }
-  .sentences p,
   .hint {
     margin: 0;
     font-size: 0.875rem;

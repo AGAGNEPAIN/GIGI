@@ -113,7 +113,7 @@ describe('each home state is produced by its seed, never faked', () => {
     const { data, today, settings } = seedData('ViveAccueilBandeaux');
     const v = homeView(data, today, settings?.lastBackupDay)!;
     expect(v.staleBalanceDays).toBe(41);
-    expect(v.staleBackupDays).toBe(61);
+    expect(v.staleBackupDays).toBe(34); // the mockup banners read 41 and 34 days
   });
   it('ViveAccueilPremier: no provision estimated yet', () => {
     const { data, today } = seedData('ViveAccueilPremier');
@@ -152,7 +152,7 @@ describe('each "Can I afford it?" state is produced by its amount', () => {
       mode: 'spread',
       installments: 3,
     })!;
-    expect(v.verdict).toBe('yes');
+    expect(v.verdict).toBe('tight'); // the mockup reads "Oui, mais juste" with its low point at 70 €
   });
 });
 

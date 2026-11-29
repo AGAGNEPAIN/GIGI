@@ -73,6 +73,7 @@
     line-height: 1;
   }
   .text {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -82,6 +83,11 @@
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.03em;
+  }
+  /* The mockups: 40 px for "Oui" and "Non", 32 px for "Oui, mais juste" (which wraps onto two lines otherwise). */
+  .tight .title {
+    font-size: 2rem;
+    line-height: 1.05;
   }
   .detail {
     font-size: 0.9375rem;

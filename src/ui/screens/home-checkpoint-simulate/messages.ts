@@ -99,7 +99,7 @@ export const homeCheckpointSimulateFr = {
   'hcs.risky.incomeOne': '{label} du {date}',
   'hcs.risky.incomeMany': 'Revenus attendus',
   'hcs.risky.closed': 'Écart des mois clôturés', // added: closed months re-base the curve
-  'hcs.risky.total': 'Solde du {date}, point le plus bas', // added: the rows add up to this
+  'hcs.risky.marker': '{amount} le {day}',
   'hcs.risky.basis': 'Calcul basé sur {amount} par jour de dépenses non suivies.',
   'hcs.risky.noBasis': 'Aucune dépense non suivie n’est encore estimée : résultat moins fiable.', // added
   'hcs.risky.label': 'Solde de {month} : il descend à {amount} le {date}.',
@@ -180,6 +180,7 @@ export const homeCheckpointSimulateFr = {
     'Deux courbes du {from} au {to}. Avec l’achat, le solde descend à {amount} le {date}, juste au-dessus de zéro.',
   'hcs.sim.curveLabel.no':
     'Deux courbes du {from} au {to}. Sans l’achat, le solde reste au-dessus du seuil. Avec l’achat, il descend à {amount} le {date}.',
+  'hcs.sim.axisIncome': '{date} · {income}',
   'hcs.sim.legendWithout': 'Sans l’achat',
   'hcs.sim.legendWith': 'Avec l’achat',
   'hcs.sim.legendWithSpread': 'Avec l’achat étalé',

@@ -1,6 +1,12 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { applyKey, entryToMinorUnits, type EntryKey } from '../../../src/ui/amount-entry';
+import {
+  applyKey,
+  entryToMinorUnits,
+  groupDigits,
+  stripGrouping,
+  type EntryKey,
+} from '../../../src/ui/amount-entry';
 
 const d = (digit: string): EntryKey => ({ type: 'digit', digit });
 const press = (start: string, keys: EntryKey[], exponent = 2) =>
@@ -59,5 +65,27 @@ describe('amount entry', () => {
         if (units !== undefined) expect(Object.is(units, -0)).toBe(false);
       }),
     );
+  });
+});
+
+describe('groupDigits / stripGrouping', () => {
+  const NB = '\u00a0';
+  it('groups the whole part by thousands with a no-break space, like the mockups', () => {
+    expect(groupDigits('2400')).toBe(`2${NB}400`);
+    expect(groupDigits('1200')).toBe(`1${NB}200`);
+    expect(groupDigits('-1184,50')).toBe(`-1${NB}184,50`);
+    expect(groupDigits('1234567,5')).toBe(`1${NB}234${NB}567,5`);
+  });
+  it('leaves short, empty and in-progress texts alone', () => {
+    for (const t of ['', '-', '5', '999', '12,', '0,25']) expect(groupDigits(t)).toBe(t);
+  });
+  it('is undone by stripGrouping (any kind of space)', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 10 ** 12 }), fc.boolean(), (n, neg) => {
+        const raw = `${neg ? '-' : ''}${n}`;
+        expect(stripGrouping(groupDigits(raw))).toBe(raw);
+      }),
+    );
+    expect(stripGrouping('1 184\u202f000')).toBe('1184000');
   });
 });

@@ -24,7 +24,9 @@
 
 <style>
   nav {
-    min-height: 4.75rem;
+    flex: none;
+    box-sizing: content-box;
+    height: 4.75rem;
     background: var(--card);
     border-top: var(--border);
     display: flex;
@@ -34,7 +36,7 @@
   }
   button {
     flex: 1;
-    min-height: 3.5rem;
+    height: 3.5rem;
     border: 2px solid transparent;
     border-radius: 1rem;
     background: transparent;

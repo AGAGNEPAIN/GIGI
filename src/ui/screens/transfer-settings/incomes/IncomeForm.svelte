@@ -5,25 +5,18 @@
   import { getApp } from '../../../app/app.svelte';
   import { router } from '../../../app/router.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
-  import ScreenHeader from '../ui/Header.svelte';
-  import {
-    Button,
-    Card,
-    DateSheet,
-    DayGrid,
-    Field,
-    MoneyField,
-    OptionSheet,
-    PickerField,
-    Segmented,
-    Sheet,
-  } from '../../../components';
+  import FormField from '../ui/FormField.svelte';
+  import FormHeader from '../ui/FormHeader.svelte';
+  import FormPicker from '../ui/FormPicker.svelte';
+  import FormSegmented from '../ui/FormSegmented.svelte';
+  import { Button, Card, DateSheet, DayGrid, OptionSheet, Sheet } from '../../../components';
   import { formatAmount } from '../../../format';
-  import { formatDayWithYear, formatMonthShort } from '../../../format-date';
+  import { formatMonthShort } from '../../../format-date';
   import { LOCALE, m } from '../msg';
   import Footer from '../ui/Footer.svelte';
   import Note from '../ui/Note.svelte';
   import { amountToText, currencySymbol } from '../ui/amount-text';
+  import { dayText } from '../ui/day-text';
   import {
     buildIncome,
     historyLines,
@@ -54,7 +47,7 @@
   let amountText = $state(
     untrack(() => (form.amount === undefined ? '' : amountToText(form.amount, currency.exponent))),
   );
-  type SheetName = 'periodicity' | 'day' | 'start' | 'end' | 'delete';
+  type SheetName = 'type' | 'periodicity' | 'day' | 'start' | 'end' | 'delete';
   let sheet = $state<SheetName | undefined>(undefined);
   let failed = $state(false);
 
@@ -71,6 +64,7 @@
     { value: 'bonus' as const, label: m('incomes.type.bonus') },
     { value: 'one-off' as const, label: m('incomes.type.oneOff') },
   ]);
+  const typeLabel = $derived(typeOptions.find((o) => o.value === form.type)?.label ?? '');
   const periodicityOptions = $derived(
     (['monthly', 'quarterly', 'yearly', 'one-off'] as const).map((p) => ({
       value: p,
@@ -117,28 +111,30 @@
   }
 </script>
 
-<ScreenFrame screen="IncomeForm" state={isNew ? 'new' : 'edit'}>
-  <ScreenHeader
+<ScreenFrame screen="IncomeForm" state={isNew ? 'new' : 'edit'} top={0.75} gap={0.75}>
+  <FormHeader
     backLabel={m('common.cancel')}
     onback={() => router.go('/settings/incomes')}
     title={isNew ? m('incomes.form.new') : m('incomes.form.edit')}
   />
 
-  <Field size="lg" label={m('incomes.form.label')} bind:value={form.label} />
-  <Segmented
+  <div class="head">
+    <FormField label={m('incomes.form.label')} bind:value={form.label} />
+    <FormPicker label={m('incomes.form.type')} value={typeLabel} onclick={() => (sheet = 'type')} />
+  </div>
+  <FormSegmented
     label={m('incomes.form.typeGroup')}
     options={typeOptions}
     value={form.type}
     onchange={(type: IncomeType) => (form = withType(form, type))}
   />
   <div class="pair">
-    <MoneyField
+    <FormField
       label={m('incomes.form.amount')}
-      variant="compact"
-      currencySymbol={currencySymbol(currency)}
+      suffix={currencySymbol(currency)}
       bind:value={amountText}
     />
-    <PickerField
+    <FormPicker
       label={m('incomes.form.periodicity')}
       value={periodicityLabel}
       onclick={() => (sheet = 'periodicity')}
@@ -146,26 +142,18 @@
   </div>
   <div class="pair">
     {#if !oneOff}
-      <PickerField
+      <FormPicker
         label={m('incomes.form.day')}
         value={m('incomes.form.dayValue', { day: form.day })}
         onclick={() => (sheet = 'day')}
       />
     {/if}
-    <PickerField
+    <FormPicker
       label={oneOff ? m('incomes.form.date') : m('incomes.form.start')}
-      value={formatDayWithYear(form.start, LOCALE)}
+      value={dayText(form.start, LOCALE)}
       onclick={() => (sheet = 'start')}
     />
   </div>
-  {#if !oneOff}
-    <PickerField
-      label={m('incomes.form.end')}
-      value={form.end ? formatDayWithYear(form.end, LOCALE) : m('incomes.form.noEnd')}
-      empty={form.end === undefined}
-      onclick={() => (sheet = 'end')}
-    />
-  {/if}
 
   {#if alert}
     <div class="alert" role="status" data-testid="amount-alert" data-direction={alert.direction}>
@@ -180,7 +168,7 @@
   {#if failed}<Note role="alert">{m('incomes.error.save')}</Note>{/if}
 
   {#if lines.length > 1}
-    <Card radius={20} shadow={0} padding="0.625rem 1rem">
+    <Card radius={22} shadow={0} padding="0.625rem 1rem">
       <h2 class="history-title">{m('incomes.history')}</h2>
       {#each lines as line (line.from)}
         <div class="line">
@@ -199,6 +187,16 @@
     </Card>
   {/if}
 
+  {#if !oneOff}
+    <div class="end">
+      <FormPicker
+        label={m('incomes.form.end')}
+        value={form.end ? dayText(form.end, LOCALE) : m('incomes.form.noEnd')}
+        onclick={() => (sheet = 'end')}
+      />
+    </div>
+  {/if}
+
   {#snippet footer()}
     <Footer bare>
       <Button disabled={errors.length > 0} onclick={save}>{m('common.save')}</Button>
@@ -210,6 +208,19 @@
     </Footer>
   {/snippet}
 </ScreenFrame>
+
+<OptionSheet
+  open={sheet === 'type'}
+  title={m('incomes.form.type')}
+  closeLabel={m('common.close')}
+  options={typeOptions}
+  value={form.type}
+  onselect={(type: IncomeType) => {
+    form = withType(form, type);
+    close();
+  }}
+  onclose={close}
+/>
 
 <OptionSheet
   open={sheet === 'periodicity'}
@@ -289,6 +300,16 @@
     grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
     gap: 0.625rem;
   }
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 0.625rem;
+  }
+  .end {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.625rem;
+  }
   .hint {
     margin: 0;
     font-size: 0.8125rem;
@@ -307,24 +328,21 @@
     line-height: 1.35;
   }
   .history-title {
-    margin: 0 0 0.25rem;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--text-secondary);
-  }
-  .line {
-    min-height: 2.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-  .line-amount {
-    font-size: 1rem;
+    margin: 0 0 0.375rem;
+    font-size: 0.875rem;
     font-weight: 700;
   }
+  .line {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .line + .line {
+    padding-top: 0.25rem;
+  }
   .line-range {
-    font-size: 0.8125rem;
     font-weight: 500;
     color: var(--text-secondary);
     text-align: right;

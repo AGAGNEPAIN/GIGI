@@ -94,8 +94,8 @@ test.describe('import: from file to the remaining steps', () => {
     await expect(items.nth(0)).toContainText('Valeur haute');
     await expect(items.nth(1)).toContainText('Présent deux fois (même montant)');
     await expect(items.nth(1)).toContainText('Doublon');
-    await expect(items.nth(2)).toContainText('Total du fichier : 2 980 €');
-    await expect(items.nth(2)).toContainText('La somme des lignes est de 2 835 €');
+    await expect(items.nth(2)).toContainText('Total du fichier : 2 480 €');
+    await expect(items.nth(2)).toContainText('La somme des lignes est de 2 360 €');
     await expect(items.nth(2)).toContainText('Total différent');
     await expect(
       page.getByText('Ces points ne bloquent rien : vous pourrez tout corriger après l’import.'),
@@ -173,7 +173,7 @@ test.describe('import: from file to the remaining steps', () => {
       .getByRole('button', { name: /Données/ })
       .click();
     await expect(page.getByRole('button', { name: /Première ligne/ })).toContainText('Données');
-    await expect(page.getByText('14 lignes · 3 colonnes détectées')).toBeVisible();
+    await expect(page.getByText('49 lignes · 3 colonnes détectées')).toBeVisible();
   });
 
   test('an Excel file with several sheets: the sheet can be chosen', async ({ page }) => {
@@ -259,7 +259,13 @@ test.describe('import: from file to the remaining steps', () => {
     await open(page, '/import/anomalies?demo=sample', { seed: 'none' });
     await page.getByRole('button', { name: 'Corriger les anomalies d’abord' }).click();
     await expect(page).toHaveURL(/#\/onboarding\/fixed-charges$/);
-    expect((await stored(page, 'draft')).state.items).toHaveLength(11);
+    // The import writes `state.items`; once onboarding has read the draft it rewrites it as `state.charges`.
+    await expect
+      .poll(async () => {
+        const draft = await stored(page, 'draft');
+        return (draft?.state.items ?? draft?.state.charges ?? []).length;
+      })
+      .toBe(11);
   });
 
   test('reaching a later screen without a file goes back to the file screen', async ({ page }) => {

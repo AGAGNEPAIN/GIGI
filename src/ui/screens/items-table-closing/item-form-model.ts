@@ -181,6 +181,8 @@ export interface Prefill {
   /** Optional text prefill (a label and a category) for links that already know them. */
   label?: string;
   category?: string;
+  /** Savings goal, in minor units. */
+  goal?: number;
 }
 
 /** Bounds of the number of installments of a spread one-off item (the engine accepts 1..120). */
@@ -206,6 +208,8 @@ export function parsePrefill(query: Record<string, string | undefined>): Prefill
     out.installments = n;
   if (query.label?.trim()) out.label = query.label.trim().slice(0, 80);
   if (query.category?.trim()) out.category = query.category.trim().slice(0, 40);
+  const goal = query.goal !== undefined && /^\d+$/.test(query.goal) ? Number(query.goal) : NaN;
+  if (Number.isSafeInteger(goal) && goal > 0) out.goal = goal;
   return out;
 }
 
@@ -216,7 +220,7 @@ function isRealDay(day: Day): boolean {
 /** The query string that carries the simulation parameters to the next screen ("" when none). */
 export function prefillQuery(query: Record<string, string | undefined>): string {
   const p = new URLSearchParams();
-  for (const k of ['from', 'amount', 'date', 'mode', 'installments', 'label', 'category'])
+  for (const k of ['from', 'amount', 'date', 'mode', 'installments', 'label', 'category', 'goal'])
     if (query[k] !== undefined) p.set(k, query[k]!);
   const s = p.toString();
   return s ? `?${s}` : '';
@@ -242,7 +246,11 @@ export function newValues(
   category: string,
   prefill: Prefill = {},
 ): ItemFormValues {
-  const start = prefill.date ?? today;
+  // A savings plan counts whole months: it starts on the first of the month of the chosen day.
+  const start =
+    prefill.date !== undefined && type === 'savings'
+      ? startOfMonth(monthOf(prefill.date))
+      : (prefill.date ?? today);
   const v: ItemFormValues = {
     label: prefill.label ?? '',
     category: prefill.category ?? category,
@@ -258,7 +266,7 @@ export function newValues(
     shared: false,
     person: '',
     myShareText: '50',
-    goalText: '',
+    goalText: prefill.goal !== undefined && type === 'savings' ? amountToText(prefill.goal) : '',
     versions: [],
   };
   if (prefill.date && (type === 'recurring' || type === 'savings'))
@@ -459,7 +467,7 @@ export function upsertItem(data: BudgetData, item: StoredItem, actual?: ActualCh
   return { ...data, items, actuals };
 }
 
-/** Deletes an item and everything that points to it (real amounts, events). Closed months keep their frozen lines. */
+/** Deletes an item and everything that points to it (real amounts, events, scenarios). Closed months keep their frozen lines. */
 export function deleteItem(data: BudgetData, id: string): BudgetData {
   return {
     ...data,
@@ -474,27 +482,15 @@ export function deleteItem(data: BudgetData, id: string): BudgetData {
         ? []
         : [{ ...e, activates, stops }];
     }),
+    // A scenario keeps its other changes; only the references to this item go.
+    scenarios: data.scenarios.map((s) => {
+      const remove = s.remove.filter((x) => x !== id);
+      const changes = s.changes.filter((c) => c.itemId !== id);
+      return remove.length === s.remove.length && changes.length === s.changes.length
+        ? s
+        : { ...s, remove, changes };
+    }),
   };
-}
-
-/** Saved scenarios (stored in the settings extras) without the references to a deleted item; undefined if unchanged. */
-export function pruneScenarios<S extends { remove?: string[]; changes?: { itemId: string }[] }>(
-  scenarios: S[],
-  id: string,
-): S[] | undefined {
-  let touched = false;
-  const next = scenarios.map((s) => {
-    const remove = s.remove?.filter((x) => x !== id);
-    const changes = s.changes?.filter((c) => c.itemId !== id);
-    if (remove?.length === s.remove?.length && changes?.length === s.changes?.length) return s;
-    touched = true;
-    return {
-      ...s,
-      ...(remove ? { remove } : {}),
-      ...(changes ? { changes } : {}),
-    };
-  });
-  return touched ? next : undefined;
 }
 
 /** Planned amount of an item in a month (what the engine expects before any real amount). */

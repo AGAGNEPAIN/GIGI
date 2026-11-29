@@ -85,6 +85,9 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.language.currency': 'Devise',
   'onboarding.language.format': 'Format des nombres',
   'onboarding.language.preview': 'Aperçu',
+  // added: no mockup explains why the currency row is locked
+  'onboarding.language.currencyLocked':
+    'La devise ne peut plus changer dès qu’un montant est saisi : les montants ne seraient pas convertis.', // added
   'onboarding.language.note':
     'Valeurs proposées d’après les réglages de votre téléphone. La devise ne pourra plus être changée une fois le budget créé.',
   'onboarding.language.name.fr': 'Français',
@@ -128,6 +131,9 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.entry.monthly': 'Mensuel',
   'onboarding.entry.quarterly': 'Trimestriel',
   'onboarding.entry.yearly': 'Annuel',
+  // added: no mockup asks for the month of the next due date of a quarterly or yearly entry
+  'onboarding.entry.dueMonth': 'Mois de la prochaine échéance', // added
+  'onboarding.entry.dueMonthPlaceholder': 'Choisir un mois', // added
   'onboarding.entry.incomeType': 'Type de revenu',
   'onboarding.entry.base': 'Revenu de base',
   'onboarding.entry.bonus': 'Prime',

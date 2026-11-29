@@ -13,19 +13,19 @@
   const back = () => router.go(path(page - 1));
 </script>
 
-<ScreenFrame screen={`Intro${page}`}>
-  <main>
-    <div class="bar">
-      {#if page > 1}
-        <button type="button" class="text-button" onclick={back}>{t('common.back')}</button>
-      {:else}<span></span>{/if}
-      {#if page < 3}
-        <button type="button" class="text-button" onclick={skip}>
-          {t('onboarding.intro.skip')}
-        </button>
-      {/if}
-    </div>
+<ScreenFrame screen={`Intro${page}`} top={0} gap={0}>
+  <div class="bar">
+    {#if page > 1}
+      <button type="button" class="text-button" onclick={back}>{t('common.back')}</button>
+    {:else}<span></span>{/if}
+    {#if page < 3}
+      <button type="button" class="text-button" onclick={skip}>
+        {t('onboarding.intro.skip')}
+      </button>
+    {/if}
+  </div>
 
+  <div class="body">
     <div class="art"><Illustration {page} /></div>
 
     <div class="text">
@@ -35,32 +35,26 @@
       </h1>
       <p>{t(`onboarding.intro${page}.lead`)}</p>
     </div>
-  </main>
+  </div>
 
   {#snippet footer()}
-    <footer class="foot">
+    <div class="foot">
       <div class="dots" role="img" aria-label={t('onboarding.intro.page', { n: page })}>
         {#each [1, 2, 3] as i (i)}<span class:on={i === page}></span>{/each}
       </div>
       <button type="button" class="next" onclick={next}>
         {page === 3 ? t('onboarding.intro3.start') : t('onboarding.intro.next')}
       </button>
-    </footer>
+    </div>
   {/snippet}
 </ScreenFrame>
 
 <style>
-  main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    min-width: 0;
-  }
   .bar {
-    margin: -1.375rem -0.5rem 0;
+    margin: 0 -0.5rem;
     padding-top: 0.75rem;
-    min-height: 3.5rem;
+    height: 3.5rem;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -77,24 +71,32 @@
     padding: 0 0.625rem;
     cursor: pointer;
   }
+  .body {
+    padding: 0.875rem 0.25rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.375rem;
+  }
   .art {
     background: var(--card);
     border: var(--border);
     border-radius: var(--radius-l);
     box-shadow: var(--shadow-5);
     padding: 1rem;
-    min-height: 21.25rem;
+    height: 21.25rem;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    margin-top: 0.5rem;
+  }
+  .art :global(svg) {
+    display: block;
   }
   .text {
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
-    padding-top: 0.75rem;
   }
   h1 {
     margin: 0;
@@ -118,7 +120,8 @@
     color: var(--text-secondary);
   }
   .foot {
-    padding: 0 0.25rem 1.25rem;
+    margin: -0.75rem 0;
+    padding: 0 0.25rem 2.25rem;
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
