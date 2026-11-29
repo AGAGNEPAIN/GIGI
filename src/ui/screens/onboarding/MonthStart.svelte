@@ -6,7 +6,7 @@
   import OnboardingFrame from './OnboardingFrame.svelte';
   import { proposedMonthStartDay } from './onboarding-state';
   import { getSession } from './session.svelte';
-  import { dayLabel } from './labels';
+  import { dayLabel, uiLocale } from './labels';
   import { monthName, periodExample, startDayFor } from './view-model';
 
   const session = getSession();
@@ -78,7 +78,7 @@
       <span class="caption">{t('onboarding.monthStart.example')}</span>
       <strong>
         {t('onboarding.monthStart.period', {
-          month: monthName(example.month, 'fr-FR'),
+          month: monthName(example.month, uiLocale()),
           from: formatDay(example.from),
           to: formatDay(example.to),
         })}

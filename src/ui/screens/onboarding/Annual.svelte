@@ -16,8 +16,8 @@
   import Note from './Note.svelte';
   import OnboardingFrame from './OnboardingFrame.svelte';
   import Rows from './Rows.svelte';
-  import { dayLabel } from './labels';
-  import { removeAnnual, upsertAnnual, validateStep } from './onboarding-state';
+  import { dayLabel, uiLocale } from './labels';
+  import { okAmount, removeAnnual, upsertAnnual, validateStep } from './onboarding-state';
   import { getSession } from './session.svelte';
   import { ANNUAL_CATEGORY } from './templates';
   import {
@@ -46,13 +46,14 @@
 
   const amount = $derived(textToUnits(amountText, currency.exponent));
   const blank = $derived(label.trim() === '' && amountText.trim() === '');
-  const filled = $derived(label.trim() !== '' && amount !== undefined && amount > 0);
+  const filled = $derived(label.trim() !== '' && amount !== undefined && okAmount(amount));
+  const tooLarge = $derived(amount !== undefined && amount > 0 && !okAmount(amount));
   const preview = $derived<SpreadPreview | undefined>(
     spread && amount !== undefined
       ? spreadPreview({ amount, month, day, spread: installments }, session.today, currency)
       : undefined,
   );
-  const monthText = (m: number) => monthName(`2000-${String(m).padStart(2, '0')}`, 'fr-FR');
+  const monthText = (m: number) => monthName(`2000-${String(m).padStart(2, '0')}`, uiLocale());
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
   const issues = $derived(validateStep('annual', session.state, session.today));
 
@@ -96,6 +97,16 @@
     if (filled) commit();
     await session.next('annual');
   }
+  /** Back keeps a filled form: it is committed as an expense before leaving (an incomplete one is dropped). */
+  async function back() {
+    if (filled) commit();
+    await session.back('annual');
+  }
+  /** "Passer" discards the form that was not committed, and the invalid expenses. */
+  async function skip() {
+    reset();
+    await session.skip('annual');
+  }
 </script>
 
 <OnboardingFrame
@@ -106,6 +117,8 @@
   canContinue={(blank || filled) && issues.length === 0}
   hint={t('onboarding.annual.hint')}
   oncontinue={proceed}
+  onskip={skip}
+  onback={back}
 >
   <Rows
     selected={editingId}
@@ -131,6 +144,7 @@
         currencySymbol={currencySymbol(currency, locale)}
         variant="compact"
       />
+      {#if tooLarge}<p class="error" role="alert">{t('onboarding.entry.amountTooLarge')}</p>{/if}
       <div class="two">
         <PickerField
           label={t('onboarding.annual.month')}
@@ -178,8 +192,8 @@
       {t(preview.even ? 'onboarding.annual.previewEven' : 'onboarding.annual.previewUneven', {
         count: preview.count,
         amount: formatAmount(preview.perInstallment, currency, locale),
-        from: monthName(preview.firstMonth, 'fr-FR').toLowerCase(),
-        to: monthName(preview.lastMonth, 'fr-FR').toLowerCase(),
+        from: monthName(preview.firstMonth, uiLocale()).toLowerCase(),
+        to: monthName(preview.lastMonth, uiLocale()).toLowerCase(),
         total: formatAmount(preview.total, currency, locale),
       })}
     </Note>
@@ -234,6 +248,11 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+  }
+  .error {
+    margin: -0.375rem 0 0;
+    font-size: 0.875rem;
+    font-weight: 600;
   }
   .two {
     display: grid;

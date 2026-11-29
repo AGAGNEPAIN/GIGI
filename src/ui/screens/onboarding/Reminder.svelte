@@ -16,17 +16,16 @@
    */
   async function proceed() {
     if (reminder.enabled) {
-      const notifications = session.app.native.notifications;
-      const permission = await notifications.requestPermission();
-      if (permission === 'granted')
-        await notifications.scheduleMonthlyReminder(reminder.day, t('onboarding.reminder.message'));
+      const permission = await session.app.native.notifications.requestPermission();
+      // The reminder itself is scheduled when the onboarding is finished, and only if the permission was granted.
+      session.change((s) => ({
+        ...s,
+        reminder: { ...s.reminder, permission: permission === 'granted' ? 'granted' : 'denied' },
+      }));
     }
     await session.next('reminder');
   }
-  async function skip() {
-    session.change((s) => ({ ...s, reminder: { ...s.reminder, enabled: false } }));
-    await session.next('reminder');
-  }
+  const skip = () => session.skip('reminder');
 </script>
 
 <OnboardingFrame

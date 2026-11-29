@@ -73,7 +73,11 @@ export function sampleAnswers(): OnboardingState {
   const date = '2026-10-28';
   const probe = buildBudget({ ...s, earlier: { amount: 0, date } }, today);
   const amount = 300000 + 3300 * diffDays(date, today) - expectedBalance(probe, date, 0, today);
-  s = { ...s, earlier: { amount, date }, reminder: { enabled: true, day: 1 } };
+  s = {
+    ...s,
+    earlier: { amount, date },
+    reminder: { enabled: true, day: 1, permission: 'granted' },
+  };
   return { ...s, savedAt: '2026-11-28T21:14' };
 }
 

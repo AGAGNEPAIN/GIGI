@@ -19,6 +19,8 @@
     oncontinue?: () => void | Promise<void>;
     /** Replaces the default "go to the next step" of the skip button (optional steps). */
     onskip?: () => void | Promise<void>;
+    /** Replaces the default "go to the previous step" of the back button (for example to keep a filled form). */
+    onback?: () => void | Promise<void>;
     continueLabel?: string;
     /** Content pinned above the buttons (running totals). */
     summary?: Snippet;
@@ -33,6 +35,7 @@
     hint,
     oncontinue,
     onskip,
+    onback,
     continueLabel,
     summary,
     children,
@@ -59,7 +62,10 @@
 <ScreenFrame {screen} state={canContinue ? 'ready' : 'incomplete'}>
   <main>
     <div class="head">
-      <ScreenHeader backLabel={t('common.back')} onback={() => void session.back(step)}>
+      <ScreenHeader
+        backLabel={t('common.back')}
+        onback={() => void (onback ? onback() : session.back(step))}
+      >
         {#snippet right()}<span class="count">
             {t('onboarding.stepOf', { n, total: TOTAL_STEPS })}
           </span>{/snippet}
@@ -86,7 +92,7 @@
         {continueLabel ?? t('common.continue')}
       </Button>
       {#if skippable}
-        <Button variant="link" onclick={() => void (onskip ? onskip() : session.next(step))}>
+        <Button variant="link" onclick={() => void (onskip ? onskip() : session.skip(step))}>
           {t('common.skipStep')}
         </Button>
       {/if}

@@ -3,7 +3,7 @@
   import type { Currency } from '../../../engine';
   import { Button, DayGrid, Field, MoneyField, Segmented, Sheet } from '../../components';
   import { t } from '../../i18n/index.svelte';
-  import type { EntryPeriodicity } from './onboarding-state';
+  import { okAmount, type EntryPeriodicity } from './onboarding-state';
   import { currencySymbol, textToUnits, unitsToText, type EntryValue } from './view-model';
 
   interface Props {
@@ -58,7 +58,8 @@
   });
 
   const amount = $derived(textToUnits(amountText, currency.exponent));
-  const valid = $derived(label.trim() !== '' && amount !== undefined && amount > 0);
+  const tooLarge = $derived(amount !== undefined && amount > 0 && !okAmount(amount));
+  const valid = $derived(label.trim() !== '' && amount !== undefined && okAmount(amount));
 
   function save() {
     if (!valid || amount === undefined) return;
@@ -85,6 +86,7 @@
       currencySymbol={currencySymbol(currency, locale)}
       variant="compact"
     />
+    {#if tooLarge}<p class="error" role="alert">{t('onboarding.entry.amountTooLarge')}</p>{/if}
     {#if kind !== 'variable'}
       <DayGrid
         label={kind === 'income' ? t('onboarding.entry.incomeDay') : t('onboarding.entry.day')}
@@ -122,5 +124,10 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+  }
+  .error {
+    margin: -0.375rem 0 0;
+    font-size: 0.875rem;
+    font-weight: 600;
   }
 </style>

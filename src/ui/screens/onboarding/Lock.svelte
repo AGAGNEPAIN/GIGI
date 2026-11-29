@@ -9,22 +9,9 @@
   const session = getSession();
   const choices: LockChoice[] = ['biometric', 'pin', 'none'];
 
-  /** Applies the choice with the phone's lock service, then goes on. */
-  async function apply(choice: LockChoice) {
-    const lock = session.app.native.lock;
-    if (choice === 'none') await lock.disable();
-    else await lock.enable();
-    await session.app.updateSettings({ lockEnabled: choice !== 'none' });
-  }
-  async function proceed() {
-    await apply(session.state.lock);
-    await session.next('lock');
-  }
-  async function skip() {
-    session.change((s) => ({ ...s, lock: 'none' }));
-    await apply('none');
-    await session.next('lock');
-  }
+  // The choice stays in the draft; the phone's lock service is set when the onboarding is finished.
+  const proceed = () => session.next('lock');
+  const skip = () => session.skip('lock');
 </script>
 
 <OnboardingFrame

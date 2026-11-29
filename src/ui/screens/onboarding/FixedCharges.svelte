@@ -33,9 +33,14 @@
   let rev = $state(0);
 
   const byTemplate = (id: string) => session.state.charges.find((c) => c.templateId === id);
-  const freeCharges = $derived(session.state.charges.filter((c) => !c.templateId));
+  const pendingDay = $derived(session.state.charges.filter((c) => c.needsDay === true));
+  const freeCharges = $derived(
+    session.state.charges.filter((c) => !c.templateId && c.needsDay !== true),
+  );
   const detail = (c: ChargeEntry) =>
-    detailText(formatAmount(c.amount, currency, locale), c.day, c.periodicity);
+    c.needsDay
+      ? `${formatAmount(c.amount, currency, locale)} · ${t('onboarding.fixed.dayMissing')}`
+      : detailText(formatAmount(c.amount, currency, locale), c.day, c.periodicity);
 
   const existing = $derived(
     target === undefined || target === 'new'
@@ -71,8 +76,24 @@
   title={t('onboarding.fixed.title')}
   subtitle={t('onboarding.fixed.lead')}
   canContinue={issues.length === 0}
+  hint={issues.includes('charge-day-missing') ? t('onboarding.fixed.hintDay') : undefined}
 >
   {#key rev}
+    {#if pendingDay.length > 0}
+      <SectionTitle>{t('onboarding.fixed.importedTitle')}</SectionTitle>
+      <Card radius={22} padding="0">
+        {#each pendingDay as charge, i (charge.id)}
+          <ToggleRow
+            first={i === 0}
+            label={charge.label}
+            checked
+            detail={detail(charge)}
+            ontoggle={() => session.change((s) => removeCharge(s, charge.id))}
+            onedit={() => (target = { charge })}
+          />
+        {/each}
+      </Card>
+    {/if}
     {#each CATEGORY_ORDER as category (category)}
       <SectionTitle>{t(categoryKey(category))}</SectionTitle>
       <Card radius={22} padding="0">

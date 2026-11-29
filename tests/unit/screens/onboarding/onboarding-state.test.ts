@@ -16,6 +16,11 @@ import {
   buildBudget,
   firstIncompleteStep,
   initialState,
+  isImportDraft,
+  mergeImportedItems,
+  okAmount,
+  skipStep,
+  stateFromDraft,
   latestEarlierDay,
   mainIncome,
   nextAnnualDate,
@@ -322,7 +327,7 @@ describe('buildBudget', () => {
       earlier: { amount: fictionalBudget().checkpoints[0]!.amount, date: '2026-10-15' },
     };
     expect(firstIncompleteStep(state, '2026-11-15')).toBeUndefined();
-    const built = buildBudget(state, '2026-11-15');
+    const built = buildBudget({ ...state, monthStart: { mode: 'first', day: 1 } }, '2026-11-15');
     const fiction = fictionalBudget();
     expect(validateBudgetData(built)).toEqual([]);
     expect(built.checkpoints.map((c) => [c.date, c.amount]).sort()).toEqual(
@@ -359,7 +364,10 @@ describe('buildBudget', () => {
   it('starts the month on the salary day when asked', () => {
     const s = { ...briefState(), monthStart: { mode: 'salary' as const, day: 28 } };
     expect(buildBudget(s, TODAY).budget.periodStartDay).toBe(28);
-    expect(buildBudget(briefState(), TODAY).budget.periodStartDay).toBe(1);
+    expect(
+      buildBudget({ ...briefState(), monthStart: { mode: 'first', day: 1 } }, TODAY).budget
+        .periodStartDay,
+    ).toBe(1);
   });
   it('gives variable items no day and fixed items their day', () => {
     const d = buildBudget(briefState(), TODAY);
@@ -666,5 +674,165 @@ describe('draft reading', () => {
     expect(s.currency).toEqual(EUR);
     expect(s.earlier).toBeNull();
     expect(s.ends).toEqual({ b: '2027-01-31' });
+  });
+});
+
+const importItem = (n: number, amount = 1234) => ({
+  id: `imported-${n}`,
+  label: `Imported ${n}`,
+  category: 'imported',
+  type: 'recurring',
+  periodicity: 'monthly',
+  start: '2026-11-01',
+  versions: [{ effectiveFrom: '2026-11-01', amount }],
+});
+const importDraft = (n = 2) => ({
+  step: 'import',
+  state: {
+    items: Array.from({ length: n }, (_, i) => importItem(i + 1)),
+    needsDay: Array.from({ length: n }, (_, i) => `imported-${i + 1}`),
+  },
+});
+
+describe('import draft', () => {
+  it('opens at the fixed charges', () => {
+    expect(sanitizeStep('import')).toBe('fixed-charges');
+    expect(isImportDraft(importDraft())).toBe(true);
+    expect(isImportDraft({ step: 'income' })).toBe(false);
+  });
+  it('turns each imported item into a charge whose day is missing', () => {
+    const s = stateFromDraft(importDraft(), 'fr-FR');
+    expect(s.charges).toEqual([
+      {
+        id: 'imported-1',
+        label: 'Imported 1',
+        category: 'imported',
+        amount: 1234,
+        day: 1,
+        periodicity: 'monthly',
+        needsDay: true,
+      },
+      expect.objectContaining({ id: 'imported-2', needsDay: true }),
+    ]);
+  });
+  it('requires a day for each flagged charge, then accepts it', () => {
+    let s = stateFromDraft(importDraft(), 'fr-FR');
+    expect(validateStep('fixed-charges', s, TODAY)).toEqual(['charge-day-missing']);
+    expect(firstIncompleteStep(s, TODAY)).toBe('balance');
+    s = upsertCharge(s, { ...s.charges[0]!, day: 7, needsDay: undefined });
+    s = upsertCharge(s, { ...s.charges[1]!, day: 9, needsDay: undefined });
+    expect(validateStep('fixed-charges', s, TODAY)).toEqual([]);
+  });
+  it('keeps the existing answers and replaces an earlier import', () => {
+    let s = { ...briefState() };
+    s = mergeImportedItems(s, importDraft(2).state);
+    expect(s.balance).toBe(120000);
+    expect(s.charges.filter((c) => c.category === 'imported')).toHaveLength(2);
+    s = mergeImportedItems(s, importDraft(1).state);
+    expect(s.charges.filter((c) => c.id.startsWith('imported-'))).toHaveLength(1);
+    expect(s.charges.find((c) => c.id === 'rent')).toBeDefined();
+  });
+  it('keeps answers carried by the draft state itself', () => {
+    const s = stateFromDraft(
+      { step: 'import', state: { ...briefState(), ...importDraft(1).state } },
+      'fr-FR',
+    );
+    expect(s.balance).toBe(120000);
+    expect(s.charges.some((c) => c.id === 'imported-1' && c.needsDay)).toBe(true);
+  });
+  it('ignores damaged items', () => {
+    const s = mergeImportedItems(initialState(), { items: [null, { id: 3 }, 'x'], needsDay: 4 });
+    expect(s.charges).toEqual([]);
+  });
+  it('keeps the imported category in the budget', () => {
+    let s = briefState();
+    s = mergeImportedItems(s, importDraft(1).state);
+    s = upsertCharge(s, {
+      ...s.charges.find((c) => c.id === 'imported-1')!,
+      day: 3,
+      needsDay: undefined,
+    });
+    const d = buildBudget(s, TODAY);
+    expect(d.items.find((i) => i.id === 'imported-1')).toMatchObject({
+      category: 'imported',
+      dayOfMonth: 3,
+    });
+    expect(validateBudgetData(d)).toEqual([]);
+  });
+  it('reads back the flag from a stored draft', () => {
+    const s = stateFromDraft(importDraft(1), 'fr-FR');
+    expect(sanitizeState(JSON.parse(JSON.stringify(s))).charges[0]!.needsDay).toBe(true);
+  });
+});
+
+describe('skipping a step', () => {
+  it('discards a partial earlier balance', () => {
+    const s = skipStep(
+      { ...briefState(), earlier: { amount: 5, date: '2026-11-27' } },
+      'provision',
+      TODAY,
+    );
+    expect(s.earlier).toBeNull();
+    expect(firstIncompleteStep(s, TODAY)).toBeUndefined();
+  });
+  it('discards the sharing answers, even incomplete ones', () => {
+    let s = setShare(briefState(), 'rent', 5000);
+    s = { ...s, sharing: { ...s.sharing, enabled: true, person: '' } };
+    expect(validateStep('sharing', s, TODAY)).toEqual(['share-person-missing']);
+    s = skipStep(s, 'sharing', TODAY);
+    expect(s.sharing).toMatchObject({ enabled: false, shares: [] });
+    expect(validateStep('sharing', s, TODAY)).toEqual([]);
+  });
+  it('drops invalid annual expenses, envelopes and end dates', () => {
+    let s = briefState();
+    s = upsertAnnual(s, {
+      id: 'bad',
+      label: '',
+      category: 'x',
+      amount: 0,
+      month: 1,
+      day: 1,
+      spread: null,
+    });
+    s = upsertVariable(s, { id: 'badv', label: 'x', category: 'x', amount: -1 });
+    s = setEnd(s, 'rent', '2020-01-31');
+    expect(skipStep(s, 'annual', TODAY).annuals).toEqual([]);
+    expect(skipStep(s, 'variable', TODAY).variables.map((v) => v.id)).not.toContain('badv');
+    expect(skipStep(s, 'loans', TODAY).ends).toEqual({});
+  });
+  it('never creates a checkpoint from a skipped provision step', () => {
+    const s = skipStep(
+      { ...briefState(), earlier: { amount: 5, date: '2026-01-01' } },
+      'provision',
+      TODAY,
+    );
+    expect(buildBudget(s, TODAY).checkpoints.map((c) => c.id)).toEqual(['cp-start']);
+  });
+  it('turns the lock and the reminder off', () => {
+    expect(skipStep(briefState(), 'lock', TODAY).lock).toBe('none');
+    expect(skipStep(briefState(), 'reminder', TODAY).reminder.enabled).toBe(false);
+  });
+});
+
+describe('budget details', () => {
+  it('takes the month start from the main income day in salary mode', () => {
+    const s = { ...briefState(), monthStart: { mode: 'salary' as const, day: 1 } };
+    expect(buildBudget(s, TODAY).budget.periodStartDay).toBe(28);
+    expect(
+      buildBudget({ ...s, monthStart: { mode: 'first', day: 1 } }, TODAY).budget.periodStartDay,
+    ).toBe(1);
+  });
+  it('caps amounts like the validator', () => {
+    expect(okAmount(10 ** 11 - 1)).toBe(true);
+    expect(okAmount(10 ** 11)).toBe(false);
+    expect(okAmount(0)).toBe(false);
+  });
+  it('keeps the reminder permission outcome in the draft', () => {
+    const s = {
+      ...briefState(),
+      reminder: { enabled: true, day: 3, permission: 'denied' as const },
+    };
+    expect(sanitizeState(JSON.parse(JSON.stringify(s))).reminder.permission).toBe('denied');
+    expect(sanitizeState({ reminder: { permission: 'x' } }).reminder.permission).toBeUndefined();
   });
 });

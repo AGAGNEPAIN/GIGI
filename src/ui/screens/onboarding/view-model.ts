@@ -215,7 +215,8 @@ export function myParts(state: OnboardingState): { id: string; label: string; am
   for (const share of state.sharing.shares) {
     const item =
       state.charges.find((c) => c.id === share.itemId) ??
-      state.variables.find((c) => c.id === share.itemId);
+      state.variables.find((c) => c.id === share.itemId) ??
+      state.annuals.find((c) => c.id === share.itemId);
     if (!item) continue;
     const mine = Money.fromMinorUnits(item.amount).allocate([
       myShareBp(share),
