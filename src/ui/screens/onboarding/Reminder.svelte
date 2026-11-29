@@ -10,21 +10,8 @@
   const reminder = $derived(session.state.reminder);
   let picking = $state(false);
 
-  /**
-   * The explanation is on this screen; the phone's permission is asked only now, when the user goes on with the
-   * reminder on. A refusal does not stop anything: the app goes on without notifications.
-   */
-  async function proceed() {
-    if (reminder.enabled) {
-      const permission = await session.app.native.notifications.requestPermission();
-      // The reminder itself is scheduled when the onboarding is finished, and only if the permission was granted.
-      session.change((s) => ({
-        ...s,
-        reminder: { ...s.reminder, permission: permission === 'granted' ? 'granted' : 'denied' },
-      }));
-    }
-    await session.next('reminder');
-  }
+  // The reminder is a banner in the app (no permission): going on just keeps the day, stored when the onboarding ends.
+  const proceed = () => session.next('reminder');
   const skip = () => session.skip('reminder');
 </script>
 

@@ -169,7 +169,7 @@ export interface OnboardingState {
   sharing: { enabled: boolean; person: string; shares: ShareEntry[] };
   /** Optional earlier balance (provision priming). */
   earlier: { amount: number; date: Day } | null;
-  reminder: { enabled: boolean; day: number; permission?: 'granted' | 'denied' };
+  reminder: { enabled: boolean; day: number };
   /** Counter for the ids of new entries. */
   seq: number;
   /** Ids of items of an existing budget that the onboarding does not manage (new ids never reuse them). */
@@ -880,8 +880,6 @@ export function stateFromBudget(
     reminder: {
       enabled: settings.reminderDay !== undefined,
       day: settings.reminderDay ?? 1,
-      // A stored reminder day only exists when the notification permission was granted.
-      ...(settings.reminderDay !== undefined ? { permission: 'granted' as const } : {}),
     },
     reservedIds: [
       ...data.items.filter((i) => !isManagedItem(i)).map((i) => i.id),
@@ -982,9 +980,6 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
     reminder: {
       enabled: reminder.enabled !== false,
       day: int(reminder.day, 1),
-      ...(reminder.permission === 'granted' || reminder.permission === 'denied'
-        ? { permission: reminder.permission }
-        : {}),
     },
     seq: Math.max(1, int(raw.seq, 1)),
     reservedIds: Array.isArray(raw.reservedIds)

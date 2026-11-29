@@ -76,7 +76,7 @@ export function sampleAnswers(): OnboardingState {
   s = {
     ...s,
     earlier: { amount, date },
-    reminder: { enabled: true, day: 1, permission: 'granted' },
+    reminder: { enabled: true, day: 1 },
   };
   return { ...s, savedAt: '2026-11-28T21:14' };
 }

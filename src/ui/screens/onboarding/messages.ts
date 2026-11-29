@@ -300,10 +300,12 @@ export const onboardingFr: Record<string, string> = {
     'Une fois par mois, GIGI vous demande votre solde réel pour garder des prévisions fiables.',
   'onboarding.reminder.toggle': 'Me rappeler chaque mois',
   'onboarding.reminder.on': 'Le',
-  'onboarding.reminder.dayValue': '{day} du mois, 9 h',
+  // changed: the reminder is a banner in the app, not a 9 h notification
+  'onboarding.reminder.dayValue': '{day} du mois',
   'onboarding.reminder.sheetTitle': 'Jour du rappel',
+  // changed: honest about where the reminder shows
   'onboarding.reminder.note':
-    'Aucun compte, aucune synchronisation : le rappel est local, sur votre téléphone.',
+    'Aucun compte, aucune synchronisation : le rappel s’affiche dans l’application, à son ouverture.',
   'onboarding.reminder.message': 'C’est le moment de mettre à jour votre solde.',
 
   // Step 13: review

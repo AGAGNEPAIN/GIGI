@@ -157,7 +157,8 @@ export class OnboardingSession {
       const lock = this.app.native.lock;
       if (s.lock === 'none') await lock.disable();
       else await lock.enable();
-      const reminderOn = s.reminder.enabled && s.reminder.permission === 'granted';
+      const reminderOn = s.reminder.enabled;
+      // No-op on the web (the home screen shows the reminder); the native build schedules a real one.
       if (reminderOn)
         await this.app.native.notifications.scheduleMonthlyReminder(
           s.reminder.day,

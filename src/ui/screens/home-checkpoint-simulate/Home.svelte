@@ -17,12 +17,18 @@
 
   const app = getApp();
   const data = $derived(app.data);
-  const view = $derived(data ? homeView(data, app.today, app.settings.lastBackupDay) : undefined);
+  const view = $derived(
+    data
+      ? homeView(data, app.today, app.settings.lastBackupDay, app.settings.reminderDay)
+      : undefined,
+  );
   const currency = $derived(data?.budget.currency ?? { code: 'EUR', exponent: 2 });
   const negativeWord = $derived(t('common.negativeWord'));
   const banners = $derived(
     view !== undefined &&
-      (view.staleBalanceDays !== undefined || view.staleBackupDays !== undefined),
+      (view.reminderDue ||
+        view.staleBalanceDays !== undefined ||
+        view.staleBackupDays !== undefined),
   );
   const tone = $derived(view?.overdraft ? 'coral' : 'yellow');
 
@@ -79,7 +85,11 @@
   </div>
 
   {#if view}
-    {#if view.staleBalanceDays !== undefined}
+    {#if view.reminderDue}
+      <Banner actionLabel={t('hcs.home.reminderAction')} onaction={() => router.go('/checkpoint')}>
+        {t('hcs.home.reminder')}
+      </Banner>
+    {:else if view.staleBalanceDays !== undefined}
       <Banner
         tone="warning"
         actionLabel={t('hcs.home.staleBalanceAction')}

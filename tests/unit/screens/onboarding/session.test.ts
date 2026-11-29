@@ -102,7 +102,7 @@ describe('onboarding session', () => {
     session.state = {
       ...sampleAnswers(),
       lock: 'pin',
-      reminder: { enabled: true, day: 4, permission: 'granted' },
+      reminder: { enabled: true, day: 4 },
     };
     expect(app.lock.enable).not.toHaveBeenCalled();
     await session.finish();
@@ -111,11 +111,11 @@ describe('onboarding session', () => {
     expect(app.notifications.scheduleMonthlyReminder).toHaveBeenCalledWith(4, expect.any(String));
     expect(app.settings).toMatchObject({ lockEnabled: true, reminderDay: 4 });
   });
-  it('stores no reminder day when the permission was not granted', async () => {
+  it('stores no reminder day when the reminder is off', async () => {
     const { app, session } = make();
     session.state = {
       ...sampleAnswers(),
-      reminder: { enabled: true, day: 4, permission: 'denied' },
+      reminder: { enabled: false, day: 4 },
     };
     await session.finish();
     expect(app.notifications.scheduleMonthlyReminder).not.toHaveBeenCalled();

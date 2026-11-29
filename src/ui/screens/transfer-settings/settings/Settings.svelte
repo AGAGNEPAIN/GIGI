@@ -50,10 +50,9 @@
     close();
   }
 
-  // Reminder: switching on first explains, then asks the system for permission.
+  // Reminder: switching on asks for the day; it shows as a banner on the home screen (no permission needed).
   const reminderOn = $derived(app.settings.reminderDay !== undefined);
   let reminderDay = $state(1);
-  let reminderDenied = $state(false);
   let reminderBusy = $state(false);
   async function askReminder(on: boolean): Promise<void> {
     error = undefined;
@@ -67,7 +66,6 @@
       return;
     }
     reminderDay = data?.budget.periodStartDay ?? 1;
-    reminderDenied = false;
     sheet = 'reminder';
   }
   async function enableReminder(): Promise<void> {
@@ -75,11 +73,6 @@
     reminderBusy = true;
     error = undefined;
     try {
-      const permission = await app.native.notifications.requestPermission();
-      if (permission !== 'granted') {
-        reminderDenied = true;
-        return;
-      }
       await app.native.notifications.scheduleMonthlyReminder(
         reminderDay,
         m('settings.reminder.message'),
@@ -203,6 +196,7 @@
             checked={reminderOn}
             onchange={askReminder}
           />
+          <p class="toggle-sub">{m('settings.reminder.sub')}</p>
         </div>
         <div class="toggle">
           <Toggle
@@ -330,7 +324,6 @@
     >
       <p class="hint">{m('settings.reminder.explain')}</p>
       <DayGrid label={m('settings.reminder.day')} bind:value={reminderDay} />
-      {#if reminderDenied}<Note role="alert">{m('settings.reminder.denied')}</Note>{/if}
       {#if error}<Note role="alert">{m(error)}</Note>{/if}
       <Button disabled={reminderBusy} onclick={enableReminder}>
         {m('settings.reminder.enable')}
@@ -373,6 +366,12 @@
   .toggle {
     padding: 0 1rem;
     border-top: 2px solid var(--separator);
+  }
+  .toggle-sub {
+    margin: -0.25rem 0 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
   }
   .backup {
     background: var(--card);
