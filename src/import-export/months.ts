@@ -51,21 +51,27 @@ export function parseMonth(value: unknown, opts: MonthOptions = {}): Month | und
       ? monthOf(fromDayNumber(Math.floor(value) - 25569))
       : undefined;
   if (typeof value !== 'string') return undefined;
-  const s = value.trim().toLowerCase().replace(/ /g, ' ');
+  const s = value
+    .trim()
+    .toLowerCase()
+    .replace(/\u00a0/g, ' ');
   let m = /^(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?(?:[t ].*)?$/.exec(s);
   if (m) return valid(Number(m[1]), Number(m[2]), m[3] === undefined ? undefined : Number(m[3]));
   m = /^(\d{1,2})[/.-](\d{4})$/.exec(s);
   if (m) return valid(Number(m[2]), Number(m[1]));
   m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(s);
   if (m) {
-    let [a, b] = [Number(m[1]), Number(m[2])];
-    if (a > 12 && b <= 12)
-      [a, b] = [b, a]; // clearly day-first
-    else if (b > 12 && a <= 12)
-      [a, b] = [a, b]; // clearly month-first
-    else if (opts.dayFirst ?? true) [a, b] = [b, a];
-    // here a = month, b = day
-    return valid(Number(m[3]), a, b);
+    const first = Number(m[1]);
+    const second = Number(m[2]);
+    let month: number;
+    let day: number;
+    if (first > 12)
+      [day, month] = [first, second]; // clearly day-first
+    else if (second > 12)
+      [month, day] = [first, second]; // clearly month-first
+    else if (opts.dayFirst ?? true) [day, month] = [first, second];
+    else [month, day] = [first, second];
+    return valid(Number(m[3]), month, day);
   }
   m = /^([a-zéûèà]+)\.?(?:\s*([-/])\s*|\s*(')|\s+)(\d{4}|\d{2})$/.exec(s);
   if (m) {
