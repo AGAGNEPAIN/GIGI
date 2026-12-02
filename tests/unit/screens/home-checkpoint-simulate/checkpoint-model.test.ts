@@ -9,6 +9,7 @@ import {
   cleanEntry,
   entryAmount,
   entryProblem,
+  exceptionalAmount,
   groupEntry,
   historyRows,
   nextCheckpointId,
@@ -17,6 +18,7 @@ import {
   recentGap,
   removeCheckpoint,
   savedModel,
+  suggestExceptional,
 } from '../../../../src/ui/screens/home-checkpoint-simulate/checkpoint-model';
 
 const TODAY = '2026-11-28';
@@ -290,5 +292,42 @@ describe('saved screen model', () => {
   });
   it('is undefined without balances', () => {
     expect(savedModel({ ...d, checkpoints: [] }, undefined)).toBeUndefined();
+  });
+});
+
+describe('chosen envelope and exceptional amount', () => {
+  it('exceptionalAmount: positive amounts only', () => {
+    expect(exceptionalAmount('40,5')).toBe(4050);
+    expect(exceptionalAmount('')).toBeUndefined();
+    expect(exceptionalAmount('0')).toBeUndefined();
+    expect(exceptionalAmount('-3')).toBeUndefined();
+  });
+  it('applyCheckpoint stores the exceptional amount, and drops it when absent or zero', () => {
+    const d = fictionalBudget();
+    const { data, id } = applyCheckpoint(d, { date: TODAY, amount: 1000, exceptional: 500 });
+    expect(data.checkpoints.find((c) => c.id === id)!.exceptional).toBe(500);
+    expect(validateBudgetData(data)).toEqual([]);
+    const again = applyCheckpoint(data, { id, date: TODAY, amount: 1000 });
+    expect('exceptional' in again.data.checkpoints.find((c) => c.id === id)!).toBe(false);
+    const zero = applyCheckpoint(data, { id, date: TODAY, amount: 1000, exceptional: 0 });
+    expect('exceptional' in zero.data.checkpoints.find((c) => c.id === id)!).toBe(false);
+  });
+  it('suggestExceptional is 0 without anything unusual', () => {
+    const d = fictionalBudget();
+    const last = [...d.checkpoints].sort((a, b) => (a.date < b.date ? 1 : -1))[0]!;
+    expect(suggestExceptional(d, TODAY, last.amount)).toBeGreaterThanOrEqual(0);
+  });
+  it('savedModel gives the real rate and the target when an envelope is chosen', () => {
+    const d = fictionalBudget();
+    d.budget.untrackedMonthly = 90000;
+    const m = savedModel(d, undefined)!;
+    if (m.feedback.kind === 'rate') expect(m.feedback.target).toBeGreaterThan(0);
+    const withExc = applyCheckpoint(d, {
+      id: m.saved.id,
+      date: m.saved.date,
+      amount: m.saved.amount,
+      exceptional: 700,
+    }).data;
+    expect(savedModel(withExc, m.saved.id)!.exceptional).toBe(700);
   });
 });

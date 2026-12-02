@@ -1,8 +1,9 @@
 import {
   addDays,
   addMonths,
-  dailyRate,
   diffDays,
+  projectionRate,
+  untrackedBetween,
   flowBetween,
   latestCheckpoint,
   lowPoint,
@@ -67,10 +68,10 @@ export function riskyMonthModel(
   if (points.length === 0) return undefined;
   const low = lowPoint(points);
 
-  const rate = dailyRate(d);
+  const rate = projectionRate(d, low.date);
   const flow = flowBetween(d, anchor.date, low.date);
   const days = diffDays(anchor.date, low.date);
-  const untracked = Math.round(rate.rate * days);
+  const untracked = untrackedBetween(d, anchor.date, low.date);
   const incomeOccurrences = occurrencesBetween(d, addDays(anchor.date, 1), low.date).filter(
     (o) => o.nature === 'income' || o.nature === 'reimbursement',
   );

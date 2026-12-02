@@ -3,6 +3,7 @@ import {
   addMonths,
   curve,
   dailyRate,
+  projectionRate,
   diffDays,
   endOfMonth,
   lowPoint,
@@ -252,7 +253,7 @@ export function reviewSummary(
   existing?: BudgetData,
 ): ReviewSummary {
   const data = buildBudget(state, today, existing);
-  const rate = dailyRate(data);
+  const rate = projectionRate(data, today);
   const points = curve(data, 12);
   const low = points.length ? lowPoint(points) : { date: today, balance: state.balance ?? 0 };
   return {

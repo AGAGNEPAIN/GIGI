@@ -1,4 +1,6 @@
-import { diffDays, shiftMonths, type Day } from './dates';
+import { addDays, diffDays, shiftMonths, startOfMonth, type Day } from './dates';
+import { Money } from './money';
+import { daysInPeriod, periodEnd, periodOf, periodStart, periodsBetween } from './periods';
 import { flowBetween } from './recurrence';
 import type { BudgetData, Checkpoint } from './types';
 
@@ -37,9 +39,15 @@ export function sortCheckpoints(cps: Checkpoint[]): Checkpoint[] {
 /** Checkpoints kept for measuring: an interval shorter than 7 days is merged with the next one. */
 export function effectiveCheckpoints(cps: Checkpoint[]): Checkpoint[] {
   const out: Checkpoint[] = [];
+  // An exceptional amount declared on a dropped checkpoint moves to the next kept one.
+  let pending = 0;
   for (const p of sortCheckpoints(cps)) {
     const prev = out.at(-1);
-    if (!prev || diffDays(prev.date, p.date) >= MIN_INTERVAL_DAYS) out.push(p);
+    if (!prev || diffDays(prev.date, p.date) >= MIN_INTERVAL_DAYS) {
+      const total = (p.exceptional ?? 0) + pending;
+      out.push(total > 0 ? { ...p, exceptional: total } : p);
+      pending = 0;
+    } else pending += p.exceptional ?? 0;
   }
   return out;
 }
@@ -51,7 +59,8 @@ export function measures(d: BudgetData): Measure[] {
     const a = eff[i - 1]!;
     const b = eff[i]!;
     const days = diffDays(a.date, b.date);
-    const untracked = expectedBalance(d, a.date, a.amount, b.date) - b.amount;
+    const untracked =
+      expectedBalance(d, a.date, a.amount, b.date) - b.amount - (b.exceptional ?? 0);
     out.push({ from: a.date, to: b.date, days, untracked, rate: untracked / days });
   }
   return out;
@@ -95,14 +104,19 @@ export interface BalanceAssessment {
 }
 
 /** Guard rail on entry: is the balance plausible? (more than 3 times the median measured rate asks for confirmation) */
-export function assessBalance(d: BudgetData, date: Day, amount: number): BalanceAssessment {
+export function assessBalance(
+  d: BudgetData,
+  date: Day,
+  amount: number,
+  exceptional = 0,
+): BalanceAssessment {
   const prev = sortCheckpoints(d.checkpoints)
     .filter((p) => p.date < date)
     .at(-1);
   if (!prev) return { state: 'first', entered: amount };
   const days = diffDays(prev.date, date);
   const expected = expectedBalance(d, prev.date, prev.amount, date);
-  const untracked = expected - amount;
+  const untracked = expected - amount - exceptional;
   const base = { entered: amount, expected, untracked, days };
   if (days < MIN_INTERVAL_DAYS) return { state: 'recent', ...base };
   const windowStart = shiftMonths(prev.date, -WINDOW_MONTHS);
@@ -114,4 +128,78 @@ export function assessBalance(d: BudgetData, date: Day, amount: number): Balance
   // Too low OR too high (typo): the implied untracked rate is far from the usual one.
   if (med > 0 && Math.abs(untracked / days) > 3 * med) return { state: 'unusual', ...base };
   return { state: 'consistent', ...base };
+}
+
+export interface ProjectionRate {
+  /** Minor units per day (a float). */
+  rate: number;
+  active: boolean;
+  /** 'chosen' = the envelope set by the user; 'measured' = median of the past; 'none' = no provision. */
+  source: 'chosen' | 'measured' | 'none';
+  reason?: Rate['reason'];
+}
+
+/** The chosen monthly envelope when the provision is on and an amount was set. */
+export function chosenEnvelope(d: BudgetData): number | undefined {
+  return d.budget.provisionEnabled ? d.budget.untrackedMonthly : undefined;
+}
+
+/**
+ * Daily untracked-spending rate used to PROJECT (and to show as the "provision used") on `day`: the chosen envelope
+ * divided by the days of the budget period containing `day`, else the measured median. `dailyRate` stays the past.
+ */
+export function projectionRate(d: BudgetData, day?: Day): ProjectionRate {
+  if (!d.budget.provisionEnabled)
+    return { rate: 0, active: false, source: 'none', reason: 'disabled' };
+  const envelope = d.budget.untrackedMonthly;
+  if (envelope !== undefined) {
+    const at =
+      day ?? sortCheckpoints(d.checkpoints).at(-1)?.date ?? startOfMonth(d.budget.startMonth);
+    const p = d.budget.periodStartDay;
+    return { rate: envelope / daysInPeriod(periodOf(at, p), p), active: true, source: 'chosen' };
+  }
+  const r = dailyRate(d);
+  return {
+    rate: r.rate,
+    active: r.active,
+    source: r.active ? 'measured' : 'none',
+    reason: r.reason,
+  };
+}
+
+/**
+ * Chosen envelope spent per day in (after, until] (positive amounts): the envelope of each budget period is spread
+ * uniformly over its days, like a variable item, so each full period totals exactly the envelope.
+ */
+export function envelopeDaily(
+  d: BudgetData,
+  after: Day,
+  until: Day,
+): { date: Day; amount: number }[] {
+  const envelope = chosenEnvelope(d);
+  const from = addDays(after, 1);
+  if (envelope === undefined || envelope === 0 || from > until) return [];
+  const p = d.budget.periodStartDay;
+  const out: { date: Day; amount: number }[] = [];
+  for (const m of periodsBetween(from, until, p)) {
+    const start = periodStart(m, p);
+    const end = periodEnd(m, p);
+    const parts = Money.fromMinorUnits(envelope)
+      .allocate(Array(daysInPeriod(m, p)).fill(1))
+      .map((x) => x.minorUnits);
+    for (
+      let day = start < from ? from : start, k = diffDays(start, day);
+      day <= end && day <= until;
+      day = addDays(day, 1), k++
+    )
+      out.push({ date: day, amount: parts[k]! });
+  }
+  return out;
+}
+
+/** Untracked spending assumed by the projection in (after, until]: the chosen envelope, else the rounded measured rate. */
+export function untrackedBetween(d: BudgetData, after: Day, until: Day): number {
+  if (chosenEnvelope(d) !== undefined)
+    return envelopeDaily(d, after, until).reduce((a, e) => a + e.amount, 0);
+  return Math.round(dailyRate(d).rate * diffDays(after, until));
 }

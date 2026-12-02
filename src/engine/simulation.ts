@@ -1,6 +1,6 @@
 import { addDays, addMonths, clampedDay, dayOfMonthOf, monthOf, type Day } from './dates';
 import { Money } from './money';
-import { dailyRate } from './untracked';
+import { projectionRate } from './untracked';
 import { curve, latestCheckpoint, lowPoint, type Addition, type CurvePoint } from './projection';
 import type { BudgetData } from './types';
 
@@ -80,7 +80,7 @@ export function simulate(d: BudgetData, purchase: Purchase, horizonMonths = 12):
   const last = without.at(-1)!.date;
   const effectiveDate = purchase.date <= anchor.date ? addDays(anchor.date, 1) : purchase.date;
   const withPurchase = apply(without, additionsFor(purchase, effectiveDate, last));
-  const r = dailyRate(d);
+  const r = projectionRate(d, effectiveDate);
   const rate = Math.round(r.rate);
   const { minBalance, overdraft } = d.budget;
   const margin = 3 * rate; // "tight": less than 3 days of untracked spending above the minimum

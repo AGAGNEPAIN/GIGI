@@ -6,7 +6,7 @@
 
 **Savoir si l'on peut se le permettre, avant de le dépenser.**
 
-GIGI est une appli de budget personnel qui projette votre trésorerie mois après mois, à partir de votre dernier solde réel. Un chiffre central : *combien me restera-t-il, et quel sera mon point le plus bas ?*
+GIGI est une appli de budget personnel qui projette votre trésorerie mois après mois, à partir de votre dernier solde réel. Un chiffre central : _combien me restera-t-il, et quel sera mon point le plus bas ?_
 
 [![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -19,7 +19,7 @@ GIGI est une appli de budget personnel qui projette votre trésorerie mois aprè
 
 ## Pourquoi GIGI
 
-La plupart des applis de budget vous disent ce que vous avez dépensé. GIGI vous dit ce qui *va* se passer : une facture qui tombe le 5, un salaire le 28, vos dépenses courantes estimées sur le dernier mois, et le solde qui en résulte jour après jour.
+La plupart des applis de budget vous disent ce que vous avez dépensé. GIGI vous dit ce qui _va_ se passer : une facture qui tombe le 5, un salaire le 28, vos dépenses courantes estimées sur le dernier mois, et le solde qui en résulte jour après jour.
 
 Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas de compte à tenir. Vous saisissez peu, vous recalez de temps en temps, et l'appli fait le reste.
 
@@ -59,14 +59,14 @@ Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas de co
 
 ## Stack
 
-| Domaine | Choix |
-| --- | --- |
-| Interface | Svelte 5 + TypeScript, Vite 8 |
-| Calcul monétaire | dinero.js (montants en centimes, jamais en flottants) |
-| Import / export | read-excel-file, write-excel-file |
-| Polices | Space Grotesk et Inter (auto-hébergées) |
-| Tests | Vitest (unitaires, propriétés avec fast-check), Playwright (e2e, visuels, axe) |
-| Qualité | ESLint, Prettier, svelte-check |
+| Domaine          | Choix                                                                          |
+| ---------------- | ------------------------------------------------------------------------------ |
+| Interface        | Svelte 5 + TypeScript, Vite 8                                                  |
+| Calcul monétaire | dinero.js (montants en centimes, jamais en flottants)                          |
+| Import / export  | read-excel-file, write-excel-file                                              |
+| Polices          | Space Grotesk et Inter (auto-hébergées)                                        |
+| Tests            | Vitest (unitaires, propriétés avec fast-check), Playwright (e2e, visuels, axe) |
+| Qualité          | ESLint, Prettier, svelte-check                                                 |
 
 ## Démarrer
 
@@ -87,15 +87,15 @@ http://localhost:5173/?seed=fiction&today=2026-11-28#/home
 
 ### Commandes utiles
 
-| Commande | Effet |
-| --- | --- |
-| `npm run dev` | Serveur de développement |
-| `npm run build` | Build de production dans `dist/` |
-| `npm run preview:lan` | Prévisualisation accessible sur le réseau local |
-| `npm run test:unit` | Tests unitaires du moteur et de l'import / export |
-| `npm run test:e2e` | Parcours complets dans un navigateur |
-| `npm run test:visual` | Comparaison des écrans avec les maquettes |
-| `npm test` | Lint, format, types, tous les tests |
+| Commande              | Effet                                             |
+| --------------------- | ------------------------------------------------- |
+| `npm run dev`         | Serveur de développement                          |
+| `npm run build`       | Build de production dans `dist/`                  |
+| `npm run preview:lan` | Prévisualisation accessible sur le réseau local   |
+| `npm run test:unit`   | Tests unitaires du moteur et de l'import / export |
+| `npm run test:e2e`    | Parcours complets dans un navigateur              |
+| `npm run test:visual` | Comparaison des écrans avec les maquettes         |
+| `npm test`            | Lint, format, types, tous les tests               |
 
 ## Installer sur un téléphone
 

@@ -65,6 +65,8 @@ export function validateBudgetData(x: unknown): string[] {
       issues.push('budget.overdraft: integer >= 0 expected');
     if (typeof b.provisionEnabled !== 'boolean')
       issues.push('budget.provisionEnabled: boolean expected');
+    if (b.untrackedMonthly !== undefined && !(isInt(b.untrackedMonthly) && b.untrackedMonthly >= 0))
+      issues.push('budget.untrackedMonthly: integer >= 0 expected');
   }
 
   const arrays = ['items', 'incomes', 'checkpoints', 'closedMonths', 'events', 'actuals'] as const;
@@ -112,6 +114,8 @@ export function validateBudgetData(x: unknown): string[] {
     x.checkpoints.forEach((p: unknown, i: number) => {
       if (!isObj(p) || typeof p.id !== 'string' || !isDay(p.date) || !isInt(p.amount))
         issues.push(`checkpoints[${i}]: { id, date, amount } expected`);
+      else if (p.exceptional !== undefined && !(isInt(p.exceptional) && p.exceptional > 0))
+        issues.push(`checkpoints[${i}].exceptional: integer > 0 expected`);
     });
   if (Array.isArray(x.closedMonths))
     x.closedMonths.forEach((m: unknown, i: number) => {

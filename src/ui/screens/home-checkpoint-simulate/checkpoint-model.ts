@@ -1,6 +1,10 @@
 import {
   assessBalance,
+  chosenEnvelope,
   dailyRate,
+  measures,
+  median,
+  projectionRate,
   effectiveCheckpoints,
   type BalanceAssessment,
   type BudgetData,
@@ -99,8 +103,9 @@ export function assessEntry(
   date: Day,
   amount: number,
   editingId?: string,
+  exceptional = 0,
 ): BalanceAssessment {
-  return assessBalance(kept(d, editingId), date, amount);
+  return assessBalance(kept(d, editingId), date, amount, exceptional);
 }
 
 /** Days between the last kept balance and `date` when it is less than 7 days, else undefined. */
@@ -127,12 +132,23 @@ export function nextCheckpointId(d: BudgetData): string {
  */
 export function applyCheckpoint(
   d: BudgetData,
-  cp: { id?: string; date: Day; amount: number },
+  cp: { id?: string; date: Day; amount: number; exceptional?: number },
 ): { data: BudgetData; id: string } {
   const id = cp.id ?? nextCheckpointId(d);
   const kept = d.checkpoints.filter((c) => c.id !== id && c.date !== cp.date);
   return {
-    data: { ...d, checkpoints: [...kept, { id, date: cp.date, amount: cp.amount }] },
+    data: {
+      ...d,
+      checkpoints: [
+        ...kept,
+        {
+          id,
+          date: cp.date,
+          amount: cp.amount,
+          ...(cp.exceptional ? { exceptional: cp.exceptional } : {}),
+        },
+      ],
+    },
     id,
   };
 }
@@ -149,7 +165,8 @@ export function historyRows(d: BudgetData): Checkpoint[] {
 }
 
 export type SavedFeedback =
-  | { kind: 'rate'; perDay: number }
+  /** `perDay`: spent per day over the last measured interval; `target`: the chosen envelope's daily figure, when there is one. */
+  | { kind: 'rate'; perDay: number; target?: number }
   | { kind: 'recent' }
   | { kind: 'disabled' }
   | { kind: 'not-estimated' };
@@ -157,6 +174,8 @@ export type SavedFeedback =
 export interface SavedModel {
   saved: Checkpoint;
   feedback: SavedFeedback;
+  /** Exceptional spending declared on this balance (minor units), not counted in the rate. */
+  exceptional?: number;
 }
 
 /**
@@ -170,10 +189,40 @@ export function savedModel(d: BudgetData, id: string | undefined): SavedModel | 
   if (!saved) return undefined;
   const isKept = effectiveCheckpoints(ordered).some((c) => c.id === saved.id);
   const rate = dailyRate(d);
+  const measure = measures(d).find((m) => m.to === saved.date);
   let feedback: SavedFeedback;
   if (!isKept) feedback = { kind: 'recent' };
+  else if (chosenEnvelope(d) !== undefined && measure)
+    feedback = {
+      kind: 'rate',
+      perDay: Math.round(measure.rate),
+      target: Math.round(projectionRate(d, saved.date).rate),
+    };
   else if (rate.active) feedback = { kind: 'rate', perDay: Math.round(rate.rate) };
   else if (rate.reason === 'disabled') feedback = { kind: 'disabled' };
   else feedback = { kind: 'not-estimated' };
-  return { saved, feedback };
+  return { saved, feedback, ...(saved.exceptional ? { exceptional: saved.exceptional } : {}) };
+}
+
+/** A declared exceptional amount (minor units): positive, else undefined (blank, zero or negative means none). */
+export function exceptionalAmount(text: string): number | undefined {
+  const n = entryAmount(text);
+  return n !== undefined && n > 0 ? n : undefined;
+}
+
+/**
+ * Suggested exceptional amount for an unusual balance: what was spent beyond the usual rhythm (median measure) over
+ * the interval, rounded; 0 when nothing stands out or there is no earlier balance.
+ */
+export function suggestExceptional(
+  d: BudgetData,
+  date: Day,
+  amount: number,
+  editingId?: string,
+): number {
+  const k = kept(d, editingId);
+  const a = assessBalance(k, date, amount);
+  if (a.untracked === undefined || a.days === undefined) return 0;
+  const habit = median(measures(k).map((m) => m.rate)) * a.days;
+  return Math.max(0, Math.round(a.untracked - Math.max(0, habit)));
 }

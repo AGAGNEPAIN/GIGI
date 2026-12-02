@@ -60,6 +60,8 @@ export const homeCheckpointSimulateFr = {
   'hcs.today.detailHide': 'Masquer le détail', // added
   'hcs.today.detailBody':
     'Dont {rate} par jour de dépenses courantes prévues (déjà comptées dans vos prévisions) et {room} par jour de marge en plus.', // added
+  'hcs.today.detailBodyChosen':
+    'Dont {rate} par jour de votre enveloppe de vie courante (déjà comptée dans vos prévisions) et {room} par jour de marge en plus.',
   'hcs.today.notEstimated':
     'Vos dépenses non suivies ne sont pas encore estimées : le chiffre ci-dessus est moins fiable.', // added
   'hcs.today.belowMinimum':
@@ -127,6 +129,11 @@ export const homeCheckpointSimulateFr = {
   'hcs.checkpoint.validate': 'Valider mon solde',
   'hcs.checkpoint.errorEmpty': 'Saisissez un montant.', // added
   'hcs.checkpoint.sameDay': 'Vous avez déjà un solde à cette date : il sera remplacé par celui-ci.', // added
+  'hcs.checkpoint.exceptionalAdd': 'Ajouter une dépense exceptionnelle',
+  'hcs.checkpoint.exceptionalField': 'Dépense exceptionnelle',
+  'hcs.checkpoint.exceptionalHint':
+    'Un achat hors du quotidien (réparation, voyage…) : il n’est pas compté dans votre rythme de dépenses.',
+  'hcs.checkpoint.exceptionalRemove': 'Retirer la dépense exceptionnelle',
   'hcs.checkpoint.errorFuture': 'Choisissez une date qui n’est pas dans le futur.', // added
 
   // Confirm
@@ -138,6 +145,8 @@ export const homeCheckpointSimulateFr = {
   'hcs.confirm.gap': '{amount} d’écart',
   'hcs.confirm.note':
     'Si ce montant est juste, GIGI l’utilisera tel quel. Vous pouvez aussi le corriger.',
+  'hcs.confirm.exceptional': 'Il y a eu une dépense exceptionnelle',
+  'hcs.confirm.exceptionalField': 'Montant exceptionnel',
   'hcs.confirm.yes': 'Oui, ce solde est correct',
   'hcs.confirm.no': 'Non, je corrige',
 
@@ -154,6 +163,9 @@ export const homeCheckpointSimulateFr = {
   'hcs.saved.recentBody':
     'Ce solde est à moins de 7 jours du précédent : GIGI le regroupe avec votre prochain solde pour mesurer vos dépenses non suivies.', // added
   'hcs.saved.disabled': 'La provision des dépenses non suivies est désactivée dans les réglages.', // added
+  'hcs.saved.target': '{actual} par jour dépensés pour {target} par jour visés',
+  'hcs.saved.targetSpoken': 'Dépensé : {actual} par jour. Visé : {target} par jour.',
+  'hcs.saved.exceptional': 'dont {amount} d’exceptionnel, non comptés',
   'hcs.saved.history': 'Historique de vos soldes',
   'hcs.saved.editLabel': 'Modifier le solde du {date}',
   'hcs.saved.deleteLabel': 'Supprimer le solde du {date}',
@@ -198,6 +210,8 @@ export const homeCheckpointSimulateFr = {
   'hcs.sim.noBalance': 'Indiquez d’abord votre solde réel pour voir le verdict.', // added
   'hcs.sim.tightHint': 'Marge faible : un imprévu suffirait à passer sous zéro.',
   'hcs.sim.spreadButton': 'Étaler l’achat',
+  'hcs.sim.basisChosen':
+    'Calcul basé sur votre enveloppe de vie courante : {amount} par jour de dépenses non suivies.',
   'hcs.sim.basis': 'Calcul basé sur {amount} par jour de dépenses non suivies.',
   'hcs.sim.unreliable.title': 'Résultat moins fiable.',
   'hcs.sim.unreliable.body':

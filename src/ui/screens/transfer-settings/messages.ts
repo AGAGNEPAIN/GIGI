@@ -159,6 +159,13 @@ const messages: Record<string, string> = {
   'settings.language.more': 'D’autres devises et langues viendront plus tard.',
   'settings.minBalance': 'Solde minimum de sécurité',
   'settings.minBalance.hint': 'GIGI vous prévient quand le solde prévu passe sous ce montant.',
+  'settings.living': 'Vie courante',
+  'settings.living.value': '{amount} par mois',
+  'settings.living.measured': 'Mesurée',
+  'settings.living.hint':
+    'Ce que vous dépensez chaque mois hors charges fixes (courses, sorties…). GIGI l’utilise pour vos prévisions.',
+  'settings.living.suggestion': 'Vos derniers mois : environ {amount}.',
+  'settings.living.remove': 'Revenir à la mesure',
   'settings.overdraft': 'Découvert autorisé',
   'settings.overdraft.hint': 'Le montant dont votre banque vous autorise à passer sous zéro.',
   'settings.monthStart': 'Jour de début de mois',

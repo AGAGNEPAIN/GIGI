@@ -1,5 +1,5 @@
 import {
-  dailyRate,
+  projectionRate,
   latestCheckpoint,
   type BudgetData,
   type CurvePoint,
@@ -49,6 +49,8 @@ export interface TodayModel {
   untrackedPerDay: number;
   /** False when no provision is estimated: the figures are then less reliable. */
   provisionActive: boolean;
+  /** Where the untracked rate comes from: the chosen envelope or the measure of the past. */
+  provisionSource: 'chosen' | 'measured' | 'none';
   upcoming: Upcoming[];
 }
 
@@ -60,7 +62,7 @@ export interface TodayModel {
 export function todayModel(d: BudgetData, today: Day): TodayModel | undefined {
   const tv = todayViewOrHorizon(d, today);
   if (!tv) return undefined;
-  const rate = dailyRate(d);
+  const rate = projectionRate(d, today);
   const belowMinimum = tv.lowPoint.balance < d.budget.minBalance;
   return {
     ceilingPerDay: belowMinimum ? 0 : tv.roomPerDay + (rate.active ? tv.dailyRate : 0),
@@ -72,6 +74,7 @@ export function todayModel(d: BudgetData, today: Day): TodayModel | undefined {
     lowPoint: tv.lowPoint,
     untrackedPerDay: tv.dailyRate,
     provisionActive: rate.active,
+    provisionSource: rate.source,
     upcoming: tv.upcoming,
   };
 }

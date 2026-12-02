@@ -176,6 +176,8 @@ export interface OnboardingState {
   sharing: { enabled: boolean; person: string; shares: ShareEntry[] };
   /** Optional earlier balance (provision priming). */
   earlier: { amount: number; date: Day } | null;
+  /** Optional chosen monthly amount for day-to-day spending (minor units); absent = measured from the balances. */
+  livingMonthly?: number;
   reminder: { enabled: boolean; day: number };
   /** Counter for the ids of new entries. */
   seq: number;
@@ -384,6 +386,7 @@ export function hasAnyAmount(s: OnboardingState): boolean {
     s.variables.length > 0 ||
     s.annuals.length > 0 ||
     s.earlier !== null ||
+    s.livingMonthly !== undefined ||
     s.sharing.shares.length > 0
   );
 }
@@ -752,6 +755,9 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
       minBalance: existing?.budget.minBalance ?? 0,
       overdraft: existing?.budget.overdraft ?? 0,
       provisionEnabled: existing?.budget.provisionEnabled ?? true,
+      ...((s.livingMonthly ?? existing?.budget.untrackedMonthly) !== undefined
+        ? { untrackedMonthly: (s.livingMonthly ?? existing?.budget.untrackedMonthly)! }
+        : {}),
     },
     items: finalItems,
     incomes: [...mergedIncomes, ...keptIncomes],
@@ -999,6 +1005,9 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
       earlier && Number.isSafeInteger(earlier.amount) && isDayString(earlier.date)
         ? { amount: earlier.amount as number, date: earlier.date }
         : null,
+    ...(Number.isSafeInteger(raw.livingMonthly) && (raw.livingMonthly as number) >= 0
+      ? { livingMonthly: raw.livingMonthly as number }
+      : {}),
     reminder: {
       enabled: reminder.enabled !== false,
       day: int(reminder.day, 1),

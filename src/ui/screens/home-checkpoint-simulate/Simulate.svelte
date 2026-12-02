@@ -170,7 +170,9 @@
 
     {#if view.provision === 'active'}
       <p class="basis">
-        {t('hcs.sim.basis', { amount: formatAmount(view.dailyRate, currency) })}
+        {t(view.provisionSource === 'chosen' ? 'hcs.sim.basisChosen' : 'hcs.sim.basis', {
+          amount: formatAmount(view.dailyRate, currency),
+        })}
       </p>
     {:else}
       <div class="warning">

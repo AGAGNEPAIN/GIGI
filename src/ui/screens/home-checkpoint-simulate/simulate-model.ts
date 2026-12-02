@@ -2,7 +2,7 @@ import {
   addDays,
   addMonths,
   clampedDay,
-  dailyRate,
+  projectionRate,
   dayOfMonthOf,
   Money,
   monthOf,
@@ -87,6 +87,7 @@ export interface SimulateView {
   horizonEnd: Day;
   /** Untracked spending counted by the calculation, minor units per day. */
   dailyRate: number;
+  provisionSource: 'chosen' | 'measured' | 'none';
   provision: 'active' | 'disabled' | 'missing';
 }
 
@@ -132,7 +133,7 @@ export function simulateOutcome(d: BudgetData, input: SimulateInput): SimulateOu
   } catch {
     return { kind: 'empty' };
   }
-  const rate = dailyRate(d);
+  const rate = projectionRate(d, sim.effectiveDate);
   const start = sim.effectiveDate;
   const end = windowEnd(start, sim.lowPoint.date, lastPaymentDay(input, start), last);
   const inWindow = (p: CurvePoint) => p.date >= start && p.date <= end;
@@ -156,6 +157,7 @@ export function simulateOutcome(d: BudgetData, input: SimulateInput): SimulateOu
       moved: sim.effectiveDate !== input.date,
       horizonEnd: last,
       dailyRate: sim.dailyRate,
+      provisionSource: rate.source,
       provision: rate.active ? 'active' : rate.reason === 'disabled' ? 'disabled' : 'missing',
     },
   };

@@ -1,5 +1,5 @@
 import {
-  dailyRate,
+  projectionRate,
   latestCheckpoint,
   lowPoint,
   periodOf,
@@ -57,7 +57,7 @@ export function homeView(
   const points = horizonCurve(d, today, 12);
   if (points.length === 0) return undefined;
   const low = lowPoint(points);
-  const rate = dailyRate(d);
+  const rate = projectionRate(d, today);
   const reminderDue = isReminderDue(d, reminderDay, today);
   return {
     month: periodOf(points[0]!.date, d.budget.periodStartDay),

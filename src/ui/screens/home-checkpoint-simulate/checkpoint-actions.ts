@@ -5,7 +5,7 @@ import { applyCheckpoint, nextCheckpointId, removeCheckpoint } from './checkpoin
 /** Saves a balance (adds it, or replaces the one being edited) and returns its id. */
 export async function saveCheckpoint(
   app: App,
-  entry: { id?: string; date: Day; amount: number },
+  entry: { id?: string; date: Day; amount: number; exceptional?: number },
 ): Promise<string> {
   if (!app.data) throw new Error('No budget to update');
   const id = entry.id ?? nextCheckpointId(app.data);

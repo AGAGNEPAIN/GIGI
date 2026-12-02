@@ -1,7 +1,7 @@
 import {
   addDays,
   balanceAt,
-  dailyRate,
+  projectionRate,
   diffDays,
   effectiveItems,
   lastPeriodEnd,
@@ -74,7 +74,7 @@ export function todayViewOrHorizon(d: BudgetData, today: Day, count = 5): TodayV
     lowPoint: low,
     nextIncome,
     roomPerDay: Math.max(0, Math.floor((low.balance - d.budget.minBalance) / days)),
-    dailyRate: Math.round(dailyRate(d).rate),
+    dailyRate: Math.round(projectionRate(d, date).rate),
     upcoming,
   };
 }

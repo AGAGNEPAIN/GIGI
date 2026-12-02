@@ -51,6 +51,8 @@ export interface Checkpoint {
   id: string;
   date: Day;
   amount: number;
+  /** Exceptional spending (minor units, > 0) that happened in the interval ending at this balance; excluded from the measured rate. */
+  exceptional?: number;
 }
 
 export interface Budget {
@@ -60,6 +62,8 @@ export interface Budget {
   minBalance: number;
   overdraft: number;
   provisionEnabled: boolean;
+  /** Chosen monthly amount (minor units, >= 0) for untracked day-to-day spending; absent = use the measured rate. */
+  untrackedMonthly?: number;
 }
 
 export interface BudgetEvent {

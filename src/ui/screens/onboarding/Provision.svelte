@@ -20,6 +20,17 @@
   );
   let date = $state(session.state.earlier?.date ?? latestEarlierDay(session.today));
   let picking = $state(false);
+  let living = $state(
+    unitsToGroupedText(session.state.livingMonthly ?? null, session.state.currency.exponent),
+  );
+  function syncLiving() {
+    const amount = textToUnits(living, currency.exponent);
+    session.change((s) => {
+      const next = { ...s };
+      delete next.livingMonthly;
+      return amount === undefined || amount < 0 ? next : { ...next, livingMonthly: amount };
+    });
+  }
 
   // The answer is the amount and the date together; without an amount there is no earlier balance.
   function sync() {
@@ -63,6 +74,14 @@
     </Card>
   {/if}
   <Note>{t('onboarding.provision.note')}</Note>
+  <AmountInput
+    size="md"
+    label={t('onboarding.provision.living')}
+    bind:value={living}
+    symbol={currencySymbol(currency, locale)}
+    oninput={syncLiving}
+  />
+  <Note>{t('onboarding.provision.livingNote')}</Note>
 </OnboardingFrame>
 
 <DateSheet

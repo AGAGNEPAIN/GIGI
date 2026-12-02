@@ -39,6 +39,14 @@ describe('backup and restore', () => {
     const purchase = { amount: cents(600), date: '2026-11-20', mode: 'once' as const };
     expect(simulate(loaded.data, purchase)).toEqual(simulate(data, purchase));
   });
+  it('keeps the chosen envelope and the exceptional amounts, without a schema change', () => {
+    const d = datasetA();
+    d.budget.untrackedMonthly = cents(600);
+    d.checkpoints[1] = { ...d.checkpoints[1]!, exceptional: cents(40) };
+    const r = inspectBackup(createBackup(d, '2026-11-20'));
+    expect(r.ok && r.data).toEqual(d);
+    expect(r.ok && r.summary.schemaVersion).toBe(1);
+  });
   it('summarises the content before restoring', () => {
     const r = inspectBackup(createBackup(closeMonth(datasetA(), '2026-10'), '2026-11-20'));
     expect(r.ok && r.summary).toEqual({

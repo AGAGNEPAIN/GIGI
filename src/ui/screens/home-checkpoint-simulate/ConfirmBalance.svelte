@@ -2,13 +2,21 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
-  import { Button, Card } from '../../components';
+  import { Button, Card, MoneyField, Toggle } from '../../components';
   import Amount from '../../components/Amount.svelte';
   import { formatAmount } from '../../format';
   import { formatDay } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import { saveCheckpoint } from './checkpoint-actions';
-  import { assessEntry, parseQuerySigned } from './checkpoint-model';
+  import {
+    amountToEntry,
+    assessEntry,
+    cleanEntry,
+    exceptionalAmount,
+    groupEntry,
+    parseQuerySigned,
+    suggestExceptional,
+  } from './checkpoint-model';
   import FlowHeader from './FlowHeader.svelte';
   import { parseQueryDay } from './simulate-model';
   import { withQuery } from './query';
@@ -22,10 +30,25 @@
   const editId = data?.checkpoints.some((c) => c.id === query.edit) ? query.edit : undefined;
   // A balance cannot be dated in the future (the form checks it, but the query can be written by hand).
   const validDate = date !== undefined && date <= app.today ? date : undefined;
+  const declared = parseQuerySigned(query.exceptional);
   const assessment =
     data && amount !== undefined && validDate !== undefined
-      ? assessEntry(data, validDate, amount, editId)
+      ? assessEntry(data, validDate, amount, editId, declared && declared > 0 ? declared : 0)
       : undefined;
+  // "There was an exceptional expense": the amount starts at what exceeds the usual rhythm, and can be changed.
+  const suggested =
+    data && amount !== undefined && validDate !== undefined
+      ? suggestExceptional(data, validDate, amount, editId)
+      : 0;
+  let hasExceptional = $state(declared !== undefined && declared > 0);
+  let exceptionalText = $state(
+    declared !== undefined && declared > 0
+      ? amountToEntry(declared)
+      : suggested > 0
+        ? amountToEntry(suggested)
+        : '',
+  );
+  const exceptional = $derived(hasExceptional ? exceptionalAmount(exceptionalText) : undefined);
   const currency = data?.budget.currency ?? { code: 'EUR', exponent: 2 };
   const negativeWord = t('common.negativeWord');
   let saving = $state(false);
@@ -36,14 +59,14 @@
   });
 
   function back() {
-    router.go(withQuery('/checkpoint', { amount, date, edit: editId }));
+    router.go(withQuery('/checkpoint', { amount, date, edit: editId, exceptional }));
   }
 
   async function confirm() {
     if (saving || amount === undefined || validDate === undefined) return;
     saving = true;
     try {
-      const id = await saveCheckpoint(app, { id: editId, date: validDate, amount });
+      const id = await saveCheckpoint(app, { id: editId, date: validDate, amount, exceptional });
       router.go(`/checkpoint/saved?id=${encodeURIComponent(id)}`);
     } finally {
       saving = false;
@@ -115,6 +138,16 @@
     </div>
 
     <p class="note">{t('hcs.confirm.note')}</p>
+
+    <Toggle label={t('hcs.confirm.exceptional')} bind:checked={hasExceptional} />
+    {#if hasExceptional}
+      <MoneyField
+        variant="compact"
+        label={t('hcs.confirm.exceptionalField')}
+        currencySymbol={currency.code === 'EUR' ? '€' : currency.code}
+        bind:value={() => groupEntry(exceptionalText), (v) => (exceptionalText = cleanEntry(v))}
+      />
+    {/if}
   {/if}
 </ScreenFrame>
 

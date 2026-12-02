@@ -93,10 +93,15 @@
         </p>
         {#if detailOpen && !model.belowMinimum && model.provisionActive}
           <p id="today-detail" class="detail-body" role="status">
-            {t('hcs.today.detailBody', {
-              rate: formatAmount(parts?.rate ?? 0, currency),
-              room: formatAmount(parts?.room ?? 0, currency),
-            })}
+            {t(
+              model.provisionSource === 'chosen'
+                ? 'hcs.today.detailBodyChosen'
+                : 'hcs.today.detailBody',
+              {
+                rate: formatAmount(parts?.rate ?? 0, currency),
+                room: formatAmount(parts?.room ?? 0, currency),
+              },
+            )}
           </p>
         {/if}
       </div>

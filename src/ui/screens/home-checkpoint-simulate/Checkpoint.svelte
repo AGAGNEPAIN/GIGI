@@ -13,6 +13,7 @@
     cleanEntry,
     entryAmount,
     entryProblem,
+    exceptionalAmount,
     groupEntry,
     parseQuerySigned,
     pressKey,
@@ -38,11 +39,17 @@
   const startAmount = parseQuerySigned(query.amount) ?? editing?.amount;
   let text = $state(startAmount === undefined ? '' : amountToEntry(startAmount));
   let date = $state<Day>(parseQueryDay(query.date) ?? editing?.date ?? app.today);
+  const startExceptional = parseQuerySigned(query.exceptional) ?? editing?.exceptional;
+  let exceptionalOpen = $state(startExceptional !== undefined && startExceptional > 0);
+  let exceptionalText = $state(
+    startExceptional !== undefined && startExceptional > 0 ? amountToEntry(startExceptional) : '',
+  );
   let sheetOpen = $state(false);
   let problem = $state<EntryProblem | undefined>(undefined);
   let saving = $state(false);
 
   const amount = $derived(entryAmount(text));
+  const exceptional = $derived(exceptionalOpen ? exceptionalAmount(exceptionalText) : undefined);
   const gap = $derived(data ? recentGap(data, date, editing?.id) : undefined);
   const sameDay = $derived(data ? sameDayConflict(data, date, editing?.id) : false);
   const stateName = $derived(gap !== undefined ? 'recent' : editing ? 'edit' : 'new');
@@ -63,13 +70,13 @@
     problem = entryProblem(amount, date, app.today);
     if (problem !== undefined || amount === undefined) return;
     // A balance very far from what was expected asks for confirmation first (typing mistake guard).
-    if (assessEntry(data, date, amount, editing?.id).state === 'unusual') {
-      router.go(withQuery('/checkpoint/confirm', { amount, date, edit: editing?.id }));
+    if (assessEntry(data, date, amount, editing?.id, exceptional).state === 'unusual') {
+      router.go(withQuery('/checkpoint/confirm', { amount, date, edit: editing?.id, exceptional }));
       return;
     }
     saving = true;
     try {
-      const id = await saveCheckpoint(app, { id: editing?.id, date, amount });
+      const id = await saveCheckpoint(app, { id: editing?.id, date, amount, exceptional });
       router.go(`/checkpoint/saved?id=${encodeURIComponent(id)}`);
     } finally {
       saving = false;
@@ -123,6 +130,30 @@
     <p class="recent">{t('hcs.checkpoint.recent', { ago: agoText(gap) })}</p>
   {:else}
     <p class="hint">{t('hcs.checkpoint.negativeHint')}</p>
+  {/if}
+
+  {#if exceptionalOpen}
+    <MoneyField
+      variant="compact"
+      label={t('hcs.checkpoint.exceptionalField')}
+      currencySymbol={symbol}
+      bind:value={() => groupEntry(exceptionalText), (v) => (exceptionalText = cleanEntry(v))}
+    />
+    <p class="hint">{t('hcs.checkpoint.exceptionalHint')}</p>
+    <button
+      type="button"
+      class="link"
+      onclick={() => {
+        exceptionalOpen = false;
+        exceptionalText = '';
+      }}
+    >
+      {t('hcs.checkpoint.exceptionalRemove')}
+    </button>
+  {:else}
+    <button type="button" class="link" onclick={() => (exceptionalOpen = true)}>
+      {t('hcs.checkpoint.exceptionalAdd')}
+    </button>
   {/if}
 
   {#if sameDay}
@@ -188,6 +219,19 @@
     font-weight: 700;
     padding: 0 0.5rem;
     cursor: pointer;
+  }
+  .link {
+    align-self: flex-start;
+    min-height: var(--min-target);
+    border: 0;
+    background: transparent;
+    color: var(--violet-text);
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    padding: 0 2px;
+    cursor: pointer;
+    text-decoration: underline;
   }
   .hint {
     margin: 0;

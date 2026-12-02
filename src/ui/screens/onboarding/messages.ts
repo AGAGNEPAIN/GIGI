@@ -289,6 +289,9 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.provision.date': 'Date',
   'onboarding.provision.note':
     'Cette estimation est approximative : les charges d’il y a un mois ont pu différer. Elle s’affine à chaque nouveau solde saisi.',
+  'onboarding.provision.living': 'Vie courante par mois (facultatif)',
+  'onboarding.provision.livingNote':
+    'Ce que vous dépensez chaque mois hors charges fixes. GIGI l’utilise tout de suite ; sans montant, il le mesure à partir de vos soldes.',
   'onboarding.provision.estimate': 'Dépenses non suivies estimées',
   'onboarding.provision.perDay': '{amount} par jour',
   'onboarding.provision.hintDate': 'La date doit être d’au moins 30 jours avant aujourd’hui.',

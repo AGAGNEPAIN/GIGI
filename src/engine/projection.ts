@@ -1,6 +1,12 @@
 import { addDays, addMonths, diffDays, type Day, type Month } from './dates';
 import { periodEnd, periodOf } from './periods';
-import { dailyRate, sortCheckpoints } from './untracked';
+import {
+  chosenEnvelope,
+  dailyRate,
+  envelopeDaily,
+  sortCheckpoints,
+  untrackedBetween,
+} from './untracked';
 import { dailyFlows, flowBetween } from './recurrence';
 import type { BudgetData, Checkpoint } from './types';
 
@@ -29,10 +35,14 @@ export function project(
 ): CurvePoint[] {
   const anchor = latestCheckpoint(d);
   if (!anchor || until < anchor.date) return [];
-  const rate = opts.withoutProvision ? 0 : dailyRate(d).rate;
+  const chosen = !opts.withoutProvision && chosenEnvelope(d) !== undefined;
+  const rate = opts.withoutProvision || chosen ? 0 : dailyRate(d).rate;
   const byDay = new Map<Day, number>();
   for (const f of dailyFlows(d, anchor.date, until))
     byDay.set(f.date, (byDay.get(f.date) ?? 0) + f.amount);
+  if (chosen)
+    for (const e of envelopeDaily(d, anchor.date, until))
+      byDay.set(e.date, (byDay.get(e.date) ?? 0) - e.amount);
   for (const a of opts.additions ?? [])
     if (a.date > anchor.date && a.date <= until)
       byDay.set(a.date, (byDay.get(a.date) ?? 0) + a.amount);
@@ -60,11 +70,8 @@ export function project(
 export function balanceAt(d: BudgetData, t: Day): number {
   const anchor = latestCheckpoint(d, t);
   if (anchor) {
-    const rate = dailyRate(d).rate;
     const raw = (x: Day) =>
-      anchor.amount +
-      flowBetween(d, anchor.date, x).net -
-      Math.round(rate * diffDays(anchor.date, x));
+      anchor.amount + flowBetween(d, anchor.date, x).net - untrackedBetween(d, anchor.date, x);
     const closed = d.closedMonths
       .map((m) => ({
         end: periodEnd(m.month, d.budget.periodStartDay),

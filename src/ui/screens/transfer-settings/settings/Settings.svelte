@@ -18,6 +18,7 @@
     currencyAndLanguage,
     currencyName,
     languageName,
+    lifeSuggestion,
   } from './settings-model';
 
   const app = getApp();
@@ -27,7 +28,8 @@
     if (app.status === 'ready' && !app.data) router.replace('/start');
   });
 
-  type SheetName = 'language' | 'minBalance' | 'overdraft' | 'monthStart' | 'reminder' | 'delete';
+  type SheetName =
+    'language' | 'minBalance' | 'overdraft' | 'living' | 'monthStart' | 'reminder' | 'delete';
   let sheet = $state<SheetName | undefined>(undefined);
   const close = () => {
     sheet = undefined;
@@ -47,6 +49,21 @@
     error = undefined;
     try {
       await app.update((d) => ({ ...d, budget: { ...d.budget, ...change } }));
+    } catch {
+      error = 'settings.failed';
+    }
+    close();
+  }
+
+  const suggestion = $derived(data ? lifeSuggestion(data) : undefined);
+  async function removeLiving(): Promise<void> {
+    error = undefined;
+    try {
+      await app.update((d) => {
+        const budget = { ...d.budget };
+        delete budget.untrackedMonthly;
+        return { ...d, budget };
+      });
     } catch {
       error = 'settings.failed';
     }
@@ -182,6 +199,14 @@
         />
         <ValueRow
           compact
+          label={m('settings.living')}
+          value={data.budget.untrackedMonthly === undefined
+            ? m('settings.living.measured')
+            : m('settings.living.value', { amount: money(data.budget.untrackedMonthly) })}
+          onclick={() => (sheet = 'living')}
+        />
+        <ValueRow
+          compact
           label={m('settings.monthStart')}
           value={m('settings.monthStart.value', { day: data.budget.periodStartDay })}
           onclick={() => (sheet = 'monthStart')}
@@ -272,6 +297,21 @@
       value={data.budget.overdraft}
       currency={data.budget.currency}
       onsave={(units) => setBudget({ overdraft: units })}
+      onclose={close}
+    />
+    <AmountSheet
+      open={sheet === 'living'}
+      title={m('settings.living')}
+      hint={suggestion === undefined
+        ? m('settings.living.hint')
+        : `${m('settings.living.hint')} ${m('settings.living.suggestion', { amount: money(suggestion) })}`}
+      value={data.budget.untrackedMonthly ?? suggestion ?? 0}
+      currency={data.budget.currency}
+      onsave={(units) => setBudget({ untrackedMonthly: units })}
+      removeLabel={data.budget.untrackedMonthly === undefined
+        ? undefined
+        : m('settings.living.remove')}
+      onremove={removeLiving}
       onclose={close}
     />
 

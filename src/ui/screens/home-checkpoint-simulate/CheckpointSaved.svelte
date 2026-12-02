@@ -61,7 +61,20 @@
     <Card tone="yellow" radius={26} shadow={5} padding="1rem 1.25rem" element="section">
       <div class="learned">
         <h2>{t('hcs.saved.learned')}</h2>
-        {#if model.feedback.kind === 'rate'}
+        {#if model.feedback.kind === 'rate' && model.feedback.target !== undefined}
+          <span class="sr">
+            {t('hcs.saved.targetSpoken', {
+              actual: amountForScreenReader(model.feedback.perDay, currency, negativeWord),
+              target: amountForScreenReader(model.feedback.target, currency, negativeWord),
+            })}
+          </span>
+          <p class="strong" aria-hidden="true">
+            {t('hcs.saved.target', {
+              actual: formatAmount(model.feedback.perDay, currency, 'fr-FR', { decimals: false }),
+              target: formatAmount(model.feedback.target, currency, 'fr-FR', { decimals: false }),
+            })}
+          </p>
+        {:else if model.feedback.kind === 'rate'}
           <span class="sr">
             {t('hcs.saved.spoken', {
               amount: amountForScreenReader(model.feedback.perDay, currency, negativeWord),
@@ -81,6 +94,13 @@
           <p>{t('hcs.saved.disabled')}</p>
         {:else}
           <p>{t('hcs.saved.notEstimated')}</p>
+        {/if}
+        {#if model.exceptional !== undefined}
+          <p>
+            {t('hcs.saved.exceptional', {
+              amount: formatAmount(model.exceptional, currency, 'fr-FR', { decimals: false }),
+            })}
+          </p>
         {/if}
       </div>
     </Card>

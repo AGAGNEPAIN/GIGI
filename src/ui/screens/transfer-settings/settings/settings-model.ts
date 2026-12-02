@@ -1,4 +1,4 @@
-import { diffDays, type Day } from '../../../../engine';
+import { dailyRate, diffDays, type BudgetData, type Day } from '../../../../engine';
 import { frenchKeys } from '../../../i18n/index.svelte';
 import { m } from '../msg';
 
@@ -37,4 +37,12 @@ export function currencyAndLanguage(currencyCode: string, language: string): str
     currency: currencyName(currencyCode),
     language: languageName(language),
   });
+}
+
+/** Monthly spending suggested by the measure of the past (whole currency units), or undefined without a measure. */
+export function lifeSuggestion(d: BudgetData): number | undefined {
+  const r = dailyRate(d);
+  if (!r.active || r.rate <= 0) return undefined;
+  const unit = 10 ** d.budget.currency.exponent;
+  return Math.round((r.rate * 365) / 12 / unit) * unit;
 }
