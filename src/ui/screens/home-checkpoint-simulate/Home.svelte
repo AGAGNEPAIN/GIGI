@@ -3,7 +3,16 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
-  import { Badge, Banner, Button, Card, Icon, LogoChip, StatTile } from '../../components';
+  import {
+    Badge,
+    Banner,
+    Button,
+    Card,
+    Icon,
+    LogoChip,
+    ProgressBar,
+    StatTile,
+  } from '../../components';
   import { amountForScreenReader, formatAmount } from '../../format';
   import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
@@ -30,6 +39,21 @@
         view.staleBalanceDays !== undefined ||
         view.staleBackupDays !== undefined),
   );
+  const INVITE_KEY = 'gigi.livingInvite.dismissed';
+  let inviteDismissed = $state(false);
+  try {
+    inviteDismissed = localStorage.getItem(INVITE_KEY) === '1';
+  } catch {
+    /* storage unavailable: the card just stays visible */
+  }
+  function dismissInvite() {
+    inviteDismissed = true;
+    try {
+      localStorage.setItem(INVITE_KEY, '1');
+    } catch {
+      /* ignore */
+    }
+  }
   const tone = $derived(view?.overdraft ? 'coral' : 'yellow');
 
   const heroSub = $derived.by(() => {
@@ -222,6 +246,54 @@
       />
     </Card>
 
+    {#if view.living}
+      {@const l = view.living}
+      <Card radius={20} padding="0.625rem 0.875rem" element="section">
+        <div class="living" class:over={l.remaining < 0}>
+          <div class="living-head">
+            <h2>{t('hcs.home.living.title')}</h2>
+            <span>
+              {t('hcs.home.living.spent', {
+                spent: formatAmount(l.spent, currency, 'fr-FR', { decimals: false }),
+                budget: formatAmount(l.budget, currency, 'fr-FR', { decimals: false }),
+              })}
+            </span>
+          </div>
+          <ProgressBar label={t('hcs.home.living.bar')} value={l.spent} max={l.budget} />
+          <p>
+            {#if l.remaining < 0}
+              {t('hcs.home.living.over', {
+                amount: formatAmount(-l.remaining, currency, 'fr-FR', { decimals: false }),
+              })}
+            {:else if l.daysLeft === 1}
+              {t('hcs.home.living.leftOne', {
+                amount: formatAmount(l.remaining, currency, 'fr-FR', { decimals: false }),
+              })}
+            {:else}
+              {t('hcs.home.living.left', {
+                amount: formatAmount(l.remaining, currency, 'fr-FR', { decimals: false }),
+                count: l.daysLeft,
+              })}
+            {/if}
+          </p>
+        </div>
+      </Card>
+    {:else if view.inviteEnvelope && !inviteDismissed && !view.estimate}
+      <Card tone="mint" radius={20} shadow={0} padding="0.625rem 1rem" element="section">
+        <div class="invite">
+          <h2>{t('hcs.home.invite.title')}</h2>
+          <div class="invite-actions">
+            <button type="button" class="link small" onclick={() => router.go('/settings')}>
+              {t('hcs.home.invite.action')}
+            </button>
+            <button type="button" class="link small" onclick={dismissInvite}>
+              {t('hcs.home.invite.dismiss')}
+            </button>
+          </div>
+        </div>
+      </Card>
+    {/if}
+
     {#if view.estimate}
       <Card tone="mint" radius={20} shadow={0} padding="0.75rem 1rem" element="section">
         <div class="ask">
@@ -248,6 +320,47 @@
 </ScreenFrame>
 
 <style>
+  .living {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .living-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .living-head h2 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+  .living p {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .living.over :global(.fill) {
+    background: var(--coral);
+  }
+  .invite {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .invite h2 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+  .invite-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex: none;
+  }
   .top {
     display: flex;
     align-items: center;

@@ -43,28 +43,25 @@ const built = (screen: string, path: string, seed = 'fiction'): FlowScreen => ({
 
 /** One entry per node id of flows.html. A screen group replaces its entries with `implemented: true` ones. */
 export const FLOW_MAP: Record<string, FlowScreen> = {
-  // Group 1 — first launch / onboarding (src/ui/screens/onboarding)
+  // Group 1 — first launch / onboarding (src/ui/screens/onboarding): the funnel is welcome, balance, income, fixed charges,
+  // living envelope, review; language, lock, loans, annuals, sharing and reminder are annexes opened from the review.
   ViveOnboardingAccueil: done('Welcome', '/start', 'none'),
   OnboardingReprise: done('ResumeDraft', '/start', 'draft'),
   OnboardingBienvenue1: done('Intro1', '/onboarding/intro/1', 'none'),
-  OnboardingBienvenue2: done('Intro2', '/onboarding/intro/2', 'none'),
-  OnboardingBienvenue3: done('Intro3', '/onboarding/intro/3', 'none'),
   OnboardingLangue: done('OnboardingLanguage', '/onboarding/language', 'none'),
   OnboardingVerrouillage: {
     ...done('OnboardingLock', '/onboarding/lock', 'draft'),
     // "Continuer" with a code or biometrics chosen first asks for the code (a screen that is not in the mockups):
     // the button of the mockup is tested from the state after the code was created.
-    edgeOverrides: { 'Continuer→OnboardingSolde': { seed: 'draft-lock-ready' } },
+    edgeOverrides: { 'Continuer→OnboardingVerification': { seed: 'draft-lock-ready' } },
   },
   OnboardingSolde: done('OnboardingBalance', '/onboarding/balance', 'draft'),
   OnboardingRevenus: done('OnboardingIncome', '/onboarding/income', 'draft'),
-  OnboardingDebutMois: done('OnboardingMonthStart', '/onboarding/month-start', 'draft'),
   ViveOnboardingCharges: done('OnboardingFixedCharges', '/onboarding/fixed-charges', 'draft'),
-  OnboardingVariables: done('OnboardingVariable', '/onboarding/variable', 'draft'),
   OnboardingPrets: done('OnboardingLoans', '/onboarding/loans', 'onboarding-loans'),
   OnboardingAnnuels: done('OnboardingAnnual', '/onboarding/annual', 'draft'),
   OnboardingPartage: done('OnboardingSharing', '/onboarding/sharing', 'draft'),
-  OnboardingNonSuivies: done('OnboardingProvision', '/onboarding/provision', 'draft'),
+  OnboardingNonSuivies: done('OnboardingProvision', '/onboarding/provision', 'onboarding-living'),
   OnboardingRappel: done('OnboardingReminder', '/onboarding/reminder', 'draft'),
   OnboardingVerification: done('OnboardingReview', '/onboarding/review', 'draft'),
 

@@ -4,6 +4,7 @@
   import Note from './Note.svelte';
   import OnboardingFrame from './OnboardingFrame.svelte';
   import { dayLabel } from './labels';
+  import { reminderDay } from './onboarding-state';
   import { getSession } from './session.svelte';
 
   const session = getSession();
@@ -36,7 +37,7 @@
       <button type="button" class="day" onclick={() => (picking = true)}>
         <span>{t('onboarding.reminder.on')}</span>
         <span class="value">
-          {t('onboarding.reminder.dayValue', { day: dayLabel(reminder.day) })}
+          {t('onboarding.reminder.dayValue', { day: dayLabel(reminderDay(session.state)) })}
           <Icon name="chevron" size={16} stroke={2.4} />
         </span>
       </button>
@@ -53,9 +54,9 @@
 >
   <DayGrid
     label={t('onboarding.entry.day')}
-    value={reminder.day}
+    value={reminderDay(session.state)}
     onchange={(d) => {
-      session.change((s) => ({ ...s, reminder: { ...s.reminder, day: d } }));
+      session.change((s) => ({ ...s, reminder: { ...s.reminder, day: d, custom: true } }));
       picking = false;
     }}
   />

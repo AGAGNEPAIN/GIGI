@@ -29,6 +29,20 @@ import type { LockSetup } from '../../../tauri/native';
 // ---------------------------------------------------------------------------------------------------------------
 // Steps
 
+/** The numbered funnel, in order: 5 steps after the welcome screen. */
+export const MAIN_STEPS = [
+  'intro-1',
+  'balance',
+  'income',
+  'fixed-charges',
+  'provision',
+  'review',
+] as const;
+/** Screens outside the funnel: opened from the review ("Compléter plus tard"), they come back to the review. */
+export const EXTRA_STEPS = ['language', 'lock', 'loans', 'annual', 'sharing', 'reminder'] as const;
+/** Screens no longer part of the funnel and kept only so that old drafts and routes still resolve. */
+const LEGACY_STEPS = ['intro-2', 'intro-3', 'month-start', 'variable'] as const;
+
 export const STEP_ORDER = [
   'intro-1',
   'intro-2',
@@ -49,10 +63,14 @@ export const STEP_ORDER = [
 ] as const;
 export type StepId = (typeof STEP_ORDER)[number];
 
-/** The progress bar counts the 13 numbered steps plus the arrival on the home screen: "Étape N sur 14". */
-export const TOTAL_STEPS = 14;
-/** Steps with a number in the progress bar (steps 1 to 13; the welcome screens are step 0). */
-const NUMBERED: StepId[] = STEP_ORDER.filter((s) => !s.startsWith('intro-'));
+/** The progress bar counts the 5 numbered steps plus the arrival on the home screen: "Étape N sur 6". */
+export const TOTAL_STEPS = 6;
+/** Steps with a number in the progress bar (the welcome screen is step 0). */
+const NUMBERED: StepId[] = MAIN_STEPS.filter((s) => !s.startsWith('intro-'));
+
+const isIn = (list: readonly string[], step: StepId) => list.includes(step);
+/** An annex screen (outside the funnel, reached from the review). */
+export const isExtraStep = (step: StepId): boolean => isIn(EXTRA_STEPS, step);
 
 export const OPTIONAL_STEPS: ReadonlySet<StepId> = new Set<StepId>([
   'lock',
@@ -67,7 +85,7 @@ export const OPTIONAL_STEPS: ReadonlySet<StepId> = new Set<StepId>([
 export const isStepId = (x: unknown): x is StepId =>
   typeof x === 'string' && (STEP_ORDER as readonly string[]).includes(x);
 
-/** 1 to 13 for the numbered steps, undefined for the welcome screens. */
+/** 1 to 5 for the numbered steps, undefined for the welcome screen and the annexes. */
 export function stepNumber(step: StepId): number | undefined {
   const i = NUMBERED.indexOf(step);
   return i < 0 ? undefined : i + 1;
@@ -77,11 +95,26 @@ export function stepPath(step: StepId): string {
   return step.startsWith('intro-') ? `/onboarding/intro/${step.slice(6)}` : `/onboarding/${step}`;
 }
 
+/** The step after `step` in the funnel; an annex or a retired screen leads to the next funnel step (the review for an annex). */
 export function nextStep(step: StepId): StepId | undefined {
-  return STEP_ORDER[STEP_ORDER.indexOf(step) + 1];
+  if (isExtraStep(step)) return 'review';
+  return stepAfter(step, 1);
 }
 export function previousStep(step: StepId): StepId | undefined {
-  return STEP_ORDER[STEP_ORDER.indexOf(step) - 1];
+  if (isExtraStep(step)) return 'review';
+  return stepAfter(step, -1);
+}
+/** Position in the old full order mapped onto the funnel: the funnel step that follows (dir 1) or precedes (-1). */
+function stepAfter(step: StepId, dir: 1 | -1): StepId | undefined {
+  const main = MAIN_STEPS as readonly StepId[];
+  const at = main.indexOf(step);
+  if (at >= 0) return main[at + dir];
+  const old = STEP_ORDER.indexOf(step);
+  const ahead = STEP_ORDER.slice(old + 1).find((s) => main.includes(s));
+  const behind = STEP_ORDER.slice(0, old)
+    .reverse()
+    .find((s) => main.includes(s));
+  return dir === 1 ? ahead : behind;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -178,7 +211,8 @@ export interface OnboardingState {
   earlier: { amount: number; date: Day } | null;
   /** Optional chosen monthly amount for day-to-day spending (minor units); absent = measured from the balances. */
   livingMonthly?: number;
-  reminder: { enabled: boolean; day: number };
+  /** `custom`: the day was picked by the user; otherwise the reminder follows the day of the main income. */
+  reminder: { enabled: boolean; day: number; custom?: boolean };
   /** Counter for the ids of new entries. */
   seq: number;
   /** Ids of items of an existing budget that the onboarding does not manage (new ids never reuse them). */
@@ -366,6 +400,10 @@ export function mainIncome(s: OnboardingState): IncomeEntry | undefined {
 export function proposedMonthStartDay(s: OnboardingState): number | undefined {
   return mainIncome(s)?.day;
 }
+
+/** The day of the monthly reminder: the one the user picked, else the arrival day of the main income. */
+export const reminderDay = (s: OnboardingState): number =>
+  s.reminder.custom ? s.reminder.day : (mainIncome(s)?.day ?? s.reminder.day);
 
 export const incomePerMonth = (s: OnboardingState): number =>
   s.incomes.reduce((t, e) => t + monthlyEquivalent(e.amount, e.periodicity), 0);
@@ -893,6 +931,7 @@ export function stateFromBudget(
     reminder: {
       enabled: settings.reminderDay !== undefined,
       day: settings.reminderDay ?? 1,
+      ...(settings.reminderDay !== undefined ? { custom: true } : {}),
     },
     reservedIds: [
       ...data.items.filter((i) => !isManagedItem(i)).map((i) => i.id),
@@ -1011,6 +1050,7 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
     reminder: {
       enabled: reminder.enabled !== false,
       day: int(reminder.day, 1),
+      ...(reminder.custom === true ? { custom: true } : {}),
     },
     seq: Math.max(1, int(raw.seq, 1)),
     reservedIds: Array.isArray(raw.reservedIds)
@@ -1023,7 +1063,9 @@ export function sanitizeState(raw: unknown, locale = 'fr-FR'): OnboardingState {
 /** The step stored in a draft, or the first numbered step when unknown. */
 export function sanitizeStep(raw: unknown): StepId {
   if (raw === IMPORT_STEP) return 'fixed-charges';
-  return isStepId(raw) && !raw.startsWith('intro-') ? raw : 'language';
+  if (!isStepId(raw) || raw.startsWith('intro-')) return 'balance';
+  // A step that left the funnel resumes on the funnel step that followed it; an annex resumes as it is.
+  return isIn(LEGACY_STEPS, raw) || isExtraStep(raw) ? (stepAfter(raw, 1) ?? 'balance') : raw;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1101,8 +1143,12 @@ export function skipStep(s: OnboardingState, step: StepId, today: Day): Onboardi
   switch (step) {
     case 'lock':
       return { ...s, lock: 'none', lockSetup: undefined };
-    case 'provision':
-      return { ...s, earlier: null };
+    case 'provision': {
+      // "Je ne sais pas encore": no earlier balance and no envelope, the rhythm is measured from the balances.
+      const next = { ...s, earlier: null };
+      delete next.livingMonthly;
+      return next;
+    }
     case 'sharing':
       return { ...s, sharing: { enabled: false, person: '', shares: [] } };
     case 'reminder':

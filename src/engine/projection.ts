@@ -1,12 +1,7 @@
 import { addDays, addMonths, diffDays, type Day, type Month } from './dates';
 import { periodEnd, periodOf } from './periods';
-import {
-  chosenEnvelope,
-  dailyRate,
-  envelopeDaily,
-  sortCheckpoints,
-  untrackedBetween,
-} from './untracked';
+import { dailyRate, sortCheckpoints } from './untracked';
+import { chosenEnvelope, envelopeDaily, untrackedBetween } from './envelope';
 import { dailyFlows, flowBetween } from './recurrence';
 import type { BudgetData, Checkpoint } from './types';
 

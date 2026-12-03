@@ -1,6 +1,6 @@
 import { addDays, diffDays, type Day } from './dates';
 import { periodEnd, periodOf } from './periods';
-import { projectionRate } from './untracked';
+import { chosenEnvelope, projectionRate, untrackedBetween } from './envelope';
 import { balanceAt, curve, latestCheckpoint, lowPoint, type CurvePoint } from './projection';
 import { occurrencesBetween } from './recurrence';
 import type { BudgetData, Scenario } from './types';
@@ -60,7 +60,10 @@ export function todayView(d: BudgetData, requested: Day, count = 5): TodayView |
     lowPoint: low,
     nextIncome,
     roomPerDay: Math.max(0, Math.floor((low.balance - d.budget.minBalance) / days)),
-    dailyRate: Math.round(projectionRate(d, date).rate),
+    dailyRate:
+      chosenEnvelope(d) !== undefined
+        ? Math.round(untrackedBetween(d, date, addDays(date, days)) / days)
+        : Math.round(projectionRate(d, date).rate),
     upcoming,
   };
 }

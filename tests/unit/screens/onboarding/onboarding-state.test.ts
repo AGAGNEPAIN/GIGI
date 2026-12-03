@@ -11,7 +11,10 @@ import {
 } from '../../../../src/engine';
 import { fictionalBudget } from '../../../../src/demo/fiction';
 import {
+  EXTRA_STEPS,
+  MAIN_STEPS,
   STEP_ORDER,
+  isExtraStep,
   TOTAL_STEPS,
   buildBudget,
   firstIncompleteStep,
@@ -76,33 +79,77 @@ function briefState(): OnboardingState {
 }
 
 describe('steps', () => {
-  it('has 13 numbered steps, shown out of 14, after 3 welcome screens', () => {
+  it('has 5 numbered steps, shown out of 6, after one welcome screen', () => {
     expect(STEP_ORDER).toHaveLength(16);
-    expect(TOTAL_STEPS).toBe(14);
+    expect(MAIN_STEPS).toEqual([
+      'intro-1',
+      'balance',
+      'income',
+      'fixed-charges',
+      'provision',
+      'review',
+    ]);
+    expect(TOTAL_STEPS).toBe(6);
     expect(stepNumber('intro-1')).toBeUndefined();
-    expect(stepNumber('language')).toBe(1);
-    expect(stepNumber('fixed-charges')).toBe(6);
-    expect(stepNumber('review')).toBe(13);
+    expect(stepNumber('balance')).toBe(1);
+    expect(stepNumber('fixed-charges')).toBe(3);
+    expect(stepNumber('provision')).toBe(4);
+    expect(stepNumber('review')).toBe(5);
+    for (const s of EXTRA_STEPS) expect(stepNumber(s)).toBeUndefined();
   });
   it('gives the route of every step', () => {
     expect(stepPath('intro-2')).toBe('/onboarding/intro/2');
     expect(stepPath('month-start')).toBe('/onboarding/month-start');
     expect(stepPath('review')).toBe('/onboarding/review');
   });
-  it('walks forward and back', () => {
-    expect(nextStep('intro-3')).toBe('language');
-    expect(previousStep('language')).toBe('intro-3');
+  it('walks forward and back through the funnel', () => {
+    expect(nextStep('intro-1')).toBe('balance');
+    expect(nextStep('fixed-charges')).toBe('provision');
+    expect(previousStep('balance')).toBe('intro-1');
     expect(nextStep('review')).toBeUndefined();
     expect(previousStep('intro-1')).toBeUndefined();
-    for (const s of STEP_ORDER) {
+    for (const s of MAIN_STEPS) {
       const n = nextStep(s);
       if (n) expect(previousStep(n)).toBe(s);
     }
   });
+  it('an annex leads back to the review in both directions', () => {
+    for (const s of EXTRA_STEPS) {
+      expect(nextStep(s)).toBe('review');
+      expect(previousStep(s)).toBe('review');
+      expect(isExtraStep(s)).toBe(true);
+    }
+  });
   it('reads an unknown stored step as the first numbered step', () => {
-    expect(sanitizeStep('nope')).toBe('language');
-    expect(sanitizeStep(undefined)).toBe('language');
+    expect(sanitizeStep('nope')).toBe('balance');
+    expect(sanitizeStep(undefined)).toBe('balance');
     expect(sanitizeStep('review')).toBe('review');
+    expect(sanitizeStep('provision')).toBe('provision');
+  });
+  it('a draft saved on a retired step resumes on the funnel step that followed it', () => {
+    const expected: Record<string, string> = {
+      language: 'balance',
+      lock: 'balance',
+      'month-start': 'fixed-charges',
+      variable: 'provision',
+      loans: 'provision',
+      annual: 'provision',
+      sharing: 'provision',
+      reminder: 'review',
+      'intro-2': 'balance',
+      'intro-3': 'balance',
+    };
+    for (const [from, to] of Object.entries(expected)) expect(sanitizeStep(from)).toBe(to);
+  });
+  it('skipping "Vie courante" removes both the earlier balance and the envelope', () => {
+    const s = {
+      ...initialState(),
+      earlier: { amount: 1, date: '2026-10-01' },
+      livingMonthly: 50000,
+    };
+    const next = skipStep(s, 'provision', '2026-11-28');
+    expect(next.earlier).toBeNull();
+    expect(next.livingMonthly).toBeUndefined();
   });
 });
 
@@ -832,5 +879,42 @@ describe('budget details', () => {
   it('keeps no permission outcome in the reminder of the draft', () => {
     const s = sanitizeState({ reminder: { enabled: true, day: 3, permission: 'denied' } });
     expect(s.reminder).toEqual({ enabled: true, day: 3 });
+  });
+});
+
+describe('simplified funnel answers', () => {
+  const base = () => {
+    let s = initialState('fr-FR');
+    s = { ...s, balance: 100000 };
+    s = upsertIncome(s, {
+      label: 'Salaire',
+      amount: 200000,
+      day: 25,
+      periodicity: 'monthly',
+      type: 'base',
+    });
+    return s;
+  };
+  it('the month starts on the salary day with the toggle on, on the 1st otherwise', () => {
+    const on = buildBudget({ ...base(), monthStart: { mode: 'salary', day: 25 } }, '2026-11-28');
+    const off = buildBudget({ ...base(), monthStart: { mode: 'first', day: 1 } }, '2026-11-28');
+    expect(on.budget.periodStartDay).toBe(25);
+    expect(off.budget.periodStartDay).toBe(1);
+  });
+  it('a typed envelope turns the provision on; "Je ne sais pas encore" leaves none', () => {
+    const typed = buildBudget({ ...base(), livingMonthly: 60000 }, '2026-11-28');
+    expect(typed.budget.provisionEnabled).toBe(true);
+    expect(typed.budget.untrackedMonthly).toBe(60000);
+    const skipped = buildBudget(
+      skipStep({ ...base(), livingMonthly: 60000 }, 'provision', '2026-11-28'),
+      '2026-11-28',
+    );
+    expect(skipped.budget.untrackedMonthly).toBeUndefined();
+  });
+  it('redoing the configuration keeps variable, annual and shared items', () => {
+    const d = fictionalBudget();
+    const s = stateFromBudget(d, { language: 'fr', lockEnabled: false }, 'fr-FR');
+    const rebuilt = buildBudget({ ...s, balance: 100000 }, '2026-11-28', d);
+    for (const i of d.items) expect(rebuilt.items.some((x) => x.id === i.id)).toBe(true);
   });
 });

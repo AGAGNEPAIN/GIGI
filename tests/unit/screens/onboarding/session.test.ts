@@ -117,7 +117,7 @@ describe('onboarding session', () => {
       ...sampleAnswers(),
       lock: 'biometric',
       lockSetup,
-      reminder: { enabled: true, day: 4 },
+      reminder: { enabled: true, day: 4, custom: true },
     };
     expect(app.lock.enable).not.toHaveBeenCalled();
     await session.finish();
@@ -128,6 +128,12 @@ describe('onboarding session', () => {
     expect(app.unlock).toHaveBeenCalled();
     expect(app.notifications.scheduleMonthlyReminder).toHaveBeenCalledWith(4, expect.any(String));
     expect(app.settings).toMatchObject({ lockEnabled: true, reminderDay: 4 });
+  });
+  it('the reminder follows the main income day unless the user picked one', async () => {
+    const { app, session } = make();
+    session.state = { ...sampleAnswers(), reminder: { enabled: true, day: 1 } };
+    await session.finish();
+    expect(app.settings.reminderDay).toBe(session.state.incomes[0]!.day);
   });
   it('a code-only choice drops the biometric credential', async () => {
     const { app, session } = make();

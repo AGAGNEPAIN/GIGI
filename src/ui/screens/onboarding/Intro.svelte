@@ -8,8 +8,8 @@
   const page = $derived((Number(router.path.slice(-1)) || 1) as 1 | 2 | 3);
   const path = (p: number) => `/onboarding/intro/${p}`;
 
-  const next = () => router.go(page === 3 ? '/onboarding/language' : path(page + 1));
-  const skip = () => router.go('/onboarding/language');
+  const next = () => router.go('/onboarding/balance');
+  const skip = () => router.go('/onboarding/balance');
   const back = () => router.go(path(page - 1));
 </script>
 
@@ -39,11 +39,8 @@
 
   {#snippet footer()}
     <div class="foot">
-      <div class="dots" role="img" aria-label={t('onboarding.intro.page', { n: page })}>
-        {#each [1, 2, 3] as i (i)}<span class:on={i === page}></span>{/each}
-      </div>
       <button type="button" class="next" onclick={next}>
-        {page === 3 ? t('onboarding.intro3.start') : t('onboarding.intro.next')}
+        {page === 2 ? t('onboarding.intro.next') : t('onboarding.intro3.start')}
       </button>
     </div>
   {/snippet}
@@ -125,25 +122,6 @@
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
-  }
-  .dots {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .dots span {
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 999px;
-    border: 2px solid var(--border-color);
-    background: var(--card);
-    box-sizing: border-box;
-    display: block;
-  }
-  .dots span.on {
-    width: 1.625rem;
-    background: var(--violet);
   }
   .next {
     min-height: 3.375rem;

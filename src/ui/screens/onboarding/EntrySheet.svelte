@@ -3,6 +3,7 @@
   import type { Currency } from '../../../engine';
   import {
     Button,
+    DateSheet,
     DayGrid,
     Field,
     MoneyField,
@@ -11,9 +12,12 @@
     Segmented,
     Sheet,
   } from '../../components';
+  import type { Day } from '../../../engine';
+  import { formatDayWithYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import { isMonthNumber, okAmount, type EntryPeriodicity } from './onboarding-state';
   import { uiLocale } from './labels';
+  import { getSession } from './session.svelte';
   import {
     currencySymbol,
     monthName,
@@ -55,6 +59,7 @@
     onclose,
   }: Props = $props();
 
+  const session = getSession();
   let label = $state('');
   let amountText = $state('');
   let day = $state(1);
@@ -63,6 +68,9 @@
   /** Month of the next due date (1 to 12), asked when the periodicity is not monthly. */
   let month = $state<number | undefined>();
   let pickingMonth = $state(false);
+  /** Optional last day of a fixed charge (a loan or a limited subscription). */
+  let end = $state<Day | undefined>();
+  let pickingEnd = $state(false);
 
   // Each time the sheet opens, the form starts from the entry being edited.
   $effect(() => {
@@ -75,6 +83,8 @@
       type = initial.type ?? 'base';
       month = isMonthNumber(initial.month) ? initial.month : undefined;
       pickingMonth = false;
+      end = initial.end;
+      pickingEnd = false;
     });
   });
 
@@ -98,6 +108,7 @@
       periodicity,
       type,
       ...(monthRequired && month !== undefined ? { month } : {}),
+      ...(kind === 'charge' && end !== undefined ? { end } : {}),
     });
   }
 </script>
@@ -145,6 +156,19 @@
         onclick={() => (pickingMonth = true)}
       />
     {/if}
+    {#if kind === 'charge'}
+      <PickerField
+        label={t('onboarding.entry.end')}
+        value={end === undefined ? t('onboarding.entry.endNone') : formatDayWithYear(end)}
+        empty={end === undefined}
+        onclick={() => (pickingEnd = true)}
+      />
+      {#if end !== undefined}
+        <Button variant="link" onclick={() => (end = undefined)}>
+          {t('onboarding.entry.endClear')}
+        </Button>
+      {/if}
+    {/if}
     {#if kind === 'income'}
       <Segmented
         label={t('onboarding.entry.incomeType')}
@@ -176,6 +200,22 @@
   }}
   onclose={() => (pickingMonth = false)}
 />
+
+{#if open && kind === 'charge'}
+  <DateSheet
+    open={pickingEnd}
+    title={t('onboarding.entry.end')}
+    closeLabel={t('common.close')}
+    value={end ?? session.today}
+    previousMonthLabel={t('onboarding.sheet.previousMonth')}
+    nextMonthLabel={t('onboarding.sheet.nextMonth')}
+    onselect={(d) => {
+      end = d;
+      pickingEnd = false;
+    }}
+    onclose={() => (pickingEnd = false)}
+  />
+{/if}
 
 <style>
   .form {

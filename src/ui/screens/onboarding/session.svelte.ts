@@ -7,6 +7,7 @@ import {
   buildBudget,
   initialState,
   nextStep,
+  reminderDay,
   previousStep,
   isImportDraft,
   mergeImportedItems,
@@ -43,7 +44,7 @@ function stamp(today: string): string {
 export class OnboardingSession {
   state = $state<OnboardingState>(initialState());
   /** The step the user is on (set by each step screen when it opens). */
-  step = $state<StepId>('language');
+  step = $state<StepId>('balance');
   /** Set when the budget could not be saved at the end. */
   failed = $state(false);
 
@@ -141,7 +142,7 @@ export class OnboardingSession {
   /** Forgets the draft and starts again from proposed values (or from the current budget when there is one). */
   async restart(): Promise<void> {
     await this.app.clearDraft();
-    this.step = 'language';
+    this.step = 'balance';
     this.load();
     this.seen = this.app.draft;
   }
@@ -169,14 +170,14 @@ export class OnboardingSession {
       // No-op on the web (the home screen shows the reminder); the native build schedules a real one.
       if (reminderOn)
         await this.app.native.notifications.scheduleMonthlyReminder(
-          s.reminder.day,
+          reminderDay(s),
           t('onboarding.reminder.message'),
         );
       await this.app.updateSettings({
         language: s.language,
         numberFormat: s.numberFormat,
         lockEnabled: await lock.isEnabled(),
-        reminderDay: reminderOn ? s.reminder.day : undefined,
+        reminderDay: reminderOn ? reminderDay(s) : undefined,
       });
       await this.app.clearDraft();
       // A later "redo the configuration" must start from the data as they are then.

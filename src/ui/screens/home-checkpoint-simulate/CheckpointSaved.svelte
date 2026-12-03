@@ -4,6 +4,7 @@
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import { Button, Card, Icon, Sheet } from '../../components';
+  import ProgressBar from '../../components/ProgressBar.svelte';
   import Amount from '../../components/Amount.svelte';
   import { amountForScreenReader, formatAmount } from '../../format';
   import { formatDay, formatDayWithYear } from '../../format-date';
@@ -61,19 +62,52 @@
     <Card tone="yellow" radius={26} shadow={5} padding="1rem 1.25rem" element="section">
       <div class="learned">
         <h2>{t('hcs.saved.learned')}</h2>
-        {#if model.feedback.kind === 'rate' && model.feedback.target !== undefined}
+        {#if model.feedback.kind === 'envelope'}
+          {@const s = model.feedback.status}
+          {@const over = s.remaining < 0}
           <span class="sr">
-            {t('hcs.saved.targetSpoken', {
-              actual: amountForScreenReader(model.feedback.perDay, currency, negativeWord),
-              target: amountForScreenReader(model.feedback.target, currency, negativeWord),
+            {t('hcs.saved.envelopeSpoken', {
+              spent: amountForScreenReader(s.spent, currency, negativeWord),
+              budget: amountForScreenReader(s.budget, currency, negativeWord),
+              state: over ? t('hcs.saved.envelopeOver') : t('hcs.saved.envelopeLeft'),
+              left: amountForScreenReader(Math.abs(s.remaining), currency, negativeWord),
             })}
           </span>
-          <p class="strong" aria-hidden="true">
-            {t('hcs.saved.target', {
-              actual: formatAmount(model.feedback.perDay, currency, 'fr-FR', { decimals: false }),
-              target: formatAmount(model.feedback.target, currency, 'fr-FR', { decimals: false }),
-            })}
-          </p>
+          <div aria-hidden="true" class="envelope" class:over>
+            <p class="strong">
+              {t('hcs.saved.envelopeSpent', {
+                spent: formatAmount(s.spent, currency, 'fr-FR', { decimals: false }),
+                budget: formatAmount(s.budget, currency, 'fr-FR', { decimals: false }),
+              })}
+            </p>
+            <ProgressBar label={t('hcs.saved.envelopeBar')} value={s.spent} max={s.budget} />
+            <div class="rate">
+              <span class="unit">
+                {over ? t('hcs.saved.envelopeOver') : t('hcs.saved.envelopeLeft')}
+              </span>
+              <span class="big">
+                <Amount units={Math.abs(s.remaining)} {currency} {negativeWord} />
+              </span>
+            </div>
+            {#if !over && s.daysLeft > 0}
+              <p>
+                {s.daysLeft === 1
+                  ? t('hcs.saved.envelopeDay')
+                  : t('hcs.saved.envelopeDays', { count: s.daysLeft })}
+                · {t('hcs.saved.envelopePerDay', {
+                  amount: formatAmount(
+                    Math.round(s.perDay / 10 ** currency.exponent) * 10 ** currency.exponent,
+                    currency,
+                    'fr-FR',
+                    {
+                      decimals: false,
+                    },
+                  ),
+                })}
+              </p>
+            {/if}
+            <p>{t('hcs.saved.envelopeNote')}</p>
+          </div>
         {:else if model.feedback.kind === 'rate'}
           <span class="sr">
             {t('hcs.saved.spoken', {
@@ -227,6 +261,17 @@
   .unit {
     font-size: 1.0625rem;
     font-weight: 600;
+  }
+  .envelope {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .envelope.over :global(.fill) {
+    background: var(--coral);
+  }
+  .envelope .big {
+    font-size: 2.5rem;
   }
   .history {
     display: flex;

@@ -4,9 +4,10 @@ import {
   dailyRate,
   measures,
   median,
-  projectionRate,
+  envelopeStatus,
   effectiveCheckpoints,
   type BalanceAssessment,
+  type EnvelopeStatus,
   type BudgetData,
   type Checkpoint,
   type Day,
@@ -165,8 +166,10 @@ export function historyRows(d: BudgetData): Checkpoint[] {
 }
 
 export type SavedFeedback =
-  /** `perDay`: spent per day over the last measured interval; `target`: the chosen envelope's daily figure, when there is one. */
-  | { kind: 'rate'; perDay: number; target?: number }
+  /** Spent per day over the last measured interval. */
+  | { kind: 'rate'; perDay: number }
+  /** A chosen envelope: spent and left for the period of the balance. */
+  | { kind: 'envelope'; status: EnvelopeStatus }
   | { kind: 'recent' }
   | { kind: 'disabled' }
   | { kind: 'not-estimated' };
@@ -192,12 +195,8 @@ export function savedModel(d: BudgetData, id: string | undefined): SavedModel | 
   const measure = measures(d).find((m) => m.to === saved.date);
   let feedback: SavedFeedback;
   if (!isKept) feedback = { kind: 'recent' };
-  else if (chosenEnvelope(d) !== undefined && measure)
-    feedback = {
-      kind: 'rate',
-      perDay: Math.round(measure.rate),
-      target: Math.round(projectionRate(d, saved.date).rate),
-    };
+  else if (chosenEnvelope(d) !== undefined && measure && envelopeStatus(d, saved.date))
+    feedback = { kind: 'envelope', status: envelopeStatus(d, saved.date)! };
   else if (rate.active) feedback = { kind: 'rate', perDay: Math.round(rate.rate) };
   else if (rate.reason === 'disabled') feedback = { kind: 'disabled' };
   else feedback = { kind: 'not-estimated' };

@@ -1,4 +1,6 @@
 import {
+  chosenEnvelope,
+  envelopeStatus,
   projectionRate,
   latestCheckpoint,
   lowPoint,
@@ -8,6 +10,7 @@ import {
   type Checkpoint,
   type CurvePoint,
   type Day,
+  type EnvelopeStatus,
   type Month,
   type RiskyMonth,
 } from '../../../engine';
@@ -32,6 +35,10 @@ export interface HomeView {
   riskyMonths: RiskyMonth[];
   /** No untracked-spending provision can be estimated yet: every figure is an estimate. */
   estimate: boolean;
+  /** Where the chosen envelope of the period stands; absent without an envelope. */
+  living?: EnvelopeStatus;
+  /** No envelope is chosen yet while the provision is on: the screen invites to set one. */
+  inviteEnvelope: boolean;
   /** The monthly reminder applies: the balance of this month is still to be entered. Replaces the stale-balance banner. */
   reminderDue: boolean;
   /** Days since the last balance, only when it is older than 30 days (and no monthly reminder is shown). */
@@ -69,6 +76,8 @@ export function homeView(
     riskyMonths: riskyMonths(points, d.budget.minBalance, d.budget.periodStartDay),
     estimate:
       !rate.active && (rate.reason === 'no-checkpoint' || rate.reason === 'insufficient-history'),
+    living: envelopeStatus(d, today),
+    inviteEnvelope: d.budget.provisionEnabled && chosenEnvelope(d) === undefined,
     reminderDue,
     // The reminder already asks for a balance: showing "last balance too old" as well would be redundant.
     staleBalanceDays: reminderDue ? undefined : staleDays(anchor.date, today),
@@ -85,6 +94,7 @@ export function homeStateTokens(v: HomeView | undefined): string {
   if (v.estimate) tokens.push('first');
   if (v.overdraft) tokens.push('negative');
   if (v.riskyMonths.length > 0) tokens.push('risk');
+  if (v.living && v.living.remaining < 0) tokens.push('living-over');
   if (tokens.length === 0) tokens.push('normal');
   if (v.reminderDue) tokens.push('reminder');
   if (v.staleBalanceDays !== undefined) tokens.push('stale-balance');

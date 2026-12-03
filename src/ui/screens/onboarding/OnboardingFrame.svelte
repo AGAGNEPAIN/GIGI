@@ -3,7 +3,13 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { Button, ProgressBar, ScreenHeader } from '../../components';
   import { t } from '../../i18n/index.svelte';
-  import { OPTIONAL_STEPS, TOTAL_STEPS, stepNumber, type StepId } from './onboarding-state';
+  import {
+    OPTIONAL_STEPS,
+    TOTAL_STEPS,
+    isExtraStep,
+    stepNumber,
+    type StepId,
+  } from './onboarding-state';
   import { getSession } from './session.svelte';
 
   interface Props {
@@ -22,6 +28,8 @@
     /** Replaces the default "go to the previous step" of the back button (for example to keep a filled form). */
     onback?: () => void | Promise<void>;
     continueLabel?: string;
+    /** Replaces "Passer cette étape" on an optional step. */
+    skipLabel?: string;
     /** Content pinned above the buttons (running totals). */
     summary?: Snippet;
     /** Space between the footer blocks, in rem: the mockups use 0.625 where a step can be skipped (most), else 0.75. */
@@ -41,6 +49,7 @@
     onskip,
     onback,
     continueLabel,
+    skipLabel,
     summary,
     footGap = 0.75,
     autosave = true,
@@ -50,7 +59,8 @@
   const session = getSession();
   $effect.pre(() => session.enter(step));
   const n = $derived(stepNumber(step) ?? 0);
-  const skippable = $derived(OPTIONAL_STEPS.has(step));
+  const extra = $derived(isExtraStep(step));
+  const skippable = $derived(OPTIONAL_STEPS.has(step) && !extra);
   let busy = $state(false);
 
   async function proceed() {
@@ -72,12 +82,14 @@
       onback={() => void (onback ? onback() : session.back(step))}
     >
       {#snippet right()}<span class="count">
-          {t('onboarding.stepOf', { n, total: TOTAL_STEPS })}
+          {extra ? t('onboarding.backToReview') : t('onboarding.stepOf', { n, total: TOTAL_STEPS })}
         </span>{/snippet}
     </ScreenHeader>
-    <div class="bar">
-      <ProgressBar label={t('onboarding.progress')} value={n} max={TOTAL_STEPS} />
-    </div>
+    {#if !extra}
+      <div class="bar">
+        <ProgressBar label={t('onboarding.progress')} value={n} max={TOTAL_STEPS} />
+      </div>
+    {/if}
   </div>
 
   <div class="title">
@@ -97,7 +109,7 @@
       </Button>
       {#if skippable}
         <Button variant="link" onclick={() => void (onskip ? onskip() : session.skip(step))}>
-          {t('common.skipStep')}
+          {skipLabel ?? t('common.skipStep')}
         </Button>
       {/if}
       {#if autosave}<p class="autosave">{t('common.autosaved')}</p>{/if}

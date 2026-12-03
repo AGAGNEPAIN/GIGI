@@ -44,6 +44,8 @@ export interface EntryValue {
   /** Month (1 to 12) of the next due date; only set when the periodicity is not monthly. */
   month?: number;
   type: 'base' | 'bonus';
+  /** Last day of a fixed charge that ends (a loan); absent when it does not. */
+  end?: Day;
 }
 
 /** Typed text of an amount, from minor units: "800", "800,5" is written "800,50". */
@@ -274,18 +276,7 @@ export function reviewSummary(
 // Resume (screen "Vous aviez commencé")
 
 /** Steps shown as "already done" chips on the resume screen: the data steps before the resumed one, last three. */
-const CHIP_STEPS: StepId[] = [
-  'balance',
-  'income',
-  'month-start',
-  'fixed-charges',
-  'variable',
-  'loans',
-  'annual',
-  'sharing',
-  'provision',
-  'reminder',
-];
+const CHIP_STEPS: StepId[] = ['balance', 'income', 'fixed-charges', 'provision'];
 
 export function doneSteps(step: StepId): StepId[] {
   const i = CHIP_STEPS.indexOf(step);

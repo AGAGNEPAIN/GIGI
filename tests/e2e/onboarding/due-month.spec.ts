@@ -12,8 +12,6 @@ async function stored<T>(page: Page, key: string): Promise<T | undefined> {
   }, key);
 }
 
-const next = (page: Page) => page.getByRole('button', { name: 'Continuer' });
-
 test.describe('due month of a periodic entry', () => {
   test('is asked for a non-monthly charge and required to save', async ({ page }) => {
     await open(page, 'none', '/onboarding/fixed-charges');
@@ -62,16 +60,18 @@ test.describe('due month of a periodic entry', () => {
 
 test.describe('currency lock', () => {
   test('is free before any amount, locked and explained after one', async ({ page }) => {
-    await open(page, 'none', '/onboarding/language', '&storage=local');
+    // The language screen is an annex opened from the balance screen (the chip).
+    await open(page, 'none', '/onboarding/balance', '&storage=local');
+    await page.getByRole('button', { name: /^EUR · / }).click();
     const explanation = page.getByText(/La devise ne peut plus changer/);
     await expect(explanation).toHaveCount(0);
     await page.getByRole('button', { name: /^Devise/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Dollar américain ($)' }).click();
-    await next(page).click();
-    await page.getByRole('button', { name: 'Passer cette étape' }).click();
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
+    await page.evaluate(() => (location.hash = '#/onboarding/balance'));
     await page.getByLabel('Solde du compte').fill('1500');
-    await next(page).click();
-    await page.goto('/?storage=local#/onboarding/language');
+    await page.getByRole('button', { name: /^USD · / }).click();
     await expect(explanation).toBeVisible();
     await page.getByRole('button', { name: /^Devise/ }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
@@ -79,26 +79,7 @@ test.describe('currency lock', () => {
 });
 
 test.describe('keyboard in the radio groups', () => {
-  test('arrow keys move the selection in the month start choice', async ({ page }) => {
-    await open(page, 'onboarding-full', '/onboarding/month-start');
-    const group = page.getByRole('radiogroup');
-    const salary = group.getByRole('radio').nth(1);
-    const first = group.getByRole('radio').nth(0);
-    await expect(salary).toHaveAttribute('aria-checked', 'true');
-    // Roving tabindex: only the checked radio is in the tab order.
-    await expect(salary).toHaveAttribute('tabindex', '0');
-    await expect(first).toHaveAttribute('tabindex', '-1');
-    await salary.focus();
-    await page.keyboard.press('ArrowUp');
-    await expect(first).toHaveAttribute('aria-checked', 'true');
-    await expect(first).toBeFocused();
-    await page.keyboard.press('ArrowRight');
-    await expect(salary).toHaveAttribute('aria-checked', 'true');
-    await page.keyboard.press('ArrowDown');
-    await expect(first).toHaveAttribute('aria-checked', 'true');
-  });
-
-  test('arrow keys move the selection in the lock choice', async ({ page }) => {
+  test('arrow keys move the selection in the lock choice (an annex)', async ({ page }) => {
     await open(page, 'none', '/onboarding/lock');
     const radios = page.getByRole('radiogroup').getByRole('radio');
     await expect(radios.nth(0)).toHaveAttribute('aria-checked', 'true');

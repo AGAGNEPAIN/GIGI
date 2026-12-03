@@ -163,7 +163,7 @@ const messages: Record<string, string> = {
   'settings.living.value': '{amount} par mois',
   'settings.living.measured': 'Mesurée',
   'settings.living.hint':
-    'Ce que vous dépensez chaque mois hors charges fixes (courses, sorties…). GIGI l’utilise pour vos prévisions.',
+    'Ce que vous dépensez chaque mois hors charges fixes (courses, sorties…). GIGI l’utilise pour vos prévisions. Elle se renouvelle chaque période. Ce que vous ne dépensez pas reste sur votre compte.',
   'settings.living.suggestion': 'Vos derniers mois : environ {amount}.',
   'settings.living.remove': 'Revenir à la mesure',
   'settings.overdraft': 'Découvert autorisé',

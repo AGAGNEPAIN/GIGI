@@ -2,6 +2,7 @@
 export const onboardingFr: Record<string, string> = {
   // Progress
   'onboarding.stepOf': 'Étape {n} sur {total}',
+  'onboarding.backToReview': 'Retour à la vérification',
   'onboarding.progress': 'Progression de la configuration',
   'onboarding.perMonth': 'par mois',
   'onboarding.toFill': 'À renseigner',
@@ -20,7 +21,7 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.stepName.loans': 'Prêts et fins',
   'onboarding.stepName.annual': 'Dépenses annuelles',
   'onboarding.stepName.sharing': 'Partage de charges',
-  'onboarding.stepName.provision': 'Amorçage de la provision',
+  'onboarding.stepName.provision': 'Vie courante',
   'onboarding.stepName.reminder': 'Rappel mensuel',
   'onboarding.stepName.review': 'Vérification',
 
@@ -119,9 +120,15 @@ export const onboardingFr: Record<string, string> = {
     'Regardez le solde de votre compte courant. Il sert de point de départ aux prévisions.',
   'onboarding.balance.label': 'Solde du compte',
   'onboarding.balance.note': 'Un solde négatif est possible : ajoutez le signe moins.',
+  'onboarding.balance.monthly':
+    'GIGI vous demandera votre solde une fois par mois : un geste suffit.',
+  'onboarding.balance.chip': '{currency} · {language}',
   'onboarding.balance.hint': 'Indiquez le solde de votre compte pour continuer.',
 
   // Entry sheet (income, fixed charge, envelope)
+  'onboarding.entry.end': 'Se termine le (facultatif)',
+  'onboarding.entry.endNone': 'Sans fin',
+  'onboarding.entry.endClear': 'Retirer la date de fin',
   'onboarding.entry.label': 'Libellé',
   'onboarding.entry.amount': 'Montant',
   'onboarding.entry.amountPerMonth': 'Montant par mois',
@@ -151,6 +158,8 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.sheet.nextMonth': 'Mois suivant',
 
   // Step 4: incomes
+  'onboarding.income.startOnSalary': 'Mon mois commence le jour de mon salaire',
+  'onboarding.income.startOnSalarySub': 'Le {day} de chaque mois',
   'onboarding.income.title': 'Vos revenus',
   'onboarding.income.lead': 'Ajoutez ce qui entre sur votre compte chaque mois.',
   'onboarding.income.add': '+ Ajouter un autre revenu',
@@ -282,20 +291,23 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.sharing.hintPerson': 'Indiquez avec qui vous partagez pour continuer.',
 
   // Step 11: provision priming
-  'onboarding.provision.title': 'Votre solde il y a un mois ?',
+  'onboarding.provision.title': 'Combien dépensez-vous par mois, hors charges fixes ?',
   'onboarding.provision.lead':
-    'Si vous le connaissez, GIGI en déduit ce que vous dépensez sans le noter, dès le premier jour. Il faut un solde d’au moins 30 jours.',
+    'Courses, carburant, sorties… GIGI l’utilise tout de suite. Vous pourrez le changer dans les réglages.',
+  'onboarding.provision.skip': 'Je ne sais pas encore',
+  'onboarding.provision.estimateFrom': 'Estimer à partir d’un ancien solde',
+  'onboarding.provision.use': 'Utiliser {amount} par mois',
   'onboarding.provision.label': 'Solde à cette date',
   'onboarding.provision.date': 'Date',
   'onboarding.provision.note':
     'Cette estimation est approximative : les charges d’il y a un mois ont pu différer. Elle s’affine à chaque nouveau solde saisi.',
-  'onboarding.provision.living': 'Vie courante par mois (facultatif)',
+  'onboarding.provision.living': 'Vie courante par mois',
   'onboarding.provision.livingNote':
-    'Ce que vous dépensez chaque mois hors charges fixes. GIGI l’utilise tout de suite ; sans montant, il le mesure à partir de vos soldes.',
+    'Sans montant, GIGI le mesure à partir de vos soldes, au fil des mois.',
   'onboarding.provision.estimate': 'Dépenses non suivies estimées',
   'onboarding.provision.perDay': '{amount} par jour',
   'onboarding.provision.hintDate': 'La date doit être d’au moins 30 jours avant aujourd’hui.',
-  'onboarding.provision.hintAmount': 'Indiquez le solde de cette date, ou passez cette étape.',
+  'onboarding.provision.hintAmount': 'Indiquez le solde de cette date, ou laissez le champ vide.',
 
   // Step 12: reminder
   'onboarding.reminder.title': 'Un rappel pour rester à jour',
@@ -326,7 +338,8 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.review.risk.other':
     '{count} mois à risque dans les 12 prochains mois. Point le plus bas : {amount} le {date}',
   'onboarding.review.noProvision':
-    'Sans solde d’il y a un mois, GIGI ne prévoit pas encore de dépenses non suivies : le solde prévu est plus optimiste que la réalité.',
+    'Sans montant de vie courante, GIGI ne prévoit pas encore de dépenses non suivies : le solde prévu est plus optimiste que la réalité.',
+  'onboarding.review.later': 'Compléter plus tard',
   'onboarding.review.finish': 'Voir mon budget',
   'onboarding.review.fix': 'Modifier',
   'onboarding.review.complete': 'Compléter',

@@ -125,6 +125,11 @@ registerSeed('draft-partial', () => ({
   today: '2026-11-28',
   draft: { step: 'fixed-charges', state: partialAnswers() },
 }));
+/** The living-envelope screen as it opens: no earlier balance, so one empty field and the estimate link collapsed. */
+registerSeed('onboarding-living', () => ({
+  today: '2026-11-28',
+  draft: { step: 'provision', state: { ...mockupAnswers(), earlier: null } },
+}));
 registerSeed('onboarding-full', () => ({
   today: '2026-11-28',
   draft: { step: 'review', state: sampleAnswers() },

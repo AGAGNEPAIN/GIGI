@@ -1,6 +1,4 @@
-import { addDays, diffDays, shiftMonths, startOfMonth, type Day } from './dates';
-import { Money } from './money';
-import { daysInPeriod, periodEnd, periodOf, periodStart, periodsBetween } from './periods';
+import { diffDays, shiftMonths, type Day } from './dates';
 import { flowBetween } from './recurrence';
 import type { BudgetData, Checkpoint } from './types';
 
@@ -128,78 +126,4 @@ export function assessBalance(
   // Too low OR too high (typo): the implied untracked rate is far from the usual one.
   if (med > 0 && Math.abs(untracked / days) > 3 * med) return { state: 'unusual', ...base };
   return { state: 'consistent', ...base };
-}
-
-export interface ProjectionRate {
-  /** Minor units per day (a float). */
-  rate: number;
-  active: boolean;
-  /** 'chosen' = the envelope set by the user; 'measured' = median of the past; 'none' = no provision. */
-  source: 'chosen' | 'measured' | 'none';
-  reason?: Rate['reason'];
-}
-
-/** The chosen monthly envelope when the provision is on and an amount was set. */
-export function chosenEnvelope(d: BudgetData): number | undefined {
-  return d.budget.provisionEnabled ? d.budget.untrackedMonthly : undefined;
-}
-
-/**
- * Daily untracked-spending rate used to PROJECT (and to show as the "provision used") on `day`: the chosen envelope
- * divided by the days of the budget period containing `day`, else the measured median. `dailyRate` stays the past.
- */
-export function projectionRate(d: BudgetData, day?: Day): ProjectionRate {
-  if (!d.budget.provisionEnabled)
-    return { rate: 0, active: false, source: 'none', reason: 'disabled' };
-  const envelope = d.budget.untrackedMonthly;
-  if (envelope !== undefined) {
-    const at =
-      day ?? sortCheckpoints(d.checkpoints).at(-1)?.date ?? startOfMonth(d.budget.startMonth);
-    const p = d.budget.periodStartDay;
-    return { rate: envelope / daysInPeriod(periodOf(at, p), p), active: true, source: 'chosen' };
-  }
-  const r = dailyRate(d);
-  return {
-    rate: r.rate,
-    active: r.active,
-    source: r.active ? 'measured' : 'none',
-    reason: r.reason,
-  };
-}
-
-/**
- * Chosen envelope spent per day in (after, until] (positive amounts): the envelope of each budget period is spread
- * uniformly over its days, like a variable item, so each full period totals exactly the envelope.
- */
-export function envelopeDaily(
-  d: BudgetData,
-  after: Day,
-  until: Day,
-): { date: Day; amount: number }[] {
-  const envelope = chosenEnvelope(d);
-  const from = addDays(after, 1);
-  if (envelope === undefined || envelope === 0 || from > until) return [];
-  const p = d.budget.periodStartDay;
-  const out: { date: Day; amount: number }[] = [];
-  for (const m of periodsBetween(from, until, p)) {
-    const start = periodStart(m, p);
-    const end = periodEnd(m, p);
-    const parts = Money.fromMinorUnits(envelope)
-      .allocate(Array(daysInPeriod(m, p)).fill(1))
-      .map((x) => x.minorUnits);
-    for (
-      let day = start < from ? from : start, k = diffDays(start, day);
-      day <= end && day <= until;
-      day = addDays(day, 1), k++
-    )
-      out.push({ date: day, amount: parts[k]! });
-  }
-  return out;
-}
-
-/** Untracked spending assumed by the projection in (after, until]: the chosen envelope, else the rounded measured rate. */
-export function untrackedBetween(d: BudgetData, after: Day, until: Day): number {
-  if (chosenEnvelope(d) !== undefined)
-    return envelopeDaily(d, after, until).reduce((a, e) => a + e.amount, 0);
-  return Math.round(dailyRate(d).rate * diffDays(after, until));
 }

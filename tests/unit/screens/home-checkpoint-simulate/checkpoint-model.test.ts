@@ -317,11 +317,12 @@ describe('chosen envelope and exceptional amount', () => {
     const last = [...d.checkpoints].sort((a, b) => (a.date < b.date ? 1 : -1))[0]!;
     expect(suggestExceptional(d, TODAY, last.amount)).toBeGreaterThanOrEqual(0);
   });
-  it('savedModel gives the real rate and the target when an envelope is chosen', () => {
+  it('savedModel gives the envelope status when an envelope is chosen', () => {
     const d = fictionalBudget();
     d.budget.untrackedMonthly = 90000;
     const m = savedModel(d, undefined)!;
-    if (m.feedback.kind === 'rate') expect(m.feedback.target).toBeGreaterThan(0);
+    expect(m.feedback.kind).toBe('envelope');
+    if (m.feedback.kind === 'envelope') expect(m.feedback.status.budget).toBeGreaterThan(0);
     const withExc = applyCheckpoint(d, {
       id: m.saved.id,
       date: m.saved.date,

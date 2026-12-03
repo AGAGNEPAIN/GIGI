@@ -17,17 +17,21 @@ export {
   median,
   effectiveCheckpoints,
   dailyRate,
-  projectionRate,
-  chosenEnvelope,
-  envelopeDaily,
-  untrackedBetween,
   assessBalance,
-  type ProjectionRate,
   type Measure,
   type Rate,
   type BalanceState,
   type BalanceAssessment,
 } from './untracked';
+export {
+  projectionRate,
+  chosenEnvelope,
+  envelopeDaily,
+  envelopeStatus,
+  untrackedBetween,
+  type ProjectionRate,
+  type EnvelopeStatus,
+} from './envelope';
 export {
   project,
   balanceAt,

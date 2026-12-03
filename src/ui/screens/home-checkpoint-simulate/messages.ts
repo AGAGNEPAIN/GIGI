@@ -39,6 +39,15 @@ export const homeCheckpointSimulateFr = {
   'hcs.home.curveLabel.estimate':
     'Courbe de trésorerie estimée sur 12 mois, en pointillés, car les dépenses non suivies ne sont pas encore estimées.',
   // added: in-app monthly reminder (not in the mockups)
+  'hcs.home.living.title': 'Vie courante',
+  'hcs.home.living.spent': '{spent} sur {budget}',
+  'hcs.home.living.left': 'Il reste {amount} pour {count} jours',
+  'hcs.home.living.leftOne': 'Il reste {amount} pour 1 jour',
+  'hcs.home.living.over': 'Dépassé de {amount}',
+  'hcs.home.living.bar': 'Enveloppe de vie courante dépensée',
+  'hcs.home.invite.title': 'Fixez une enveloppe de vie courante',
+  'hcs.home.invite.action': 'Fixer',
+  'hcs.home.invite.dismiss': 'Fermer',
   'hcs.home.reminder': 'C’est le moment de mettre à jour votre solde.',
   'hcs.home.reminderAction': 'Mettre à jour',
   'hcs.home.staleBalance': 'Dernier solde {ago} : les prévisions s’éloignent.',
@@ -61,7 +70,7 @@ export const homeCheckpointSimulateFr = {
   'hcs.today.detailBody':
     'Dont {rate} par jour de dépenses courantes prévues (déjà comptées dans vos prévisions) et {room} par jour de marge en plus.', // added
   'hcs.today.detailBodyChosen':
-    'Dont {rate} par jour de votre enveloppe de vie courante (déjà comptée dans vos prévisions) et {room} par jour de marge en plus.',
+    'Dont {rate} par jour du reste de votre enveloppe de vie courante (déjà compté dans vos prévisions) et {room} par jour de marge en plus.',
   'hcs.today.notEstimated':
     'Vos dépenses non suivies ne sont pas encore estimées : le chiffre ci-dessus est moins fiable.', // added
   'hcs.today.belowMinimum':
@@ -163,8 +172,17 @@ export const homeCheckpointSimulateFr = {
   'hcs.saved.recentBody':
     'Ce solde est à moins de 7 jours du précédent : GIGI le regroupe avec votre prochain solde pour mesurer vos dépenses non suivies.', // added
   'hcs.saved.disabled': 'La provision des dépenses non suivies est désactivée dans les réglages.', // added
-  'hcs.saved.target': '{actual} par jour dépensés pour {target} par jour visés',
-  'hcs.saved.targetSpoken': 'Dépensé : {actual} par jour. Visé : {target} par jour.',
+  'hcs.saved.envelopeSpent': 'Ce mois : {spent} dépensés sur {budget}',
+  'hcs.saved.envelopeLeft': 'Il reste',
+  'hcs.saved.envelopeOver': 'Dépassé de',
+  'hcs.saved.envelopeDays': 'pour {count} jours',
+  'hcs.saved.envelopeDay': 'pour 1 jour',
+  'hcs.saved.envelopePerDay': 'soit {amount} par jour',
+  'hcs.saved.envelopeBar': 'Enveloppe de vie courante dépensée',
+  'hcs.saved.envelopeSpoken':
+    'Vie courante ce mois : {spent} dépensés sur {budget}. {state} {left}.',
+  'hcs.saved.envelopeNote':
+    'Une dépense isolée entre deux soldes est étalée sur la période. Déclarez-la en exceptionnel pour la sortir.',
   'hcs.saved.exceptional': 'dont {amount} d’exceptionnel, non comptés',
   'hcs.saved.history': 'Historique de vos soldes',
   'hcs.saved.editLabel': 'Modifier le solde du {date}',
@@ -211,7 +229,7 @@ export const homeCheckpointSimulateFr = {
   'hcs.sim.tightHint': 'Marge faible : un imprévu suffirait à passer sous zéro.',
   'hcs.sim.spreadButton': 'Étaler l’achat',
   'hcs.sim.basisChosen':
-    'Calcul basé sur votre enveloppe de vie courante : {amount} par jour de dépenses non suivies.',
+    'Calcul basé sur le reste de votre enveloppe de vie courante : {amount} par jour de dépenses non suivies.',
   'hcs.sim.basis': 'Calcul basé sur {amount} par jour de dépenses non suivies.',
   'hcs.sim.unreliable.title': 'Résultat moins fiable.',
   'hcs.sim.unreliable.body':

@@ -5,16 +5,15 @@ import { expect, test, type Page } from '@playwright/test';
 test.use({ locale: 'fr-FR' });
 
 /**
- * Every onboarding screen: it renders with one h1, has no accessibility violation in light and dark, every touch
+ * Every screen of the funnel and every annex (the retired intro 2 and 3, month start and variable screens are not
+ * reachable any more): it renders with one h1, has no accessibility violation in light and dark, every touch
  * target is at least 44 px, and nothing overflows horizontally (normal, pseudo-locale with 30 % longer texts, and a
  * 125 % root font size).
  */
 const SCREENS: { name: string; screen: string; seed: string; path: string }[] = [
   { name: 'welcome', screen: 'Welcome', seed: 'none', path: '/start' },
   { name: 'resume', screen: 'ResumeDraft', seed: 'draft', path: '/start' },
-  { name: 'intro 1', screen: 'Intro1', seed: 'none', path: '/onboarding/intro/1' },
-  { name: 'intro 2', screen: 'Intro2', seed: 'none', path: '/onboarding/intro/2' },
-  { name: 'intro 3', screen: 'Intro3', seed: 'none', path: '/onboarding/intro/3' },
+  { name: 'welcome (the only intro)', screen: 'Intro1', seed: 'none', path: '/onboarding/intro/1' },
   {
     name: 'language',
     screen: 'OnboardingLanguage',
@@ -35,22 +34,10 @@ const SCREENS: { name: string; screen: string; seed: string; path: string }[] = 
     path: '/onboarding/income',
   },
   {
-    name: 'month start',
-    screen: 'OnboardingMonthStart',
-    seed: 'onboarding-full',
-    path: '/onboarding/month-start',
-  },
-  {
     name: 'fixed charges',
     screen: 'OnboardingFixedCharges',
     seed: 'onboarding-full',
     path: '/onboarding/fixed-charges',
-  },
-  {
-    name: 'variable',
-    screen: 'OnboardingVariable',
-    seed: 'onboarding-full',
-    path: '/onboarding/variable',
   },
   { name: 'loans', screen: 'OnboardingLoans', seed: 'onboarding-full', path: '/onboarding/loans' },
   {
@@ -66,7 +53,7 @@ const SCREENS: { name: string; screen: string; seed: string; path: string }[] = 
     path: '/onboarding/sharing',
   },
   {
-    name: 'provision',
+    name: 'living envelope',
     screen: 'OnboardingProvision',
     seed: 'onboarding-full',
     path: '/onboarding/provision',
@@ -82,6 +69,12 @@ const SCREENS: { name: string; screen: string; seed: string; path: string }[] = 
     screen: 'OnboardingReview',
     seed: 'onboarding-full',
     path: '/onboarding/review',
+  },
+  {
+    name: 'empty living envelope',
+    screen: 'OnboardingProvision',
+    seed: 'draft-partial',
+    path: '/onboarding/provision',
   },
   { name: 'empty income', screen: 'OnboardingIncome', seed: 'none', path: '/onboarding/income' },
   {

@@ -267,11 +267,11 @@ describe('redoing: matching templates', () => {
 
 describe('resume screen', () => {
   it('shows the last three data steps done before the step', () => {
-    expect(doneSteps('fixed-charges')).toEqual(['balance', 'income', 'month-start']);
-    expect(doneSteps('variable')).toEqual(['income', 'month-start', 'fixed-charges']);
+    expect(doneSteps('provision')).toEqual(['balance', 'income', 'fixed-charges']);
+    expect(doneSteps('fixed-charges')).toEqual(['balance', 'income']);
     expect(doneSteps('balance')).toEqual([]);
     expect(doneSteps('language')).toEqual([]);
-    expect(doneSteps('review')).toEqual(['sharing', 'provision', 'reminder']);
+    expect(doneSteps('review')).toEqual(['income', 'fixed-charges', 'provision']);
   });
   it('splits the save stamp', () => {
     expect(splitStamp('2026-11-28T21:14')).toEqual({ day: '2026-11-28', hour: '21', minute: '14' });

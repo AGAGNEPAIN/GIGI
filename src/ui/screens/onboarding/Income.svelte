@@ -5,7 +5,13 @@
   import EntrySheet from './EntrySheet.svelte';
   import OnboardingFrame from './OnboardingFrame.svelte';
   import Rows from './Rows.svelte';
-  import { removeIncome, upsertIncome, validateStep, type IncomeEntry } from './onboarding-state';
+  import {
+    proposedMonthStartDay,
+    removeIncome,
+    upsertIncome,
+    validateStep,
+    type IncomeEntry,
+  } from './onboarding-state';
   import { getSession } from './session.svelte';
   import { detailText } from './labels';
 
@@ -26,6 +32,14 @@
         },
   );
   const issues = $derived(validateStep('income', session.state, session.today));
+  const salaryDay = $derived(proposedMonthStartDay(session.state));
+  const startsOnSalary = $derived(session.state.monthStart.mode === 'salary');
+  function setSalaryStart(on: boolean) {
+    session.change((s) => ({
+      ...s,
+      monthStart: { mode: on ? 'salary' : 'first', day: on ? (salaryDay ?? 1) : 1 },
+    }));
+  }
 </script>
 
 <OnboardingFrame
@@ -49,6 +63,19 @@
       ? t('onboarding.income.addFirst')
       : t('onboarding.income.add')}
   </Button>
+  {#if salaryDay !== undefined && salaryDay !== 1}
+    <label class="start">
+      <input
+        type="checkbox"
+        checked={startsOnSalary}
+        onchange={(e) => setSalaryStart(e.currentTarget.checked)}
+      />
+      <span class="text">
+        <span class="name">{t('onboarding.income.startOnSalary')}</span>
+        <span class="sub">{t('onboarding.income.startOnSalarySub', { day: salaryDay })}</span>
+      </span>
+    </label>
+  {/if}
 </OnboardingFrame>
 
 <EntrySheet
@@ -70,3 +97,33 @@
   }}
   onclose={() => (editing = undefined)}
 />
+
+<style>
+  .start {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--min-target);
+    padding: 0.5rem 0.25rem;
+    cursor: pointer;
+  }
+  .start input {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+    accent-color: var(--violet-text);
+  }
+  .text {
+    display: flex;
+    flex-direction: column;
+  }
+  .name {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .sub {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+</style>

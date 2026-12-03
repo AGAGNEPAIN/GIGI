@@ -350,8 +350,8 @@ test.describe('onboarding: the code step', () => {
     await expect(page.locator('[data-screen="LockPinSetup"]')).toBeVisible();
     await pin(page, '4321');
     await pin(page, '4321');
-    // A code only (no biometric step): next onboarding step.
-    await expect(page.locator('[data-screen="OnboardingBalance"]')).toBeVisible();
+    // A code only (no biometric step): the annex comes back to the review.
+    await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
     const draft = await stored(page, 'draft');
     expect(draft.state.lock).toBe('pin');
     expect(draft.state.lockSetup.pin).toMatchObject({ iterations: 210000 });
@@ -389,18 +389,18 @@ test.describe('onboarding: the code step', () => {
     await pin(page, '1111');
     // (no biometrics in this browser: the step says so)
     await page.getByRole('button', { name: 'Continuer' }).click();
-    await expect(page.locator('[data-screen="OnboardingBalance"]')).toBeVisible();
+    await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
     expect((await stored(page, 'draft')).state.lockSetup).toBeDefined();
     await page.goto('/?storage=local#/onboarding/lock');
     await page.getByRole('radio', { name: /Code à 4 chiffres/ }).click();
     expect((await stored(page, 'draft')).state.lockSetup).toBeUndefined();
   });
 
-  test('the "no lock" choice and "Passer cette étape" ask for no code', async ({ page }) => {
+  test('the "no lock" choice asks for no code and comes back to the review', async ({ page }) => {
     await openOnboarding(page);
     await page.getByRole('radio', { name: /Pas de verrouillage/ }).click();
     await page.getByRole('button', { name: 'Continuer' }).click();
-    await expect(page.locator('[data-screen="OnboardingBalance"]')).toBeVisible();
+    await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
   });
 });
 
@@ -495,7 +495,7 @@ test.describe('biometrics (Chromium virtual authenticator)', () => {
     await pin(page, TEST_PIN);
     await pin(page, TEST_PIN);
     await page.getByRole('button', { name: 'Activer' }).click();
-    await expect(page.locator('[data-screen="OnboardingBalance"]')).toBeVisible();
+    await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
     const draft = await stored(page, 'draft');
     expect(draft.state.lock).toBe('biometric');
     expect(draft.state.lockSetup.credentialId).toBeTruthy();

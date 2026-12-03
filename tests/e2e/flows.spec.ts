@@ -34,6 +34,7 @@ function loadFlows(): Flow[] {
 }
 
 const FLOWS = loadFlows();
+
 const norm = (s: string) =>
   s
     .replace(/\u00a0/g, ' ')

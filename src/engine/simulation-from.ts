@@ -1,6 +1,6 @@
 import { addDays, addMonths, clampedDay, dayOfMonthOf, monthOf, type Day } from './dates';
 import { Money } from './money';
-import { projectionRate } from './untracked';
+import { projectionRate } from './envelope';
 import {
   curve,
   lastPeriodEnd,
@@ -87,7 +87,7 @@ export function simulateFromPurchase(
   const r = projectionRate(d, effectiveDate);
   const rate = Math.round(r.rate);
   const { minBalance, overdraft } = d.budget;
-  const margin = 3 * rate; // "tight": less than 3 days of untracked spending above the minimum
+  const margin = 3 * Math.round(r.nominal); // "tight": less than 3 days of untracked spending above the minimum
   const from = (c: CurvePoint[], day: Day) => c.filter((p) => p.date >= day);
   const low = lowPoint(from(withPurchase, effectiveDate));
   const verdict: Verdict =

@@ -5,7 +5,7 @@
   import { formatDay } from '../../format-date';
   import { t, tp } from '../../i18n/index.svelte';
   import OnboardingFrame from './OnboardingFrame.svelte';
-  import { firstIncompleteStep, stepNumber, type StepId } from './onboarding-state';
+  import { EXTRA_STEPS, firstIncompleteStep, stepNumber, type StepId } from './onboarding-state';
   import { getSession } from './session.svelte';
   import { reviewSummary } from './view-model';
 
@@ -24,7 +24,7 @@
     c.code === 'no-income'
       ? 'income'
       : c.code === 'salary-day-outside-period'
-        ? 'month-start'
+        ? 'income'
         : 'fixed-charges';
 
   function message(c: Check): string {
@@ -127,6 +127,21 @@
       {t('onboarding.review.incomplete', { n: stepNumber(missing) ?? 1 })}
     </Banner>
   {/if}
+  <section class="later">
+    <h2>{t('onboarding.review.later')}</h2>
+    <Card radius={20} padding="0">
+      <ul>
+        {#each EXTRA_STEPS as step, i (step)}
+          <li class:first={i === 0}>
+            <button type="button" onclick={() => void session.go(step)}>
+              {t(`onboarding.stepName.${step}`)}
+              <Icon name="chevron" size={18} stroke={2.6} />
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </Card>
+  </section>
   {#each warnings as warning (warning.code + (warning.itemId ?? ''))}
     <Banner
       tone="warning"
@@ -143,6 +158,43 @@
 </OnboardingFrame>
 
 <style>
+  .later {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .later h2 {
+    margin: 0;
+    padding: 0 2px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+  .later ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .later li {
+    border-top: 2px solid var(--separator);
+  }
+  .later li.first {
+    border-top: 0;
+  }
+  .later button {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
   .rows {
     margin: 0;
   }

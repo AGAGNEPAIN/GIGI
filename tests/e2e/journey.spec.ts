@@ -11,7 +11,6 @@ import {
   latestEarlierDay,
   upsertCharge,
   upsertIncome,
-  upsertVariable,
   type OnboardingState,
 } from '../../src/ui/screens/onboarding/onboarding-state';
 import { expectNoAxeViolation, screenText } from './items-table-closing/helpers';
@@ -53,17 +52,6 @@ function briefAnswers(earlier: { amount: number; date: string } | null): Onboard
       day,
       periodicity: 'monthly',
     });
-  for (const [id, label, euros] of [
-    ['groceries', 'Courses', 250],
-    ['fuel', 'Carburant', 60],
-  ] as const)
-    out = upsertVariable(out, {
-      id,
-      templateId: id,
-      label,
-      category: label,
-      amount: euros * 100,
-    });
   return { ...out, earlier };
 }
 
@@ -90,22 +78,10 @@ async function addCharge(page: Page, label: string, amount: number, day: number)
   await expect(page.getByRole('dialog')).toBeHidden();
 }
 
-async function addEnvelope(page: Page, label: string, amount: number) {
-  await page.getByRole('checkbox', { name: label }).check();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Montant par mois').fill(String(amount));
-  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
-}
-
 /** The whole onboarding, through the interface, with the brief's data. */
 async function onboard(page: Page): Promise<void> {
   await page.getByRole('button', { name: /Commencer de zéro/ }).click();
-  await page.getByRole('button', { name: 'Suivant' }).click();
-  await page.getByRole('button', { name: 'Suivant' }).click();
   await page.getByRole('button', { name: 'Configurer mon budget' }).click();
-  await next(page).click(); // language and currency, as proposed
-  await page.getByRole('button', { name: 'Passer cette étape' }).click(); // lock
   await page.getByLabel('Solde du compte').fill('1200');
   await next(page).click();
 
@@ -115,8 +91,8 @@ async function onboard(page: Page): Promise<void> {
   await income.getByRole('button', { name: '28', exact: true }).click();
   await income.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('2 400 € · le 28')).toBeVisible();
+  // The month starts on the salary day, as proposed (the switch is on).
   await next(page).click();
-  await next(page).click(); // the month starts on the salary day, as proposed
 
   await addCharge(page, 'Loyer ou crédit', 800, 5);
   await addCharge(page, 'Électricité', 90, 10);
@@ -126,21 +102,12 @@ async function onboard(page: Page): Promise<void> {
   await expect(page.locator('.total').first()).toContainText('985 €');
   await next(page).click();
 
-  await addEnvelope(page, 'Courses', 250);
-  await addEnvelope(page, 'Carburant', 60);
-  await next(page).click();
-
-  for (const name of ['OnboardingLoans', 'OnboardingAnnual', 'OnboardingSharing']) {
-    await expect(screenOf(page, name)).toBeVisible();
-    await page.getByRole('button', { name: 'Passer cette étape' }).click();
-  }
-
   // The balance a month earlier: its amount gives the 33 per day of the brief.
   await expect(screenOf(page, 'OnboardingProvision')).toBeVisible();
+  await page.getByRole('button', { name: 'Estimer à partir d’un ancien solde' }).click();
   await page.getByLabel('Solde à cette date').fill(typed(earlierBalance().amount));
   await expect(page.getByText(/33\s€ par jour/)).toBeVisible();
   await next(page).click();
-  await page.getByRole('button', { name: 'Passer cette étape' }).click(); // reminder
 
   await expect(screenOf(page, 'OnboardingReview')).toBeVisible();
   await page.getByRole('button', { name: 'Voir mon budget' }).click();
@@ -174,11 +141,11 @@ test('first use, backup, deletion, restore and offline reload', async ({ page, c
   expect(dailyRate(budget)).toMatchObject({ active: true, rate: 3300 });
   // The month starts on the 28th (the salary day): on 28 Nov the budget period ends on 27 Dec, the day before the
   // December salary, which is also the low point (it was 30 Nov, with the salary already in, before periods).
-  expect(endOfMonth).toEqual({ date: '2026-12-27', balance: -103270 });
-  expect(low).toMatchObject({ date: '2026-12-27', balance: -103270 });
+  expect(endOfMonth).toEqual({ date: '2026-12-27', balance: -74200 });
+  expect(low).toMatchObject({ date: '2026-12-27', balance: -74200 });
   await expect(home).toContainText('Découvert prévu avant le salaire du 28 déc.');
   await expect(home).toContainText('Point le plus bas');
-  await expect(home).toContainText('− 1 033 €');
+  await expect(home).toContainText('− 742 €');
   await expect(home).toContainText('le 27 déc.');
   await expect(home).toContainText('Dernier solde');
   await expect(home).toContainText('1 200 €');
@@ -201,7 +168,8 @@ test('first use, backup, deletion, restore and offline reload', async ({ page, c
   const backupPath = test.info().outputPath('backup.json');
   await file.saveAs(backupPath);
   const backup = JSON.parse(await readFile(backupPath, 'utf8'));
-  expect(backup.data.items).toHaveLength(7);
+  // Five fixed charges: the living envelope is a setting of the budget, not an item.
+  expect(backup.data.items).toHaveLength(5);
   expect(backup.data.incomes).toHaveLength(1);
 
   // Delete everything: back to the start, nothing left.

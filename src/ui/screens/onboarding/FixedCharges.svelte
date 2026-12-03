@@ -9,7 +9,9 @@
   import {
     fixedPerMonth,
     removeCharge,
+    setEnd,
     upsertCharge,
+    withNewId,
     validateStep,
     type ChargeEntry,
   } from './onboarding-state';
@@ -50,7 +52,7 @@
         : target.charge,
   );
   const initial = $derived.by(() => {
-    if (existing) return { ...existing };
+    if (existing) return { ...existing, end: session.state.ends[existing.id] };
     const label =
       target && target !== 'new' && 'template' in target ? t(target.template.label) : '';
     return { label, amount: null, day: 1 };
@@ -156,9 +158,11 @@
   onsave={(v) => {
     const template =
       target && target !== 'new' && 'template' in target ? target.template : undefined;
-    session.change((s) =>
-      upsertCharge(s, {
-        id: existing?.id,
+    session.change((s) => {
+      const fresh = existing ? undefined : withNewId(s);
+      const id = existing?.id ?? fresh!.id;
+      const next = upsertCharge(fresh?.state ?? s, {
+        id,
         ...(template ? { templateId: template.id } : {}),
         label: v.label,
         category: template
@@ -168,8 +172,9 @@
         day: v.day,
         periodicity: v.periodicity,
         ...(v.month !== undefined ? { month: v.month } : {}),
-      }),
-    );
+      });
+      return setEnd(next, id, v.end);
+    });
     target = undefined;
     rev++;
   }}

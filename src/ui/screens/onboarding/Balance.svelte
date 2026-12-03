@@ -33,4 +33,27 @@
     oninput={typed}
   />
   <Note>{t('onboarding.balance.note')}</Note>
+  <Note>{t('onboarding.balance.monthly')}</Note>
+  <button type="button" class="chip" onclick={() => void session.go('language')}>
+    {t('onboarding.balance.chip', {
+      currency: session.state.currency.code,
+      language: t(`onboarding.language.name.${session.state.language}`),
+    })}
+  </button>
 </OnboardingFrame>
+
+<style>
+  .chip {
+    align-self: flex-start;
+    min-height: var(--min-target);
+    padding: 0 1rem;
+    border: var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
