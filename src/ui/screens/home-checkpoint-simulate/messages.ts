@@ -89,12 +89,14 @@ export const homeCheckpointSimulateFr = {
   'hcs.curve.cursor': 'Date du curseur',
   'hcs.curve.cursorValue': '{date} : solde de {amount}{zone}',
   'hcs.curve.belowZero': ', sous zéro',
+  'hcs.curve.isLowest': ', point le plus bas', // added
   'hcs.curve.label':
     'Courbe de trésorerie sur {count} mois. Le curseur est au {date} : solde de {amount}{zone}.',
   'hcs.curve.risky': 'Mois à risque',
   'hcs.curve.riskyLow': 'Point le plus bas : {amount} le {date}',
   'hcs.curve.badge.zero': 'Sous zéro',
   'hcs.curve.badge.threshold': 'Sous le seuil', // added: below the safety minimum but not below zero
+  'hcs.curve.safety': 'Seuil {amount}', // added: the safety minimum line when the zero line is off the chart
   'hcs.curve.noOther': 'Aucun autre mois à risque sur {count} mois.',
   'hcs.curve.none': 'Aucun mois à risque sur {count} mois.',
   'hcs.curve.empty': 'Indiquez un solde pour voir la courbe.', // added
@@ -228,6 +230,13 @@ export const homeCheckpointSimulateFr = {
   'hcs.sim.noBalance': 'Indiquez d’abord votre solde réel pour voir le verdict.', // added
   'hcs.sim.tightHint': 'Marge faible : un imprévu suffirait à passer sous zéro.',
   'hcs.sim.spreadButton': 'Étaler l’achat',
+  'hcs.advice.title': 'Pour que ça passe', // added
+  'hcs.advice.spread': 'Étaler sur {count} mois', // added
+  'hcs.advice.spreadSub': '{amount} par mois', // added
+  'hcs.advice.spreadSubApprox': 'environ {amount} par mois', // added
+  'hcs.advice.later': 'Acheter le {date}', // added
+  'hcs.advice.laterSub': 'Même achat, plus tard', // added
+  'hcs.advice.tightNote': 'Oui, mais juste', // added
   'hcs.sim.basisChosen':
     'Calcul basé sur le reste de votre enveloppe de vie courante : {amount} par jour de dépenses non suivies.',
   'hcs.sim.basis': 'Calcul basé sur {amount} par jour de dépenses non suivies.',
@@ -237,7 +246,13 @@ export const homeCheckpointSimulateFr = {
   'hcs.sim.unreliable.disabled':
     'La provision des dépenses non suivies est désactivée dans les réglages.', // added
   'hcs.sim.addItem': 'Ajouter comme poste',
-  'hcs.sim.empty': 'Saisissez un montant pour voir le verdict.', // added
+  'hcs.sim.help.title': 'Comment lire le verdict',
+  'hcs.sim.help.body':
+    'Votre solde le plus bas des 12 prochains mois est comparé à votre seuil de sécurité : « Oui », « Oui, mais juste » ou « Non ».',
+  'hcs.sim.maxToday': 'Jusqu’à {amount} passent aujourd’hui.',
+  'hcs.sim.maxOn': 'Jusqu’à {amount} passent le {date}.',
+  'hcs.sim.maxNone': 'Aucun montant ne passe à cette date : le solde est trop près du seuil.',
+  'hcs.sim.quick': 'Choix rapides',
   'hcs.sim.spreadNeedsAmount': 'Saisissez d’abord un montant.', // added
 
   // Spread

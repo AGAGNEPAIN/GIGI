@@ -25,7 +25,7 @@ export function effectivePurchaseDate(d: BudgetData, date: Day): Day | undefined
   return date <= anchor.date ? addDays(anchor.date, 1) : date;
 }
 
-function additionsFor(p: Purchase, date: Day, last: Day): Addition[] {
+export function additionsFor(p: Purchase, date: Day, last: Day): Addition[] {
   const day = dayOfMonthOf(date);
   const dates: Day[] = [];
   const count =
@@ -48,7 +48,7 @@ function additionsFor(p: Purchase, date: Day, last: Day): Addition[] {
   return dates.map((x, i) => ({ date: x, amount: -amounts[i]! }));
 }
 
-function apply(without: CurvePoint[], additions: Addition[]): CurvePoint[] {
+export function apply(without: CurvePoint[], additions: Addition[]): CurvePoint[] {
   const byDay = new Map<Day, number>();
   for (const a of additions) byDay.set(a.date, (byDay.get(a.date) ?? 0) + a.amount);
   let cumulative = 0;
@@ -56,6 +56,24 @@ function apply(without: CurvePoint[], additions: Addition[]): CurvePoint[] {
     cumulative += byDay.get(p.date) ?? 0;
     return { date: p.date, balance: p.balance + cumulative };
   });
+}
+
+/** The verdict and the lowest point of a curve that already counts the purchase, looking from `from` on. */
+export function judge(
+  d: BudgetData,
+  withPurchase: CurvePoint[],
+  from: Day,
+): { verdict: Verdict; low: CurvePoint } {
+  const { minBalance, overdraft } = d.budget;
+  const margin = 3 * Math.round(projectionRate(d, from).nominal); // "tight": less than 3 days of untracked spending above the minimum
+  const low = lowPoint(withPurchase.filter((p) => p.date >= from));
+  const verdict: Verdict =
+    low.balance < minBalance - overdraft
+      ? 'no'
+      : low.balance < minBalance + margin
+        ? 'tight'
+        : 'yes';
+  return { verdict, low };
 }
 
 /**
@@ -86,16 +104,9 @@ export function simulateFromPurchase(
   const withPurchase = apply(without, additionsFor(purchase, effectiveDate, last));
   const r = projectionRate(d, effectiveDate);
   const rate = Math.round(r.rate);
-  const { minBalance, overdraft } = d.budget;
-  const margin = 3 * Math.round(r.nominal); // "tight": less than 3 days of untracked spending above the minimum
+  const { verdict, low } = judge(d, withPurchase, effectiveDate);
+  const { minBalance } = d.budget;
   const from = (c: CurvePoint[], day: Day) => c.filter((p) => p.date >= day);
-  const low = lowPoint(from(withPurchase, effectiveDate));
-  const verdict: Verdict =
-    low.balance < minBalance - overdraft
-      ? 'no'
-      : low.balance < minBalance + margin
-        ? 'tight'
-        : 'yes';
 
   let suggestedDate: Day | undefined;
   if (verdict === 'no') {

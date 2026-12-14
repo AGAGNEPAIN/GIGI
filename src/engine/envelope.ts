@@ -194,6 +194,21 @@ export function envelopeStatus(d: BudgetData, day: Day): EnvelopeStatus | undefi
 }
 
 /**
+ * The chosen envelope of the budget period `month` and what was spent in it, from every balance entered so far (a later
+ * balance completes an interval that straddles the end of the period). Undefined without a chosen envelope, without a
+ * balance, or when the period ended before the first balance. This is what closing a month freezes.
+ */
+export function periodLiving(
+  d: BudgetData,
+  month: Month,
+): { budget: number; spent: number } | undefined {
+  const last = sortCheckpoints(d.checkpoints).at(-1);
+  if (!last) return undefined;
+  const w = windowOf(d, month, last.date);
+  return w ? { budget: w.budget, spent: w.spent } : undefined;
+}
+
+/**
  * Daily untracked-spending rate used to PROJECT (and to show as the "provision used") on `day`. With a chosen envelope:
  * what the projection spends per day over the rest of the period of `day`, else the measured median. `dailyRate` stays the past.
  */

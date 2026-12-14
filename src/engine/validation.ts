@@ -122,13 +122,21 @@ export function validateBudgetData(x: unknown): string[] {
       if (
         !isObj(m) ||
         (m.closedDays !== undefined && !(isInt(m.closedDays) && m.closedDays >= 0)) ||
+        (m.living !== undefined &&
+          !(
+            isObj(m.living) &&
+            isInt(m.living.budget) &&
+            m.living.budget >= 0 &&
+            isInt(m.living.spent) &&
+            m.living.spent >= 0
+          )) ||
         !isMonth(m.month) ||
         !isObj(m.planned) ||
         !isObj(m.actual) ||
         !Array.isArray(m.lines) ||
         !isInt((m.actual as Rec).closingBalance)
       )
-        issues.push(`closedMonths[${i}]: { month, planned, actual, lines } expected`);
+        issues.push(`closedMonths[${i}]: { month, planned, actual, lines, living? } expected`);
     });
   if (Array.isArray(x.events))
     x.events.forEach((e: unknown, i: number) => {

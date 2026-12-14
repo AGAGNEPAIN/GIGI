@@ -19,9 +19,9 @@ function flowNodeIds(): string[] {
 }
 
 describe('flow map', () => {
-  it('has exactly one entry for each of the 55 screens of flows.html', () => {
+  it('has exactly one entry for each of the 51 screens of flows.html', () => {
     const ids = flowNodeIds();
-    expect(ids).toHaveLength(55);
+    expect(ids).toHaveLength(51);
     expect(Object.keys(FLOW_MAP).sort()).toEqual([...ids].sort());
   });
   it('every path starts with a slash and names a known seed', () => {

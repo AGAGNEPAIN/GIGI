@@ -11,6 +11,8 @@ export default defineConfig({
     baseURL: `http://localhost:${port}`,
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 1,
+    // Screens ease in and bars fill: tests measure and run axe on the settled design. motion.spec.ts turns motion on.
+    reducedMotion: 'reduce',
   },
   webServer: {
     command: `VITE_TEST_HOOKS=1 npm run build && npm run preview -- --strictPort --port ${port}`,

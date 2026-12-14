@@ -277,9 +277,10 @@
     font-size: 1.375rem;
     font-weight: 700;
   }
-  /* A long final balance ("2 810,05 €") would overflow its 92 px column at 22 px: it shrinks instead. */
+  /* A long final balance ("2 810,05 €") would overflow its 92 px column at 22 px: it shrinks instead, to 16 px so that
+     it keeps about 10 px from the planned amount (17 px left 4 px). */
   tr.final td.num.long:last-child {
-    font-size: 1.0625rem;
+    font-size: 1rem;
   }
   .pill {
     display: flex;

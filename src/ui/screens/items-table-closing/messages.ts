@@ -183,6 +183,8 @@ const raw: Record<string, string> = {
   'done.final': 'Solde final',
   'done.untracked': 'Dépenses non suivies',
   'done.perDay': '{amount} par jour',
+  'done.living': 'Vie courante : {spent} dépensés sur {budget}', // added
+  'done.livingOver': 'Dépassé de {amount}', // added
   'done.gap': 'Écart avec le prévu',
   'done.chip': '{month} · clôturé',
   'done.back': 'Retour au tableau',

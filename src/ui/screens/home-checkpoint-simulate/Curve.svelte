@@ -28,6 +28,8 @@
 
   let months = $state<Period>(parsePeriod(router.query.months));
   let cursorDay = $state<Day | undefined>(undefined);
+  /** The cursor was moved by the user: only then is its value announced (not when the screen opens). */
+  let moved = $state(false);
 
   const model = $derived(data ? curveModel(data, app.today, months) : undefined);
   const index = $derived(model ? cursorIndex(model.points, cursorDay, model.initialCursor) : 0);
@@ -54,6 +56,25 @@
       : '',
   );
 
+  const announcement = $derived(
+    moved && model && cursor
+      ? valueText + (index === model.initialCursor ? t('hcs.curve.isLowest') : '')
+      : '',
+  );
+  // The lowest point stays marked when the cursor is elsewhere (on it, the cursor's own marker is there).
+  const lowMarker = $derived(
+    model && index !== model.initialCursor
+      ? [
+          {
+            index: model.initialCursor,
+            tone: (model.points[model.initialCursor]!.balance < 0 ? 'coral' : 'mint') as
+              'coral' | 'mint',
+            radius: 5,
+          },
+        ]
+      : [],
+  );
+
   const iconProps = {
     viewBox: '0 0 24 24',
     fill: 'none',
@@ -67,6 +88,11 @@
   function move(e: Event) {
     const i = Number((e.currentTarget as HTMLInputElement).value);
     if (model) cursorDay = readCursor(model.points, i).date;
+    moved = true;
+  }
+  function scrub(i: number) {
+    if (model) cursorDay = readCursor(model.points, i).date;
+    moved = true;
   }
 </script>
 
@@ -105,6 +131,18 @@
       <TraceChart
         height={230}
         zeroY={150}
+        domain={model.domain.zero ? undefined : model.domain}
+        safety={model.domain.safety && data
+          ? {
+              value: data.budget.minBalance,
+              text: t('hcs.curve.safety', {
+                amount: formatAmount(
+                  wholeUnits(data.budget.minBalance, currency.exponent),
+                  currency,
+                ),
+              }),
+            }
+          : undefined}
         zone
         zoneLabel={{ text: t('hcs.curve.badge.zero'), size: 12, y: 224 }}
         zeroLabel={{ text: formatAmount(0, currency), y: 144 }}
@@ -113,7 +151,8 @@
         label={curveLabel}
         xLabels={monthAxis(model.points)}
         axisGap={4}
-        markers={[{ index, tone: cursor.belowZero ? 'coral' : 'yellow', radius: 8 }]}
+        markers={[...lowMarker, { index, tone: cursor.belowZero ? 'coral' : 'yellow', radius: 8 }]}
+        onscrub={scrub}
         tooltip={{
           index,
           text: `${formatDay(cursor.date)} · ${formatAmount(cursorAmount, currency)}`,
@@ -132,6 +171,7 @@
           oninput={move}
         />
       </div>
+      <p class="sr" aria-live="polite" aria-atomic="true">{announcement}</p>
     </Card>
 
     <section class="risky">
@@ -220,6 +260,16 @@
     background: var(--yellow);
     color: var(--on-accent);
     box-shadow: var(--shadow-3);
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .slider {
     --track: var(--bg);

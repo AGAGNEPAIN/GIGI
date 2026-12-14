@@ -20,6 +20,16 @@ registerSeed('fiction-closed', () => ({
 }));
 
 /**
+ * The fiction data set with a living envelope of 1 500 EUR a month, more than what was spent in October (528 EUR since
+ * the balance of 15 Oct): closing October freezes "528 EUR spent on 774,15 EUR". With `fiction-envelope-over` (400 EUR)
+ * the same 528 EUR is over the envelope.
+ */
+registerSeed('fiction-closing-envelope', () => ({
+  data: { ...fictionalBudget(), budget: { ...fictionalBudget().budget, untrackedMonthly: 150000 } },
+  today: '2026-11-28',
+}));
+
+/**
  * The fiction data set seen from February 2027, with October, November, December 2026 and January 2027 closed
  * (real groceries amounts, so the frozen figures differ from the plan): closed months across a year boundary.
  */
@@ -60,6 +70,25 @@ registerSeed('items-form', () => {
             }
           : i,
       ),
+    },
+    today: '2026-11-28',
+  };
+});
+
+/** Long labels and large amounts: how the monthly table copes when the text does not fit its columns. */
+registerSeed('table-long', () => {
+  const data = fictionalBudget();
+  const long: Record<string, string> = {
+    rent: 'Loyer de l’appartement et charges de copropriété',
+  };
+  return {
+    data: {
+      ...data,
+      items: data.items.map((i, n) => ({
+        ...i,
+        label: long[i.id] ?? (n % 2 ? `${i.label} (contrat famille)` : i.label),
+        versions: i.versions.map((v) => ({ ...v, amount: v.amount * (n % 3 === 0 ? 37 : 1) })),
+      })),
     },
     today: '2026-11-28',
   };

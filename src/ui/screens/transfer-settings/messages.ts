@@ -186,6 +186,7 @@ const messages: Record<string, string> = {
   'settings.backup.yesterday': 'Dernière sauvegarde : hier',
   'settings.backup.never': 'Aucune sauvegarde pour le moment',
   'settings.backup.export': 'Exporter',
+  'settings.backup.share': 'Partager', // added: only where the device can share a file
   'settings.backup.restore': 'Restaurer',
   'settings.redo': 'Refaire la configuration',
   'settings.delete': 'Supprimer toutes mes données',

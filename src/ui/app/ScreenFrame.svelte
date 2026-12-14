@@ -78,6 +78,12 @@
   .content > :global(*) {
     flex-shrink: 0;
   }
+  /* A screen eases in (the tab bar stays put). Without motion, nothing changes. */
+  @media (prefers-reduced-motion: no-preference) {
+    .content {
+      animation: screen-in 160ms ease-out;
+    }
+  }
   .footer {
     flex: none;
     padding: 0.75rem 1.125rem 0.75rem;

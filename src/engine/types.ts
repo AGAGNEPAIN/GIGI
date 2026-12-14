@@ -109,6 +109,11 @@ export interface ClosedMonth {
   lines: MonthLine[];
   /** Days that carried the untracked-spending estimate when the month was closed. */
   closedDays?: number;
+  /**
+   * The living envelope (`Budget.untrackedMonthly`) of the period and what was spent in it, frozen when the month was
+   * closed (minor units, both >= 0). Absent when no envelope was chosen, and in months closed before this existed.
+   */
+  living?: { budget: number; spent: number };
 }
 
 /** A saved variant of the budget: items removed and items changed. */

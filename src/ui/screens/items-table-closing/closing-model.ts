@@ -43,6 +43,8 @@ export interface ClosingView {
   actual: MonthSummary;
   /** Closing balance of the actual column minus the planned one. */
   gap: number;
+  /** The living envelope frozen when the month was closed with an envelope chosen; `over` when more was spent. */
+  living?: { budget: number; spent: number; over: number };
 }
 
 /**
@@ -96,7 +98,9 @@ export function closingView(data: BudgetData, month: Month): ClosingView {
   );
   const closed = isClosed(data, month);
   // A closed month keeps the days that carried the estimate when it was closed; older ones use the live estimate.
-  const closedDays = data.closedMonths.find((m) => m.month === month)?.closedDays;
+  const closedMonth = data.closedMonths.find((m) => m.month === month);
+  const closedDays = closedMonth?.closedDays;
+  const frozen = closedMonth?.living;
   return {
     month,
     closed,
@@ -110,6 +114,7 @@ export function closingView(data: BudgetData, month: Month): ClosingView {
     planned,
     actual,
     gap: actual.closingBalance - planned.closingBalance,
+    ...(frozen ? { living: { ...frozen, over: Math.max(0, frozen.spent - frozen.budget) } } : {}),
   };
 }
 

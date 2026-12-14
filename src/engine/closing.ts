@@ -1,5 +1,6 @@
 import { addMonths, monthIndex, type Day, type Month } from './dates';
 import { periodEnd, periodOf, periodStart } from './periods';
+import { periodLiving } from './envelope';
 import { balanceAt, latestCheckpoint } from './projection';
 import { occurrencesIn } from './recurrence';
 import type { BudgetData, MonthLine, MonthSummary, Occurrence } from './types';
@@ -107,11 +108,15 @@ export function monthSummary(
   return { planned: p, actual };
 }
 
-/** Freezes a month. `closedDays` records how many days carried the untracked estimate at closing time. */
+/**
+ * Freezes a month. `closedDays` records how many days carried the untracked estimate at closing time; `living` freezes
+ * the envelope and what was spent in it when an envelope was chosen.
+ */
 export function closeMonth(d: BudgetData, month: Month, closedDays?: number): BudgetData {
   if (d.closedMonths.some((m) => m.month === month))
     throw new Error(`Month ${month} is already closed`);
   const s = monthSummary(d, month);
+  const living = periodLiving(d, month);
   return {
     ...d,
     closedMonths: [
@@ -122,6 +127,7 @@ export function closeMonth(d: BudgetData, month: Month, closedDays?: number): Bu
         actual: s.actual,
         lines: actualLines(d, month),
         ...(closedDays === undefined ? {} : { closedDays }),
+        ...(living === undefined ? {} : { living }),
       },
     ],
   };

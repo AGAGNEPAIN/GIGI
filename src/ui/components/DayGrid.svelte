@@ -12,7 +12,7 @@
   }
 </script>
 
-<div role="group" aria-label={label} class="grid">
+<div role="group" aria-label={label} class="grid" data-no-press>
   {#each days as d (d)}
     <button
       type="button"

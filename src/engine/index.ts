@@ -28,6 +28,7 @@ export {
   chosenEnvelope,
   envelopeDaily,
   envelopeStatus,
+  periodLiving,
   untrackedBetween,
   type ProjectionRate,
   type EnvelopeStatus,
@@ -44,6 +45,13 @@ export {
   type RiskyMonth,
   type Addition,
 } from './projection';
+export {
+  purchaseAdvice,
+  maxAffordableAmount,
+  MAX_ADVICE_INSTALLMENTS,
+  ADVICE_DATE_MONTHS,
+  type Advice,
+} from './advice';
 export { simulate, type Purchase, type Verdict, type Simulation } from './simulation';
 export {
   monthSummary,

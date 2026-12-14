@@ -11,13 +11,17 @@
   import { amountToEntry, cleanEntry, entryAmount } from './checkpoint-model';
   import { wholeUnits } from './money-text';
   import SimChart from './SimChart.svelte';
+  import Suggestions from './Suggestions.svelte';
   import {
+    affordableUpTo,
     itemLink,
+    QUICK_AMOUNTS,
     parseQueryAmount,
     parseQueryDay,
     parseQueryMode,
     simulateLink,
     simulateOutcome,
+    simulateSuggestions,
     type SimMode,
   } from './simulate-model';
 
@@ -45,6 +49,10 @@
   const input = $derived({ amount, date, mode });
   const outcome = $derived(data ? simulateOutcome(data, input) : undefined);
   const view = $derived(outcome?.kind === 'ready' ? outcome.view : undefined);
+  const fitsUpTo = $derived(
+    data && data.checkpoints.length > 0 && mode === 'once' ? affordableUpTo(data, date) : undefined,
+  );
+  const suggestions = $derived(data ? simulateSuggestions(data, input) : []);
   const verdictTitle = $derived(
     view
       ? view.verdict === 'yes'
@@ -166,6 +174,7 @@
           </button>
         {/if}
       </div>
+      <Suggestions {suggestions} {currency} />
     {/if}
 
     {#if view.provision === 'active'}
@@ -192,7 +201,29 @@
   {:else if data && data.checkpoints.length === 0}
     <p class="basis">{t('hcs.sim.noBalance')}</p>
   {:else}
-    <p class="basis">{t('hcs.sim.empty')}</p>
+    <section class="help" aria-labelledby="sim-help">
+      <h2 id="sim-help">{t('hcs.sim.help.title')}</h2>
+      <p>{t('hcs.sim.help.body')}</p>
+      {#if mode === 'once'}
+        <p class="fit">
+          {#if fitsUpTo !== undefined}
+            {t(date === app.today ? 'hcs.sim.maxToday' : 'hcs.sim.maxOn', {
+              amount: formatAmount(wholeUnits(fitsUpTo, currency.exponent), currency),
+              date: formatDay(date),
+            })}
+          {:else}
+            {t('hcs.sim.maxNone')}
+          {/if}
+        </p>
+      {/if}
+    </section>
+    <div class="quick" role="group" aria-label={t('hcs.sim.quick')}>
+      {#each QUICK_AMOUNTS as n (n)}
+        <button type="button" onclick={() => (text = String(n))}>
+          {formatAmount(n * 10 ** currency.exponent, currency)}
+        </button>
+      {/each}
+    </div>
   {/if}
 </ScreenFrame>
 
@@ -286,6 +317,47 @@
     padding: 0 0.75rem;
     cursor: pointer;
     flex: none;
+  }
+  .help {
+    background: var(--card);
+    border: var(--border);
+    border-radius: 18px;
+    padding: 0.75rem 1rem;
+  }
+  .help h2 {
+    margin: 0 0 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+  .help p {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+  .help p.fit {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .quick {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .quick button {
+    min-height: var(--min-target);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow-3);
   }
   .basis {
     margin: 0;

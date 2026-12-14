@@ -104,10 +104,12 @@
     align-items: center;
     gap: 0.75rem;
     min-height: var(--min-target);
-    padding: 0.5rem 0.25rem;
+    padding: 0.5rem 0;
     cursor: pointer;
   }
+  /* No browser margin: the box lines up with the cards' left edge. */
   .start input {
+    margin: 0;
     width: 1.5rem;
     height: 1.5rem;
     flex: none;

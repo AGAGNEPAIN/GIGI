@@ -153,4 +153,26 @@ describe('scenarios, disabled events and closedDays', () => {
     closed.closedMonths[0]!.closedDays = -1;
     expect(validateBudgetData(closed).join()).toContain('closedMonths[0]');
   });
+  it('living (the frozen envelope of a closed month) is optional and checked when present', () => {
+    const closed = closeMonth(datasetA(), '2026-11', 12);
+    expect(validateBudgetData(closed)).toEqual([]); // absent: data from before this field loads unchanged
+    for (const living of [
+      { budget: 60000, spent: 0 },
+      { budget: 0, spent: 12345 },
+    ]) {
+      closed.closedMonths[0]!.living = living;
+      expect(validateBudgetData(closed)).toEqual([]);
+    }
+    for (const living of [
+      { budget: -1, spent: 0 },
+      { budget: 1, spent: -5 },
+      { budget: 1.5, spent: 2 },
+      { budget: 1 },
+      'x',
+      null,
+    ]) {
+      closed.closedMonths[0]!.living = living as never;
+      expect(validateBudgetData(closed).join()).toContain('closedMonths[0]');
+    }
+  });
 });

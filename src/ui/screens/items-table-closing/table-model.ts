@@ -155,7 +155,10 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
   rows.savings.sort(byDay);
   rows.income.sort(byDay);
 
-  const untracked = table.months.map((m) => m.summary.untracked);
+  // A month closed with an envelope shows what was spent in it, frozen at closing; the others show the estimate.
+  const untracked = table.months.map(
+    (m) => data.closedMonths.find((c) => c.month === m.month)?.living?.spent ?? m.summary.untracked,
+  );
   if (data.budget.provisionEnabled && untracked.some((v) => v !== 0))
     rows.variable.push({
       key: 'untracked',
@@ -183,7 +186,7 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
       .map((i) => ({ id: i.id, label: i.label }))
       .sort((a, b) => a.label.localeCompare(b.label, 'fr')),
     totals: table.months.map(
-      (m) => m.summary.fixedCharges + m.summary.variableSpending + m.summary.untracked,
+      (m, i) => m.summary.fixedCharges + m.summary.variableSpending + untracked[i]!,
     ),
     rests: table.months.map((m) => m.summary.leftToLive),
   };

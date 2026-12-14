@@ -11,8 +11,8 @@
   import BackLink from './BackLink.svelte';
   import { wholeUnits } from './money-text';
   import SimChart from './SimChart.svelte';
+  import Suggestions from './Suggestions.svelte';
   import {
-    INSTALLMENT_CHOICES,
     installmentPlan,
     itemLink,
     parseQueryAmount,
@@ -20,6 +20,8 @@
     parseQueryInstallments,
     simulateLink,
     simulateOutcome,
+    simulateSuggestions,
+    installmentChoices,
   } from './simulate-model';
 
   const app = getApp();
@@ -35,6 +37,8 @@
   const input = $derived({ amount, date, mode: 'spread' as const, installments });
   const outcome = $derived(data ? simulateOutcome(data, input) : undefined);
   const view = $derived(outcome?.kind === 'ready' ? outcome.view : undefined);
+  const suggestions = $derived(data ? simulateSuggestions(data, input, '/simulate/spread') : []);
+  const choices = $derived(installmentChoices(installments));
   const plan = $derived(amount !== undefined ? installmentPlan(amount, installments) : undefined);
   const lowWhole = $derived(view ? wholeUnits(view.low.balance, currency.exponent) : 0);
   const title = $derived(
@@ -88,8 +92,13 @@
       })}
     </p>
 
-    <div class="choices" role="group" aria-label={t('hcs.spread.count')}>
-      {#each INSTALLMENT_CHOICES as n (n)}
+    <div
+      class="choices"
+      style:grid-template-columns="repeat({choices.length}, minmax(0, 1fr))"
+      role="group"
+      aria-label={t('hcs.spread.count')}
+    >
+      {#each choices as n (n)}
         <button
           type="button"
           class:on={installments === n}
@@ -142,6 +151,8 @@
     {:else if view.verdict === 'no'}
       <p class="basis">{t('hcs.sim.neverPasses', { date: formatDay(view.horizonEnd) })}</p>
     {/if}
+
+    <Suggestions {suggestions} {currency} />
 
     {#if view.provision !== 'active'}
       <p class="basis">

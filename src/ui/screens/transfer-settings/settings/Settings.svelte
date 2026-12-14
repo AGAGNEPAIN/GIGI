@@ -35,6 +35,8 @@
     sheet = undefined;
   };
 
+  // Evaluated once when the screen opens: whether the device can share a file does not change while it is shown.
+  const canShare = app.canShareBackup;
   const status = $derived(backupStatus(app.settings.lastBackupDay, app.today));
   const backupText = $derived.by(() => {
     const msg = backupMessage(status);
@@ -240,10 +242,15 @@
         {#if status.stale}<Icon name="warning" size={20} stroke={2.6} />{/if}
         <span data-testid="backup-status" data-stale={status.stale}>{backupText}</span>
       </div>
-      <div class="pair">
+      <div class="pair" class:three={canShare}>
         <Button variant="primary" size="md" onclick={() => app.exportBackup()}>
           {m('settings.backup.export')}
         </Button>
+        {#if canShare}
+          <Button variant="secondary" size="md" onclick={() => app.shareBackup()}>
+            {m('settings.backup.share')}
+          </Button>
+        {/if}
         <Button variant="secondary" size="md" onclick={() => router.go('/restore')}>
           {m('settings.backup.restore')}
         </Button>
@@ -433,6 +440,10 @@
     grid-template-columns: 1fr 1fr;
     gap: 0.625rem;
   }
+  .pair.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
   .pair :global(.btn) {
     min-height: 3rem;
     height: 3rem;
@@ -478,6 +489,8 @@
     min-height: 3rem;
     border: 0;
     border-top: 2px solid var(--border-color);
+    /* The card does not clip its content: the last row follows the card's inner corners (20 px radius, 2.5 px border). */
+    border-radius: 0 0 17.5px 17.5px;
     background: var(--coral-light);
     color: #14121f;
     font-family: inherit;

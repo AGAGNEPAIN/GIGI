@@ -14,6 +14,7 @@
 
 <div
   role="group"
+  data-no-press
   aria-label={label}
   class="seg"
   style:grid-template-columns="repeat({options.length}, minmax(0, 1fr))"

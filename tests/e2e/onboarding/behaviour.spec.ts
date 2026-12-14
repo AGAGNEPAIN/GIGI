@@ -81,6 +81,8 @@ test.describe('a complete first run', () => {
     const startOnSalary = page.getByRole('checkbox', { name: /Mon mois commence le jour/ });
     await expect(startOnSalary).toBeChecked();
     await expect(page.getByText('Le 28 de chaque mois')).toBeVisible();
+    // The box lines up with the left edge of the screen's content (18 px), without the browser's own margin.
+    expect(Math.abs((await startOnSalary.boundingBox())!.x - 18)).toBeLessThanOrEqual(1);
     await next(page).click();
 
     // Step 3: fixed charges, a running total

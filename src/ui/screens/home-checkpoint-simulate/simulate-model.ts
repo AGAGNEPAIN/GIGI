@@ -3,8 +3,11 @@ import {
   addMonths,
   clampedDay,
   projectionRate,
+  purchaseAdvice,
+  maxAffordableAmount,
   dayOfMonthOf,
   Money,
+  MAX_ADVICE_INSTALLMENTS,
   monthOf,
   type BudgetData,
   type CurvePoint,
@@ -23,6 +26,7 @@ import { withQuery } from './query';
 export type SimMode = Purchase['mode'];
 
 export const INSTALLMENT_CHOICES = [2, 3, 4, 6] as const;
+export const MIN_INSTALLMENTS = 2;
 export const DEFAULT_INSTALLMENTS = 3;
 
 /** What the user entered. `amount` is undefined while the field is empty or not an amount. */
@@ -56,7 +60,15 @@ export function parseQueryMode(raw: string | undefined): SimMode {
 
 export function parseQueryInstallments(raw: string | undefined): number {
   const n = Number(raw);
-  return (INSTALLMENT_CHOICES as readonly number[]).includes(n) ? n : DEFAULT_INSTALLMENTS;
+  return Number.isInteger(n) && n >= MIN_INSTALLMENTS && n <= MAX_ADVICE_INSTALLMENTS
+    ? n
+    : DEFAULT_INSTALLMENTS;
+}
+
+/** The installment choices to show: the usual ones, plus the current count when it is another one (e.g. 5 or 9). */
+export function installmentChoices(current: number): number[] {
+  const usual: number[] = [...INSTALLMENT_CHOICES];
+  return usual.includes(current) ? usual : [...usual, current].sort((a, b) => a - b);
 }
 
 /** The parts of a purchase split in `count` equal monthly installments (the cents go to the first ones). */
@@ -189,5 +201,71 @@ export function simulateLink(input: SimulateInput, path = '/simulate'): string {
     amount: input.amount,
     date: input.date,
     mode: path === '/simulate' && input.mode !== 'once' ? input.mode : undefined,
+    installments: path === '/simulate/spread' ? input.installments : undefined,
   });
+}
+
+/** A way to make the purchase pass, with the link that opens the screen on that alternative. */
+export interface Suggestion {
+  kind: 'spread' | 'later';
+  verdict: Verdict;
+  /** `spread`: the number of monthly installments and the first one's amount. */
+  installments?: number;
+  installmentAmount?: number;
+  /** The installments are not all equal (the cents do not divide evenly). */
+  approximate?: boolean;
+  /** `later`: the first day the purchase gives "yes". */
+  date?: Day;
+  link: string;
+}
+
+/**
+ * "Pour que ça passe": alternatives from the engine when the verdict is "no" or "tight" (nothing for "yes", an empty
+ * form or an out-of-range purchase). `path` is the screen showing the suggestions, so that a later date stays on it.
+ */
+export function simulateSuggestions(
+  d: BudgetData,
+  input: SimulateInput,
+  path: '/simulate' | '/simulate/spread' = '/simulate',
+): Suggestion[] {
+  const outcome = simulateOutcome(d, input);
+  if (outcome.kind !== 'ready' || outcome.view.verdict === 'yes' || input.amount === undefined)
+    return [];
+  const purchase: Purchase = {
+    amount: input.amount,
+    date: input.date,
+    mode: input.mode,
+    installments:
+      input.mode === 'spread' ? (input.installments ?? DEFAULT_INSTALLMENTS) : undefined,
+  };
+  return purchaseAdvice(d, purchase).map((a): Suggestion => {
+    if (a.kind === 'spread') {
+      const plan = installmentPlan(input.amount!, a.installments!);
+      return {
+        kind: 'spread',
+        verdict: a.verdict,
+        installments: a.installments,
+        installmentAmount: plan.first,
+        approximate: !plan.equal,
+        link: simulateLink(
+          { amount: input.amount, date: input.date, mode: 'once', installments: a.installments },
+          '/simulate/spread',
+        ),
+      };
+    }
+    return {
+      kind: 'later',
+      verdict: a.verdict,
+      date: a.date,
+      link: simulateLink({ ...input, date: a.date! }, path),
+    };
+  });
+}
+
+/** The amounts offered as quick entries on the empty form, in whole currency units. */
+export const QUICK_AMOUNTS = [20, 50, 100, 250, 500, 1000] as const;
+
+/** The largest one-off purchase that gives "yes" on `date`, in minor units; undefined when none does. */
+export function affordableUpTo(d: BudgetData, date: Day): number | undefined {
+  return maxAffordableAmount(d, date);
 }

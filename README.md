@@ -40,11 +40,12 @@ Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas de co
 
 - **Trésorerie en cascade** : chaque poste (revenus, charges, prêts, épargne) tombe à sa date ; le solde se projette jour après jour.
 - **Points de contrôle** : saisissez le solde réel quand vous voulez. Tout ce qui en dépend est recalculé, jamais figé.
-- **« Puis-je me le permettre ? »** : simulez un achat unique, mensuel ou étalé, et voyez tout de suite s'il passe sous zéro.
-- **Mois à risque** : repérez les mois où le solde devient négatif, avant qu'ils n'arrivent.
+- **« Puis-je me le permettre ? »** : simulez un achat unique, mensuel ou étalé, et voyez tout de suite s'il passe sous zéro ; si ça ne passe pas, GIGI propose le nombre de mensualités ou la date la plus proche où ça passe.
+- **Mois à risque** : repérez les mois où le solde devient négatif, avant qu'ils n'arrivent. Sur la courbe (12, 24 ou 36 mois), posez le doigt ou glissez pour lire la date et le solde prévu de chaque jour.
+- **Vie courante** : une enveloppe mensuelle pour les dépenses non suivies ; à la clôture d'un mois, le résultat (dépensé sur enveloppe) est figé.
 - **Postes et récurrences** : fixes, ponctuels, variables (courses, essence) et épargne avec objectif.
 - **Démarrage rapide** : un parcours d'onboarding court, qui estime les dépenses non suivies à partir d'un seul mois de recul.
-- **Vos données restent chez vous** : stockage local, aucune donnée envoyée, sauvegarde et restauration en un fichier.
+- **Vos données restent chez vous** : stockage local, aucune donnée envoyée, sauvegarde et restauration en un fichier, partageable depuis la feuille de partage du téléphone quand elle existe.
 - **Import** de votre tableau existant (CSV ou Excel), avec analyse des anomalies avant import.
 - **Verrouillage** par code à 4 chiffres ou biométrie (WebAuthn).
 - **Installable et hors ligne** : une PWA qui fonctionne sans réseau sur Android et iOS.

@@ -11,6 +11,8 @@ import {
   parseQueryInstallments,
   parseQueryMode,
   simulateLink,
+  simulateSuggestions,
+  installmentChoices,
   simulateView,
 } from '../../../../src/ui/screens/home-checkpoint-simulate/simulate-model';
 
@@ -184,7 +186,11 @@ describe('query parameters', () => {
     expect(parseQueryMode('spread')).toBe('spread');
     expect(parseQueryMode('x')).toBe('once');
     expect(parseQueryInstallments('6')).toBe(6);
-    expect(parseQueryInstallments('5')).toBe(3);
+    expect(parseQueryInstallments('5')).toBe(5);
+    expect(parseQueryInstallments('12')).toBe(12);
+    expect(parseQueryInstallments('13')).toBe(3);
+    expect(parseQueryInstallments('1')).toBe(3);
+    expect(parseQueryInstallments('2.5')).toBe(3);
     expect(parseQueryInstallments(undefined)).toBe(3);
   });
 });
@@ -211,5 +217,47 @@ describe('links', () => {
     expect(simulateLink({ amount: 60000, date: DAY, mode: 'once' }, '/simulate/spread')).toBe(
       '/simulate/spread?amount=60000&date=2026-11-20',
     );
+  });
+});
+
+describe('"Pour que ça passe" suggestions', () => {
+  const d = fictionalBudget();
+  it('none for "yes", for an empty form or for a monthly expense', () => {
+    expect(simulateSuggestions(d, once(30000))).toEqual([]);
+    expect(simulateSuggestions(d, once(undefined))).toEqual([]);
+    expect(simulateSuggestions(d, { amount: 70000, date: DAY, mode: 'recurring' })).toEqual([]);
+  });
+  it('a "no": installments and a later day, with the links that open them', () => {
+    const [spread, later] = simulateSuggestions(d, once(70000));
+    expect(spread).toMatchObject({
+      kind: 'spread',
+      installments: 3,
+      verdict: 'yes',
+      approximate: true,
+    });
+    expect(spread!.link).toBe('/simulate/spread?amount=70000&date=2026-11-20&installments=3');
+    expect(later).toMatchObject({ kind: 'later', date: '2026-12-28', verdict: 'yes' });
+    expect(later!.link).toBe('/simulate?amount=70000&date=2026-12-28');
+    // The link really leads to a "yes".
+    expect(simulateView(d, once(70000, '2026-12-28'))!.verdict).toBe('yes');
+    expect(
+      simulateView(d, { amount: 70000, date: DAY, mode: 'spread', installments: 3 })!.verdict,
+    ).toBe('yes');
+  });
+  it('on the spread screen a later day keeps the installments and the path', () => {
+    const list = simulateSuggestions(
+      d,
+      { amount: 70000, date: DAY, mode: 'spread', installments: 2 },
+      '/simulate/spread',
+    );
+    for (const s of list.filter((x) => x.kind === 'later'))
+      expect(s.link).toBe(`/simulate/spread?amount=70000&date=${s.date}&installments=2`);
+    for (const s of list.filter((x) => x.kind === 'spread'))
+      expect(s.installments).toBeGreaterThan(2);
+  });
+  it('shows the current number of installments among the choices, even an unusual one', () => {
+    expect(installmentChoices(3)).toEqual([2, 3, 4, 6]);
+    expect(installmentChoices(5)).toEqual([2, 3, 4, 5, 6]);
+    expect(installmentChoices(9)).toEqual([2, 3, 4, 6, 9]);
   });
 });

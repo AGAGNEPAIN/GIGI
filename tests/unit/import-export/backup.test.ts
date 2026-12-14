@@ -47,6 +47,23 @@ describe('backup and restore', () => {
     expect(r.ok && r.data).toEqual(d);
     expect(r.ok && r.summary.schemaVersion).toBe(1);
   });
+  it('keeps the frozen living envelope of a closed month, and still reads a backup without it', async () => {
+    const d = datasetA();
+    d.budget.untrackedMonthly = cents(600);
+    const closed = closeMonth(d, '2026-10');
+    expect(closed.closedMonths[0]!.living).toBeDefined();
+    const r = inspectBackup(createBackup(closed, '2026-11-20'));
+    expect(r.ok && r.data).toEqual(closed);
+    expect(r.ok && r.summary.schemaVersion).toBe(1);
+    const repo = new BudgetRepository(new BrowserStorage('t:', memory()));
+    expect((await restoreBackup(createBackup(closed, '2026-11-20'), repo)).ok).toBe(true);
+    expect(await repo.load()).toEqual({ status: 'ok', data: closed });
+    // A file written before the field existed: same month, no `living`.
+    const older = structuredClone(closed);
+    delete older.closedMonths[0]!.living;
+    const old = inspectBackup(createBackup(older, '2026-11-20'));
+    expect(old.ok && old.data.closedMonths[0]).not.toHaveProperty('living');
+  });
   it('summarises the content before restoring', () => {
     const r = inspectBackup(createBackup(closeMonth(datasetA(), '2026-10'), '2026-11-20'));
     expect(r.ok && r.summary).toEqual({

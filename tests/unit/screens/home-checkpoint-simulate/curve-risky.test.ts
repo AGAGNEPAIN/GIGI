@@ -4,6 +4,8 @@ import { closeMonth, type BudgetData } from '../../../../src/engine';
 import { fictionalBudget } from '../../../../src/demo/fiction';
 import {
   clampCursor,
+  indexAtPixel,
+  stepCursor,
   curveModel,
   cursorIndex,
   parsePeriod,
@@ -189,5 +191,50 @@ describe('risky month model', () => {
     expect(riskyMonthModel(one, '2026-11-28', '2026-12')!.provision).toBe('missing');
     const off: BudgetData = { ...d, budget: { ...d.budget, provisionEnabled: false } };
     expect(riskyMonthModel(off, '2026-11-28', '2026-12')!.provision).toBe('disabled');
+  });
+});
+
+describe('reading the curve at a pixel', () => {
+  it('the first point is at the left edge, the last at the right edge', () => {
+    expect(indexAtPixel(0, 330, 365)).toBe(0);
+    expect(indexAtPixel(330, 330, 365)).toBe(364);
+    expect(indexAtPixel(165, 330, 365)).toBe(182);
+  });
+  it('positions outside the drawing give the first or the last point; bad input gives the first', () => {
+    expect(indexAtPixel(-40, 330, 365)).toBe(0);
+    expect(indexAtPixel(900, 330, 365)).toBe(364);
+    expect(indexAtPixel(Number.NaN, 330, 365)).toBe(0);
+    expect(indexAtPixel(10, 0, 365)).toBe(0);
+    expect(indexAtPixel(10, 330, 1)).toBe(0);
+    expect(indexAtPixel(10, 330, 0)).toBe(0);
+  });
+  it('is the nearest point, never beyond the curve, and never goes back when moving right', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 2, max: 1100 }),
+        fc.double({ min: -50, max: 500, noNaN: true }),
+        fc.double({ min: 0, max: 100, noNaN: true }),
+        (count, px, dx) => {
+          const width = 330;
+          const i = indexAtPixel(px, width, count);
+          const j = indexAtPixel(px + dx, width, count);
+          const clamped = Math.min(width, Math.max(0, px));
+          const nearestDistance = Math.abs((i / (count - 1)) * width - clamped);
+          return i >= 0 && i < count && j >= i && nearestDistance <= width / (count - 1) / 2 + 1e-9;
+        },
+      ),
+    );
+  });
+  it('the value at a pixel is the balance of that day', () => {
+    const model = curveModel(fictionalBudget(), '2026-11-28', 12)!;
+    const i = indexAtPixel(0, 330, model.points.length);
+    expect(readCursor(model.points, i)).toMatchObject(model.points[0]!);
+    const last = indexAtPixel(330, 330, model.points.length);
+    expect(readCursor(model.points, last).date).toBe(model.points.at(-1)!.date);
+  });
+  it('arrow keys step by points and stop at the ends', () => {
+    expect(stepCursor(5, 1, 10)).toBe(6);
+    expect(stepCursor(0, -1, 10)).toBe(0);
+    expect(stepCursor(9, 3, 10)).toBe(9);
   });
 });

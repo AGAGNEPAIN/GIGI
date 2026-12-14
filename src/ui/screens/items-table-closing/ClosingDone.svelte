@@ -94,6 +94,23 @@
             </strong>
           </div>
         {/if}
+        {#if view.living}
+          <div class="row living" class:over={view.living.over > 0} data-testid="closing-living">
+            <span>
+              {mt('done.living', {
+                spent: formatAmount(view.living.spent, currency, locale),
+                budget: formatAmount(view.living.budget, currency, locale),
+              })}
+            </span>
+            {#if view.living.over > 0}
+              <strong>
+                {mt('done.livingOver', {
+                  amount: formatAmount(view.living.over, currency, locale),
+                })}
+              </strong>
+            {/if}
+          </div>
+        {/if}
         <div class="row">
           <span>{mt('done.gap')}</span>
           <strong>{formatAmount(view.gap, currency, locale, { signed: true })}</strong>
@@ -211,6 +228,11 @@
   }
   strong {
     font-weight: 700;
+  }
+  /* Over the envelope: coral, and said in words too (colour is never the only signal). */
+  .row.living.over {
+    background: var(--coral-light);
+    color: var(--on-accent);
   }
   .chip {
     align-self: flex-start;

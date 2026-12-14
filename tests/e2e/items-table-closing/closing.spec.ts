@@ -229,4 +229,59 @@ test.describe('closing a month', () => {
     await expect(page.locator('[data-screen="ClosingDone"]')).toBeVisible();
     await expect(page.getByText('Dépenses non suivies')).toHaveCount(0);
   });
+
+  test('closing with an envelope freezes it and says what was spent', async ({ page }) => {
+    await openScreen(page, '/closing/2026-10', {
+      seed: 'fiction-closing-envelope',
+      storage: 'local',
+    });
+    await page.getByRole('button', { name: 'Clôturer octobre' }).click();
+    const living = page.getByTestId('closing-living');
+    await expect(living).toContainText(/Vie courante : 528\s€ dépensés sur 774,15\s€/);
+    await expect(living).not.toContainText('Dépassé');
+    // The figure is the one stored with the month, and the table's untracked cell shows it.
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('gigi:data:budget')!));
+    expect(stored.data.closedMonths[0].living).toEqual({ budget: 77415, spent: 52800 });
+    await go(page, '/table?from=2026-10');
+    await expect(row(page, 'Non suivies').first()).toContainText(
+      /Non suivies\s*estimation\s*528\s€/,
+    );
+  });
+
+  test('over the envelope: the row is coral and says by how much', async ({ page }) => {
+    await openScreen(page, '/closing/2026-10', { seed: 'fiction-envelope-over' });
+    await page.getByRole('button', { name: 'Clôturer octobre' }).click();
+    const living = page.getByTestId('closing-living');
+    await expect(living).toContainText(/Vie courante : 528\s€ dépensés sur 206,40\s€/);
+    await expect(living).toContainText(/Dépassé de 321,60\s€/);
+    await expect(living).toHaveClass(/over/);
+    await expectNoAxeViolation(page);
+  });
+
+  test('closing without an envelope shows no living row and stores nothing more', async ({
+    page,
+  }) => {
+    await openScreen(page, '/closing/2026-10', { storage: 'local' });
+    await page.getByRole('button', { name: 'Clôturer octobre' }).click();
+    await expect(page.locator('[data-screen="ClosingDone"]')).toBeVisible();
+    await expect(page.getByTestId('closing-living')).toHaveCount(0);
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('gigi:data:budget')!));
+    expect(stored.data.closedMonths[0]).not.toHaveProperty('living');
+  });
+});
+
+test('closing: the planned and actual amounts of the final balance never touch', async ({
+  page,
+}) => {
+  await openScreen(page, '/closing/2026-10', { seed: 'fiction-envelope', today: '2026-11-28' });
+  const cells = row(page, 'Solde final').getByRole('cell');
+  const [planned, actual] = await cells.evaluateAll((els) =>
+    els.map((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const r = range.getBoundingClientRect();
+      return { left: r.left, right: r.right };
+    }),
+  );
+  expect(actual!.left - planned!.right).toBeGreaterThanOrEqual(8);
 });

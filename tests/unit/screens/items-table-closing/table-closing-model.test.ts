@@ -262,3 +262,49 @@ describe('names', () => {
     expect(currencySymbol('EUR')).toBe('€');
   });
 });
+
+describe('living envelope of a closed month', () => {
+  const withEnvelope = (monthly: number): BudgetData => ({
+    ...d,
+    budget: { ...d.budget, untrackedMonthly: monthly },
+  });
+
+  it('closing with an envelope: the view carries the frozen figures and what is over', () => {
+    const under = closingView(closeMonthOf(withEnvelope(150000), '2026-10'), '2026-10');
+    expect(under.living).toEqual({ budget: 77415, spent: 52800, over: 0 });
+    const over = closingView(closeMonthOf(withEnvelope(40000), '2026-10'), '2026-10');
+    expect(over.living).toEqual({ budget: 20640, spent: 52800, over: 32160 });
+  });
+
+  it('closing without an envelope, and a month closed before the field existed: no living figures', () => {
+    expect(closingView(closeMonthOf(d, '2026-10'), '2026-10').living).toBeUndefined();
+    const older = closeMonthOf(withEnvelope(150000), '2026-10');
+    delete older.closedMonths[0]!.living;
+    expect(closingView(older, '2026-10').living).toBeUndefined();
+  });
+
+  it('the figures are frozen: a new envelope later does not change the closed month', () => {
+    const closed = closeMonthOf(withEnvelope(150000), '2026-10');
+    const later = { ...closed, budget: { ...closed.budget, untrackedMonthly: 10000 } };
+    expect(closingView(later, '2026-10').living).toEqual({ budget: 77415, spent: 52800, over: 0 });
+  });
+
+  it('the table shows the frozen amount spent in the untracked row of a closed month, and the total follows', () => {
+    const closed = closeMonthOf(withEnvelope(150000), '2026-10');
+    const view = buildTableView(closed, TODAY, 3, '2026-10');
+    const row = view.blocks.flatMap((b) => b.rows).find((r) => r.special === 'untracked')!;
+    expect(row.values[0]).toBe(52800);
+    const summary = monthSummary(closed, '2026-10').actual;
+    expect(view.totals[0]).toBe(summary.fixedCharges + summary.variableSpending + 52800);
+    // Open months keep the estimate.
+    expect(row.values[1]).toBe(monthSummary(closed, '2026-11').actual.untracked);
+  });
+
+  it('a month closed without an envelope keeps showing its frozen estimate', () => {
+    const closed = closeMonthOf(d, '2026-10');
+    const row = buildTableView(closed, TODAY, 2, '2026-10')
+      .blocks.flatMap((b) => b.rows)
+      .find((r) => r.special === 'untracked')!;
+    expect(row.values[0]).toBe(monthSummary(closed, '2026-10').actual.untracked);
+  });
+});

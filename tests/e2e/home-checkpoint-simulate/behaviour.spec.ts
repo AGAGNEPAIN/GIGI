@@ -174,6 +174,68 @@ test.describe('curve', () => {
     );
   });
 
+  test('pressing or dragging along the curve reads the day and its balance; the lowest point stays marked', async ({
+    page,
+  }) => {
+    await open(page, 'fiction-overdraft', '/curve', '2026-11-20');
+    const curve = screen(page, 'Curve');
+    const slider = page.getByRole('slider', { name: 'Date du curseur' });
+    const chart = curve.locator('.chart.scrub svg');
+    const live = curve.locator('p[aria-live]');
+    // Idle: one marker (the cursor on the lowest point), nothing announced.
+    await expect(chart.locator('circle')).toHaveCount(1);
+    await expect(live).toHaveText('');
+    const box = (await chart.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 2, y);
+    await page.mouse.down();
+    await expect(slider).toHaveAttribute('aria-valuetext', /^2[0-3] novembre : solde de/);
+    await page.mouse.move(box.x + box.width * 0.5, y, { steps: 6 });
+    const middle = await slider.getAttribute('aria-valuetext');
+    expect(middle).not.toMatch(/^2[0-3] novembre/);
+    await page.mouse.move(box.x + box.width - 2, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(slider).toHaveAttribute('aria-valuetext', /^\d+ \S+ : solde de \d/);
+    // The cursor stays where the finger left it; the lowest point keeps its own marker.
+    await expect(chart.locator('circle')).toHaveCount(2);
+    await expect(live).toContainText('solde de');
+  });
+
+  test('the vertical range fits the curve: no zero line or "Sous zéro" zone far above zero, both when it nears zero', async ({
+    page,
+  }) => {
+    const zone = 'svg rect[fill="var(--negative-zone)"]';
+    await open(page, 'fiction-envelope', '/curve', '2026-11-28');
+    const curve = screen(page, 'Curve');
+    await expect(curve.locator('.chart svg')).toBeVisible();
+    await expect(curve.locator(zone)).toHaveCount(0);
+    await expect(curve.locator('.chart svg')).not.toContainText('Sous zéro');
+    await expect(curve.locator('.chart svg text', { hasText: /^0\s?€$/ })).toHaveCount(0);
+    // The curve uses the height of the chart: its line spans most of the drawing.
+    const spans = await curve.locator('.chart svg path.draw').evaluate((el) => {
+      const b = (el as SVGGraphicsElement).getBBox();
+      const svg = (el as SVGElement).ownerSVGElement!;
+      return b.height / svg.viewBox.baseVal.height;
+    });
+    expect(spans).toBeGreaterThan(0.6);
+    await open(page, 'fiction-overdraft', '/curve', '2026-11-20');
+    await expect(screen(page, 'Curve').locator(zone)).toHaveCount(1);
+    await expect(screen(page, 'Curve').locator('.chart svg')).toContainText('Sous zéro');
+  });
+
+  test('keyboard: arrow keys move the cursor and the new value is announced', async ({ page }) => {
+    await open(page, 'fiction-overdraft', '/curve', '2026-11-20');
+    const curve = screen(page, 'Curve');
+    const slider = page.getByRole('slider', { name: 'Date du curseur' });
+    const live = curve.locator('p[aria-live="polite"]');
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(live).toContainText('1er décembre : solde de');
+    await page.keyboard.press('ArrowLeft');
+    await expect(live).toContainText('30 novembre : solde de moins 575');
+    await expect(live).toContainText('point le plus bas');
+  });
+
   test('the cursor stays on its day when the period changes', async ({ page }) => {
     await open(page, 'fiction', '/curve');
     const slider = page.getByRole('slider', { name: 'Date du curseur' });
@@ -544,6 +606,56 @@ test.describe('simulate', () => {
     ).toHaveCount(0);
   });
 
+  test('"Pour que ça passe": a "no" proposes installments and a later day, each opens that alternative', async ({
+    page,
+  }) => {
+    await open(page, 'fiction', '/simulate?amount=70000&date=2026-11-20');
+    const advice = screen(page, 'Simulate').getByRole('region', { name: 'Pour que ça passe' });
+    await expect(advice).toBeVisible();
+    const spread = advice.getByRole('button', { name: /Étaler sur 3 mois/ });
+    const later = advice.getByRole('button', { name: /Acheter le 28 déc\./ });
+    await expect(spread).toContainText('environ 233,34 € par mois');
+    for (const b of [spread, later])
+      expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await later.click();
+    await expect(page.getByLabel('Montant')).toHaveValue('700');
+    await expect(screen(page, 'Simulate')).toHaveAttribute('data-state', 'yes');
+    expect(new URL(page.url()).hash).toBe('#/simulate?amount=70000&date=2026-12-28');
+    await open(page, 'fiction', '/simulate?amount=70000&date=2026-11-20');
+    await screen(page, 'Simulate')
+      .getByRole('button', { name: /Étaler sur 3 mois/ })
+      .click();
+    const sp = screen(page, 'SimulateSpread');
+    await expect(sp).toHaveAttribute('data-state', 'yes');
+    await expect(sp.getByRole('button', { name: /^3\s*mois/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  test('"Pour que ça passe": a "tight" proposes a way out, a "yes" nothing', async ({ page }) => {
+    await open(page, 'fiction', '/simulate?amount=60000&date=2026-11-20');
+    await expect(
+      screen(page, 'Simulate').getByRole('button', { name: /Étaler sur 2 mois/ }),
+    ).toBeVisible();
+    await open(page, 'fiction', '/simulate?amount=30000&date=2026-11-20');
+    await expect(screen(page, 'Simulate').getByText('Pour que ça passe')).toHaveCount(0);
+  });
+
+  test('"Pour que ça passe": a number of installments out of the usual choices is shown and selected', async ({
+    page,
+  }) => {
+    await open(page, 'fiction', '/simulate/spread?amount=79100&date=2026-11-20&installments=5');
+    const sp = screen(page, 'SimulateSpread');
+    await expect(sp.getByRole('button', { name: /^5\s*mois/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(
+      sp.getByRole('group', { name: 'Nombre de mensualités' }).getByRole('button'),
+    ).toHaveCount(5);
+  });
+
   test('without a provision: "Résultat moins fiable" instead of the provision line', async ({
     page,
   }) => {
@@ -560,7 +672,7 @@ test.describe('simulate', () => {
     await open(page, 'fiction', '/simulate?date=2026-11-20');
     const sim = screen(page, 'Simulate');
     await expect(sim).toHaveAttribute('data-state', 'empty');
-    await expect(sim).toContainText('Saisissez un montant pour voir le verdict.');
+    await expect(sim).toContainText('Comment lire le verdict');
     const amount = page.getByLabel('Montant');
     await amount.fill('300');
     await expect(sim).toHaveAttribute('data-state', 'yes');
@@ -572,6 +684,37 @@ test.describe('simulate', () => {
     await expect(sim).toHaveAttribute('data-state', 'empty');
     await amount.fill('');
     await expect(sim).toHaveAttribute('data-state', 'empty');
+  });
+
+  test('empty form: how to read the verdict, what passes today, and quick amounts that fill the field', async ({
+    page,
+  }) => {
+    await open(page, 'fiction-envelope', '/simulate', '2026-11-28');
+    const sim = screen(page, 'Simulate');
+    await expect(sim).toHaveAttribute('data-state', 'empty');
+    await expect(sim.getByRole('heading', { name: 'Comment lire le verdict' })).toBeVisible();
+    const line = sim.getByText(/^Jusqu’à .* passent aujourd’hui\.$/);
+    await expect(line).toBeVisible();
+    // The figure is exact: that amount gives "yes", one more euro does not.
+    const text = (await line.textContent())!;
+    const max = Number(text.replace(/[^\d]/g, ''));
+    expect(max).toBeGreaterThan(0);
+    const amount = page.getByLabel('Montant');
+    await amount.fill(String(max));
+    await expect(sim).toHaveAttribute('data-state', 'yes');
+    await amount.fill(String(max + 1));
+    await expect(sim).not.toHaveAttribute('data-state', 'yes');
+    await amount.fill('');
+    await expect(sim).toHaveAttribute('data-state', 'empty');
+    // Quick amounts: six targets of at least 44 px; one tap fills the amount and shows the verdict.
+    const group = sim.getByRole('group', { name: 'Choix rapides' });
+    await expect(group.getByRole('button')).toHaveCount(6);
+    for (const b of await group.getByRole('button').all())
+      expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await group.getByRole('button', { name: '50 €', exact: true }).click();
+    await expect(amount).toHaveValue(/50/);
+    await expect(sim).not.toHaveAttribute('data-state', 'empty');
+    await expect(sim.getByRole('group', { name: 'Choix rapides' })).toHaveCount(0);
   });
 
   test('changing the date changes the result: the same purchase on salary day only just passes', async ({

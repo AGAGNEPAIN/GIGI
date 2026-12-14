@@ -32,6 +32,16 @@
   .empty {
     border-right: 0;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .fill {
+      animation: fill-in 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    @keyframes fill-in {
+      from {
+        width: 0;
+      }
+    }
+  }
   .fill {
     height: 100%;
     background: var(--violet);

@@ -216,3 +216,22 @@ test('savings have their own block, and the total says it leaves them out', asyn
   await expect(page.getByText('Le total des dépenses ne comprend pas l’épargne.')).toBeVisible();
   await expectNoAxeViolation(page);
 });
+
+test('long labels and large amounts: no amount runs out of its column, a label shows two lines at most', async ({
+  page,
+}) => {
+  await openScreen(page, '/table', { seed: 'table-long' });
+  const measured = await page.evaluate(() => {
+    const overflowing = [...document.querySelectorAll<HTMLElement>('td.num')].filter((td) => {
+      const amount = td.querySelector<HTMLElement>('.amount');
+      return amount ? amount.getBoundingClientRect().left < td.getBoundingClientRect().left : false;
+    }).length;
+    const tall = [...document.querySelectorAll<HTMLElement>('th.rowlabel .name')].filter(
+      (el) => el.clientHeight > 2 * parseFloat(getComputedStyle(el).lineHeight) + 1,
+    ).length;
+    return { overflowing, tall };
+  });
+  expect(measured).toEqual({ overflowing: 0, tall: 0 });
+  // The cut label keeps its full text for the pointer and for screen readers.
+  await expect(page.locator('th.rowlabel .name[title*="copropriété"]')).toHaveCount(1);
+});

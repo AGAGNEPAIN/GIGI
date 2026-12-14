@@ -70,6 +70,27 @@
   const negativeWord = $derived(t('common.negativeWord'));
   const colCount = $derived(view?.columns.length ?? 0);
 
+  /**
+   * Width of each month column in rem: the usual 5.5 rem, wider when an amount of the column is longer than what fits
+   * (a large or negative amount would otherwise run into the neighbouring column).
+   */
+  const MIN_COL_REM = 5.5;
+  const CHAR_REM = 0.62;
+  const PADDING_REM = 0.75;
+  const colWidths = $derived.by(() => {
+    if (!view || !currency) return [];
+    return view.columns.map((_, i) => {
+      const amounts = [
+        ...view.blocks.flatMap((b) => b.rows.map((r) => r.values[i] ?? 0)),
+        view.totals[i] ?? 0,
+        view.rests[i] ?? 0,
+      ];
+      const longest = Math.max(...amounts.map((v) => formatAmount(v, currency, locale).length));
+      return Math.max(MIN_COL_REM, longest * CHAR_REM + PADDING_REM);
+    });
+  });
+  const tableWidth = $derived(7.75 + colWidths.reduce((sum, w) => sum + w, 0));
+
   function subText(sub: RowSub): string | undefined {
     switch (sub.kind) {
       case 'day':
@@ -132,11 +153,14 @@
   {#if view && currency}
     <div class="card">
       <div class="scroller" bind:this={scroller}>
-        <table style:width="calc(7.75rem + {colCount} * 5.5rem)">
+        <table style:width="{tableWidth}rem">
           <caption class="sr">{mt('table.caption')}</caption>
           <colgroup>
             <col class="firstcol" />
-            {#each view.columns as col (col.month)}<col class="monthcol" />{/each}
+            {#each view.columns as col, i (col.month)}<col
+                class="monthcol"
+                style:width="{colWidths[i]}rem"
+              />{/each}
           </colgroup>
           <thead>
             <tr class="years" aria-hidden="true">
@@ -190,7 +214,7 @@
                 {@const sub = subText(row.sub)}
                 <tr>
                   <th scope="row" class="stick rowlabel">
-                    <span class="name">{rowLabel(row)}</span>
+                    <span class="name" title={rowLabel(row)}>{rowLabel(row)}</span>
                     {#if sub}<span class="sub">{sub}</span>{/if}
                   </th>
                   {#each view.columns as col, i (col.month)}
@@ -548,8 +572,10 @@
     height: 2rem;
     background: var(--band);
   }
-  /* The block title sits on the bottom edge of its 32 px band; a long one grows upwards, as in the mockup. */
+  /* The block title sits on the bottom edge of its 32 px band; a long one makes the band taller, never overlaps a row. */
   .blocklabel {
+    vertical-align: bottom;
+    padding: 0 0.375rem 4px 0.75rem;
     background: var(--band);
     font-size: 0.75rem;
     font-weight: 700;
@@ -558,10 +584,8 @@
     color: var(--violet-text);
   }
   .blocklabel span {
-    position: absolute;
-    left: 0.75rem;
-    right: 0;
-    bottom: 4px;
+    display: block;
+    line-height: 0.9375rem;
   }
   .rowlabel {
     box-sizing: border-box;
@@ -570,12 +594,17 @@
     border-bottom: 1px solid var(--separator);
   }
   .name {
-    display: block;
     margin-right: -0.375rem;
     font-size: 0.875rem;
     line-height: 1.0625rem;
     font-weight: 600;
     overflow-wrap: anywhere;
+    /* A long label shows on two lines at most, so that rows stay of a similar height; the full text is the tooltip. */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .sub {
     display: block;
