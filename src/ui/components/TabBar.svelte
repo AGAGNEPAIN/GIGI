@@ -57,4 +57,31 @@
     color: var(--on-accent);
     font-weight: 700;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    button.on > :global(svg) {
+      animation: tab-bounce 460ms cubic-bezier(0.3, 1.6, 0.5, 1);
+    }
+    button.on {
+      animation: tab-squish 300ms ease-out;
+    }
+    @keyframes tab-bounce {
+      0% {
+        transform: translateY(0) scale(1);
+      }
+      30% {
+        transform: translateY(-7px) scale(1.2) rotate(-6deg);
+      }
+      60% {
+        transform: translateY(1px) scale(0.95) rotate(3deg);
+      }
+      100% {
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes tab-squish {
+      from {
+        transform: scale(0.94);
+      }
+    }
+  }
 </style>

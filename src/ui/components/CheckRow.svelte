@@ -58,4 +58,17 @@
     font-weight: 500;
     color: var(--text-secondary);
   }
+  @media (prefers-reduced-motion: no-preference) {
+    input:checked {
+      animation: check-pop 320ms cubic-bezier(0.3, 1.8, 0.5, 1);
+    }
+    @keyframes check-pop {
+      from {
+        transform: scale(0.7);
+      }
+      55% {
+        transform: scale(1.25);
+      }
+    }
+  }
 </style>

@@ -742,7 +742,7 @@
     onclose={() => (deleteOpen = false)}
   >
     <p class="hint">{mt('form.deleteBody', { label: original?.label ?? '' })}</p>
-    <Button disabled={busy} onclick={remove}>{mt('form.deleteConfirm')}</Button>
+    <Button disabled={busy} cue="delete" onclick={remove}>{mt('form.deleteConfirm')}</Button>
     <Button variant="secondary" onclick={() => (deleteOpen = false)}>
       {mt('form.deleteCancel')}
     </Button>

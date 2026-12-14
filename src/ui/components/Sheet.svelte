@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { cue } from '../feedback';
   interface Props {
     open: boolean;
     title: string;
@@ -15,8 +16,14 @@
   // The native <dialog> gives focus trapping, Escape and a backdrop for free.
   $effect(() => {
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      cue('sheetOpen');
+    }
+    if (!open && dialog.open) {
+      dialog.close();
+      cue('sheetClose');
+    }
   });
 </script>
 
@@ -48,6 +55,24 @@
   }
   dialog::backdrop {
     background: rgb(20 18 31 / 0.55);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open]::backdrop {
+      animation: backdrop-in 240ms ease-out;
+    }
+    dialog[open] .panel {
+      animation: sheet-up 420ms cubic-bezier(0.2, 1.15, 0.3, 1);
+    }
+    @keyframes backdrop-in {
+      from {
+        opacity: 0;
+      }
+    }
+    @keyframes sheet-up {
+      from {
+        transform: translateY(100%);
+      }
+    }
   }
   .panel {
     background: var(--bg);

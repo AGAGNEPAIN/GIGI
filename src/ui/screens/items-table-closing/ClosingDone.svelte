@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import type { BudgetData } from '../../../engine';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { formatAmount } from '../../format';
+  import { burst, cue, pop } from '../../feedback';
   import { formatMonthYear } from '../../format-date';
   import {
     closingView,
@@ -30,6 +32,16 @@
   const laterClosed = $derived(
     app.data ? reopenBlock($state.snapshot(app.data) as BudgetData, month) : undefined,
   );
+  let badgeEl: HTMLElement | undefined = $state();
+  // A closed month is the big win of the app: fanfare, a badge that pops, confetti all around.
+  onMount(() => {
+    if (!view?.closed) return;
+    cue('fanfare');
+    if (!badgeEl) return;
+    pop(badgeEl, 0.2);
+    setTimeout(() => badgeEl && burst({ from: badgeEl, count: 44, power: 220 }), 160);
+    setTimeout(() => badgeEl && burst({ from: badgeEl, count: 24, power: 150 }), 420);
+  });
   let leaving = $state(false);
   let failed = $state(false);
 
@@ -56,7 +68,7 @@
 <ScreenFrame screen="ClosingDone" top={3.5} gap={0}>
   <div class="page">
     <div class="hero">
-      <div class="badge">
+      <div class="badge" bind:this={badgeEl}>
         <svg
           width="44"
           height="44"

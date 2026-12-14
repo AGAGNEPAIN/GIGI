@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Day } from '../../../engine';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
+  import { cue } from '../../feedback';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import { Card } from '../../components';
@@ -90,8 +91,24 @@
     if (model) cursorDay = readCursor(model.points, i).date;
     moved = true;
   }
+  // Scrubbing is audible: the pitch follows the balance (high when the curve is high), one note per step of the scale.
+  let lastNote = -1;
+  let lastNoteAt = 0;
   function scrub(i: number) {
-    if (model) cursorDay = readCursor(model.points, i).date;
+    if (model) {
+      const point = readCursor(model.points, i);
+      cursorDay = point.date;
+      const balances = model.points.map((p) => p.balance);
+      const lo = Math.min(...balances);
+      const hi = Math.max(...balances);
+      const note = hi === lo ? 4 : Math.round(((point.balance - lo) / (hi - lo)) * 9);
+      const now = performance.now();
+      if (note !== lastNote && now - lastNoteAt > 40) {
+        lastNote = note;
+        lastNoteAt = now;
+        cue('scrub', note);
+      }
+    }
     moved = true;
   }
 </script>

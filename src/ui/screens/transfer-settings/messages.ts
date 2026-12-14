@@ -189,6 +189,7 @@ const messages: Record<string, string> = {
   'settings.backup.share': 'Partager', // added: only where the device can share a file
   'settings.backup.restore': 'Restaurer',
   'settings.redo': 'Refaire la configuration',
+  'settings.feedback': 'Sons et vibrations',
   'settings.delete': 'Supprimer toutes mes données',
   'settings.delete.title': 'Supprimer toutes mes données ?',
   'settings.delete.body':

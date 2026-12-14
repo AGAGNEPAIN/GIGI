@@ -10,6 +10,7 @@ import { MemoryStorage } from './ui/app/memory-storage';
 import { registerServiceWorker } from './ui/app/offline';
 import { pwaFr } from './ui/app/pwa-messages';
 import { startPwa } from './ui/app/pwa.svelte';
+import { installFeedback } from './ui/feedback';
 
 registerMessages('fr', commonFr);
 registerMessages('fr', pwaFr);
@@ -32,6 +33,7 @@ async function start(): Promise<void> {
   });
   setApp(app);
   await app.init();
+  installFeedback();
   mount(Shell, { target });
 }
 void start();

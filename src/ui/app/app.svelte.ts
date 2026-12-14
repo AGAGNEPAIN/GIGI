@@ -1,3 +1,4 @@
+import { cue } from '../feedback';
 import { type BudgetData, type Day } from '../../engine';
 import {
   backupFileName,
@@ -112,6 +113,7 @@ export class App {
     const next = change($state.snapshot(this.data) as BudgetData);
     await this.repository.save(next);
     this.data = next;
+    cue('saved');
   }
 
   /** Stores a complete budget (end of onboarding, restore, import). */
@@ -141,6 +143,7 @@ export class App {
     const text = createBackup($state.snapshot(this.data) as BudgetData, this.today);
     await this.native.sharing.exportFile(backupFileName(this.today), text, 'application/json');
     await this.updateSettings({ lastBackupDay: this.today });
+    cue('success');
   }
 
   /** The device can share the backup file (Web Share API with files, or the native share sheet). */

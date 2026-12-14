@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { periodOf } from '../../../engine';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
@@ -17,6 +18,7 @@
   import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import { monthAxis } from './chart-labels';
+  import { burst, cue, takeCelebration } from '../../feedback';
   import FitAmount from './FitAmount.svelte';
   import TraceChart from './TraceChart.svelte';
   import { homeStateTokens, homeView } from './home-model';
@@ -89,6 +91,14 @@
       ? Math.round(chartHeight * 0.66)
       : chartHeight - (view?.estimate ? 8 : 10),
   );
+
+  let heroEl: HTMLElement | undefined = $state();
+  // The first visit after the onboarding is a small party.
+  onMount(() => {
+    if (takeCelebration() !== 'welcome') return;
+    cue('fanfare');
+    setTimeout(() => heroEl && burst({ from: heroEl, count: 36, power: 190 }), 250);
+  });
 </script>
 
 <ScreenFrame
@@ -160,7 +170,7 @@
           : '1.25rem 1.25rem 1.125rem'}
       element="section"
     >
-      <div class="hero">
+      <div class="hero" bind:this={heroEl}>
         <div class="label-row">
           <h1>{t('hcs.home.remaining')}</h1>
           {#if view.estimate}<span class="chip">{t('hcs.home.estimateChip')}</span>{/if}
@@ -172,6 +182,7 @@
           max={banners ? '3.75rem' : view.estimate ? '4rem' : '4.25rem'}
           tracking={-0.03}
           leading={1.02}
+          intro
         />
         <p class="sub">{heroSub}</p>
         {#if first}

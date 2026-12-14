@@ -259,7 +259,9 @@
   onclose={close}
 >
   <p class="hint">{m('scenarios.delete.body')}</p>
-  <button type="button" class="confirm" onclick={remove}>{m('scenarios.delete.confirm')}</button>
+  <button data-cue="delete" type="button" class="confirm" onclick={remove}>
+    {m('scenarios.delete.confirm')}
+  </button>
   <Button variant="link" onclick={close}>{m('common.cancel')}</Button>
 </Sheet>
 

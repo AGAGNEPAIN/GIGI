@@ -15,6 +15,8 @@
     tracking?: number;
     /** Line height as a unitless number; the font's normal line height when absent. */
     leading?: number;
+    /** The amount rolls up from zero when it first appears. */
+    intro?: boolean;
   }
   let {
     units,
@@ -25,6 +27,7 @@
     inline = false,
     tracking = -0.02,
     leading,
+    intro = false,
   }: Props = $props();
   // The text shrinks to the width of its box, so a long amount never overflows, also with enlarged text.
   const length = $derived(formatAmount(units, currency, 'fr-FR', { decimals }).length);
@@ -38,7 +41,7 @@
   style:--ls="{tracking}em"
   style:--lh={leading}
 >
-  <span class="inner"><Amount {units} {currency} {negativeWord} {decimals} /></span>
+  <span class="inner"><Amount {units} {currency} {negativeWord} {decimals} {intro} /></span>
 </span>
 
 <style>

@@ -83,7 +83,7 @@
 >
   <p class="body">{t('lock.forgot.body')}</p>
   {#if eraseFailed}<p class="body" role="alert">{t('lock.forgot.failed')}</p>{/if}
-  <button type="button" class="confirm" disabled={erasing} onclick={erase}>
+  <button type="button" class="confirm" data-cue="delete" disabled={erasing} onclick={erase}>
     {t('lock.forgot.confirm')}
   </button>
   <Button variant="link" onclick={() => (sheet = false)}>{t('common.cancel')}</Button>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cue } from '../feedback';
   import Icon from './Icon.svelte';
   export type KeypadKey =
     | { type: 'digit'; digit: string }
@@ -15,30 +16,37 @@
   }
   let { minusLabel, backspaceLabel, decimalLabel, onpress }: Props = $props();
   const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+  /** Each key has its own note (the digits climb the scale); the global tap sound stays out (`data-cue`). */
+  function press(key: KeypadKey): void {
+    if (key.type === 'digit') cue('key', Number(key.digit));
+    else if (key.type === 'backspace') cue('back');
+    else cue('tap');
+    onpress(key);
+  }
 </script>
 
-<div class="keypad" class:wide={decimalLabel !== undefined}>
+<div class="keypad" data-cue="none" class:wide={decimalLabel !== undefined}>
   {#each digits as d (d)}
-    <button type="button" onclick={() => onpress({ type: 'digit', digit: d })}>{d}</button>
+    <button type="button" onclick={() => press({ type: 'digit', digit: d })}>{d}</button>
   {/each}
   {#if minusLabel !== undefined}
     <button
       type="button"
       class="minus"
       aria-label={minusLabel}
-      onclick={() => onpress({ type: 'minus' })}
+      onclick={() => press({ type: 'minus' })}
     >
       −
     </button>
   {:else}
     <span class="gap" aria-hidden="true"></span>
   {/if}
-  <button type="button" onclick={() => onpress({ type: 'digit', digit: '0' })}>0</button>
+  <button type="button" onclick={() => press({ type: 'digit', digit: '0' })}>0</button>
   {#if decimalLabel !== undefined}<button
       type="button"
       class="decimal"
       aria-label={decimalLabel}
-      onclick={() => onpress({ type: 'decimal' })}
+      onclick={() => press({ type: 'decimal' })}
     >
       ,
     </button>{/if}
@@ -46,7 +54,7 @@
     type="button"
     class="back"
     aria-label={backspaceLabel}
-    onclick={() => onpress({ type: 'backspace' })}
+    onclick={() => press({ type: 'backspace' })}
   >
     <Icon name="backspace" size={26} />
   </button>

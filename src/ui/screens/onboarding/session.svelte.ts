@@ -1,3 +1,4 @@
+import { queueCelebration } from '../../feedback';
 import { getApp, type App } from '../../app/app.svelte';
 import { t } from '../../i18n/index.svelte';
 import { router } from '../../app/router.svelte';
@@ -182,6 +183,7 @@ export class OnboardingSession {
       await this.app.clearDraft();
       // A later "redo the configuration" must start from the data as they are then.
       sessions.delete(this.app);
+      queueCelebration('welcome');
       router.go(PATHS.home);
     } catch {
       this.failed = true;

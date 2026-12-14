@@ -8,6 +8,8 @@
     pressed?: boolean;
     current?: 'page' | undefined;
     ariaLabel?: string;
+    /** Another sound than the one its look implies (`delete` for a destructive confirmation). */
+    cue?: string;
     onclick?: (e: MouseEvent) => void;
     children: Snippet;
   }
@@ -19,6 +21,7 @@
     pressed,
     current,
     ariaLabel,
+    cue,
     onclick,
     children,
   }: Props = $props();
@@ -31,6 +34,7 @@
   aria-label={ariaLabel}
   aria-pressed={pressed}
   aria-current={current}
+  data-cue={cue}
   {onclick}
 >
   {@render children()}

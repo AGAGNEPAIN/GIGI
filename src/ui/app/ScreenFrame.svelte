@@ -83,6 +83,31 @@
     .content {
       animation: screen-in 160ms ease-out;
     }
+    /* The blocks of a screen settle one after the other, top to bottom (first nine; the rest come with the last). */
+    .content > :global(*) {
+      animation: block-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+    }
+    .content > :global(:nth-child(2)) {
+      animation-delay: 45ms;
+    }
+    .content > :global(:nth-child(3)) {
+      animation-delay: 90ms;
+    }
+    .content > :global(:nth-child(4)) {
+      animation-delay: 135ms;
+    }
+    .content > :global(:nth-child(5)) {
+      animation-delay: 180ms;
+    }
+    .content > :global(:nth-child(6)) {
+      animation-delay: 225ms;
+    }
+    .content > :global(:nth-child(7)) {
+      animation-delay: 270ms;
+    }
+    .content > :global(:nth-child(n + 8)) {
+      animation-delay: 315ms;
+    }
   }
   .footer {
     flex: none;

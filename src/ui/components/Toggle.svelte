@@ -92,10 +92,26 @@
     background: var(--ink);
   }
   .on .knob {
-    left: auto;
-    right: 0.125rem;
+    transform: translateX(1.625rem);
     background: var(--yellow);
     border: 2px solid var(--border-color);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .knob {
+      transition:
+        transform 320ms cubic-bezier(0.3, 1.7, 0.5, 1),
+        background-color 160ms;
+    }
+    .track::before {
+      transition: background-color 200ms;
+    }
+    /* The knob stretches under the finger, like a real switch. */
+    .track:active .knob {
+      width: 1.75rem;
+    }
+    .track.on:active .knob {
+      transform: translateX(1.25rem);
+    }
   }
   .track:focus-visible {
     outline-offset: 0;

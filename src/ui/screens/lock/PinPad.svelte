@@ -4,6 +4,7 @@
   import type { KeypadKey } from '../../components/Keypad.svelte';
   import { t } from '../../i18n/index.svelte';
   import { PIN_LENGTH } from '../../../tauri/lock-core';
+  import { cue, shake } from '../../feedback';
 
   interface Props {
     /** The `data-screen` name of the screen. */
@@ -18,8 +19,8 @@
     disabled?: boolean;
     backLabel?: string;
     onback?: () => void;
-    /** Receives the 4 digits; the entry is cleared once it has answered. */
-    onsubmit: (pin: string) => void | Promise<void>;
+    /** Receives the 4 digits; the entry is cleared once it has answered. Answering `false` means "wrong": the dots shake. */
+    onsubmit: (pin: string) => void | boolean | Promise<void | boolean>;
     /** Extra content under the dots (biometric button, "Code oublié ?"). */
     children?: Snippet;
   }
@@ -38,6 +39,7 @@
 
   let digits = $state('');
   let busy = $state(false);
+  let dotsEl: HTMLElement | undefined = $state();
 
   async function press(key: KeypadKey): Promise<void> {
     if (disabled || busy) return;
@@ -51,7 +53,8 @@
     busy = true;
     const entered = digits;
     try {
-      await onsubmit(entered);
+      const answer = await onsubmit(entered);
+      if (answer === false && dotsEl) shake(dotsEl);
     } finally {
       // The clear PIN does not outlive its check.
       digits = '';
@@ -63,8 +66,13 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // A sheet is open over the pad ("Code oublié"): the keys belong to it.
     if (document.querySelector('dialog[open]')) return;
-    if (/^\d$/.test(e.key)) void press({ type: 'digit', digit: e.key });
-    else if (e.key === 'Backspace') void press({ type: 'backspace' });
+    if (/^\d$/.test(e.key)) {
+      cue('key', Number(e.key));
+      void press({ type: 'digit', digit: e.key });
+    } else if (e.key === 'Backspace') {
+      cue('back');
+      void press({ type: 'backspace' });
+    }
   }
 </script>
 
@@ -79,7 +87,12 @@
       <span class="chip"><Icon name="lock" size={28} stroke={2.4} /></span>
       <h1>{title}</h1>
       {#if lead}<p class="lead">{lead}</p>{/if}
-      <div class="dots" role="img" aria-label={t('lock.dots', { count: digits.length })}>
+      <div
+        class="dots"
+        bind:this={dotsEl}
+        role="img"
+        aria-label={t('lock.dots', { count: digits.length })}
+      >
         {#each [0, 1, 2, 3] as i (i)}<span class="dot" class:on={i < digits.length}></span>{/each}
       </div>
       <p class="status" role="alert" class:shown={!!status}>
@@ -170,6 +183,19 @@
   }
   .dot.on {
     background: var(--violet);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dot.on {
+      animation: dot-pop 280ms cubic-bezier(0.3, 1.6, 0.5, 1);
+    }
+    @keyframes dot-pop {
+      from {
+        transform: scale(0.5);
+      }
+      60% {
+        transform: scale(1.35);
+      }
+    }
   }
   .status {
     margin: 0;

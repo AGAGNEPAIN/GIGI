@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
@@ -9,6 +9,7 @@
   import { amountForScreenReader, formatAmount } from '../../format';
   import { formatDay, formatDayWithYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
+  import { burst, cue, pop } from '../../feedback';
   import ActionIcon from './ActionIcon.svelte';
   import { deleteCheckpoint } from './checkpoint-actions';
   import { historyRows, savedModel } from './checkpoint-model';
@@ -29,6 +30,15 @@
     if (data && !model) router.replace('/home');
   });
 
+  let checkEl: HTMLElement | undefined = $state();
+  // A balance entered: a coin drops, the check pops and a few pieces of confetti fly.
+  onMount(() => {
+    cue('coin');
+    if (!checkEl) return;
+    pop(checkEl, 0.3);
+    setTimeout(() => checkEl && burst({ from: checkEl, count: 20, power: 120 }), 120);
+  });
+
   let toDelete = $state<string | undefined>(undefined);
   const deleting = $derived(rows.find((r) => r.id === toDelete));
 
@@ -46,7 +56,9 @@
     </div>
   {/snippet}
   <div class="head">
-    <span class="check" aria-hidden="true"><Icon name="check" size={30} stroke={3} /></span>
+    <span class="check" bind:this={checkEl} aria-hidden="true">
+      <Icon name="check" size={30} stroke={3} />
+    </span>
     <h1>{t('hcs.saved.title')}</h1>
     {#if model}
       <p class="summary">
@@ -189,7 +201,7 @@
     </p>
   {/if}
   <p class="sheet-text">{t('hcs.saved.deleteBody')}</p>
-  <Button size="md" onclick={confirmDelete}>{t('hcs.saved.deleteConfirm')}</Button>
+  <Button size="md" cue="delete" onclick={confirmDelete}>{t('hcs.saved.deleteConfirm')}</Button>
   <Button variant="secondary" size="md" onclick={() => (toDelete = undefined)}>
     {t('common.cancel')}
   </Button>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { burst, cue, shake, wiggle } from '../feedback';
   import Icon from './Icon.svelte';
   interface Props {
     verdict: 'yes' | 'tight' | 'no';
@@ -8,10 +9,40 @@
     children?: Snippet;
   }
   let { verdict, title, children }: Props = $props();
+  let root: HTMLElement | undefined = $state();
+  let iconEl: HTMLElement | undefined = $state();
+
+  // The verdict lands like a stamp (and is heard): a happy chime for "Oui", a wobble for "Oui, mais juste",
+  // a low drop and a shake for "Non". It replays whenever the verdict changes.
+  $effect(() => {
+    const v = verdict;
+    if (!root || !iconEl) return;
+    cue(v === 'yes' ? 'verdictYes' : v === 'tight' ? 'verdictTight' : 'verdictNo');
+    wiggle(
+      root,
+      [
+        { transform: 'scale(1.18) rotate(-2.5deg)', opacity: 0 },
+        { transform: 'scale(0.96) rotate(0.8deg)', opacity: 1, offset: 0.55 },
+        { transform: 'scale(1) rotate(0)', opacity: 1 },
+      ],
+      { duration: 380, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.2)' },
+    );
+    wiggle(
+      iconEl,
+      [
+        { transform: 'scale(0) rotate(-90deg)' },
+        { transform: 'scale(1.2) rotate(8deg)', offset: 0.6 },
+        { transform: 'scale(1) rotate(0)' },
+      ],
+      { duration: 460, delay: 120, easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)', fill: 'backwards' },
+    );
+    if (v === 'no') setTimeout(() => root && shake(root), 380);
+    if (v === 'yes') setTimeout(() => iconEl && burst({ from: iconEl, count: 14, power: 90 }), 260);
+  });
 </script>
 
-<div class="verdict {verdict}" role="group" aria-label={title}>
-  <div class="icon" aria-hidden="true">
+<div bind:this={root} class="verdict {verdict}" role="group" aria-label={title}>
+  <div bind:this={iconEl} class="icon" aria-hidden="true">
     {#if verdict === 'yes'}<Icon
         name="check"
         size={30}

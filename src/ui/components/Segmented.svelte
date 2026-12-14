@@ -58,4 +58,17 @@
     border-color: var(--border-color);
     font-weight: 700;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    button.on {
+      animation: seg-pop 300ms cubic-bezier(0.3, 1.5, 0.5, 1);
+    }
+    @keyframes seg-pop {
+      from {
+        transform: scale(0.88);
+      }
+      55% {
+        transform: scale(1.06);
+      }
+    }
+  }
 </style>

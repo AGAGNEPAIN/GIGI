@@ -6,6 +6,7 @@
   import StorageNote from '../../../app/StorageNote.svelte';
   import LockSettingsRows from '../../lock/LockSettingsRows.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
+  import { feedbackPrefs } from '../../../feedback';
   import { Button, Card, DayGrid, Icon, SectionTitle, Sheet, Toggle } from '../../../components';
   import { LOCALE, m, mp } from '../msg';
   import AmountSheet from '../ui/AmountSheet.svelte';
@@ -231,6 +232,14 @@
           />
         </div>
         <LockSettingsRows />
+        <div class="toggle">
+          <Toggle
+            controlled
+            label={m('settings.feedback')}
+            checked={feedbackPrefs.enabled}
+            onchange={(next) => feedbackPrefs.set(next)}
+          />
+        </div>
       </Card>
     </section>
 
@@ -387,7 +396,13 @@
     >
       <p class="hint">{m('settings.delete.body')}</p>
       {#if error}<Note role="alert">{m(error)}</Note>{/if}
-      <button type="button" class="confirm" disabled={erasing} onclick={eraseEverything}>
+      <button
+        type="button"
+        class="confirm"
+        data-cue="delete"
+        disabled={erasing}
+        onclick={eraseEverything}
+      >
         {m('settings.delete.confirm')}
       </button>
       <Button variant="link" onclick={close}>{m('common.cancel')}</Button>
