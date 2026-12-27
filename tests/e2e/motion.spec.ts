@@ -24,7 +24,7 @@ test.describe('motion', () => {
     const curve = await animationNames(page);
     expect(curve.screen).toBe('screen-in');
     expect(curve.line).toMatch(/draw$/);
-    await open(page, '/home');
+    await open(page, '/checkpoint/saved');
     expect((await animationNames(page)).bar).toMatch(/fill-in$/);
   });
 
@@ -34,8 +34,9 @@ test.describe('motion', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, '/curve');
     expect(await animationNames(page)).toEqual({ screen: 'none', line: 'none', bar: null });
-    await open(page, '/home');
+    await open(page, '/checkpoint/saved');
     expect((await animationNames(page)).bar).toBe('none');
+    await open(page, '/home');
     const button = page.locator('[data-screen="Home"] main button').first();
     await button.hover();
     await page.mouse.down();

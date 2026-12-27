@@ -147,9 +147,8 @@ test('first use, backup, deletion, restore and offline reload', async ({ page, c
   await expect(home).toContainText('Point le plus bas');
   await expect(home).toContainText('− 742 €');
   await expect(home).toContainText('le 27 déc.');
-  await expect(home).toContainText('Dernier solde');
-  await expect(home).toContainText('1 200 €');
-  await expect(home).toContainText('le 28 nov.');
+  await expect(home).toContainText('Il vous reste');
+  await expect(home).toContainText('d’après votre solde du 28 nov.');
   await expect(home).not.toContainText('Aucun mois à risque');
 
   await page.getByRole('button', { name: 'Tableau' }).click();

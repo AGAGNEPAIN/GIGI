@@ -22,13 +22,10 @@ export const homeCheckpointSimulateFr = {
 
   // Home
   'hcs.home.todayLink': 'Aujourd’hui',
-  'hcs.home.remaining': 'Il vous restera',
-  'hcs.home.endOfMonth': 'à la fin du mois, le {date}',
   'hcs.home.overdraft': 'Découvert prévu avant le {income} du {date}',
   'hcs.home.riskBadge': 'Mois à risque ›',
   'hcs.home.noRisk': 'Aucun mois à risque',
   'hcs.home.lowPoint': 'Point le plus bas',
-  'hcs.home.lastBalance': 'Dernier solde',
   'hcs.home.next12': '12 prochains mois',
   'hcs.home.seeCurve': 'Voir la courbe ›',
   'hcs.home.estimateSeeCurve': 'Estimation · Voir la courbe ›',
@@ -39,12 +36,6 @@ export const homeCheckpointSimulateFr = {
   'hcs.home.curveLabel.estimate':
     'Courbe de trésorerie estimée sur 12 mois, en pointillés, car les dépenses non suivies ne sont pas encore estimées.',
   // added: in-app monthly reminder (not in the mockups)
-  'hcs.home.living.title': 'Vie courante',
-  'hcs.home.living.spent': '{spent} sur {budget}',
-  'hcs.home.living.left': 'Il reste {amount} pour {count} jours',
-  'hcs.home.living.leftOne': 'Il reste {amount} pour 1 jour',
-  'hcs.home.living.over': 'Dépassé de {amount}',
-  'hcs.home.living.bar': 'Enveloppe de vie courante dépensée',
   'hcs.home.savings.title': 'Épargne possible',
   'hcs.home.savings.next': '{amount} le {date}',
   'hcs.home.savings.usual': 'Votre montant habituel passe sans problème.',

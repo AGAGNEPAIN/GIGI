@@ -23,21 +23,46 @@ test.describe('home', () => {
   test('shows the figures of the engine, the badge and the buttons', async ({ page }) => {
     await open(page, 'fiction', '/home');
     const home = screen(page, 'Home');
-    await expect(home.getByRole('heading', { name: 'Il vous restera' })).toBeVisible();
-    await expect(home).toContainText('2 925 €');
-    await expect(home).toContainText('à la fin du mois, le 30 nov.');
+    await expect(home.getByRole('heading', { name: 'Il vous reste' })).toBeVisible();
+    await expect(home).toContainText('2 026 €');
+    await expect(home).toContainText('à dépenser jusqu’au salaire du 28 déc.');
+    await expect(home).toContainText('Soit environ 67 € par jour, d’après votre solde du 15 nov.');
     await expect(home).toContainText('Aucun mois à risque');
     await expect(home).toContainText('Point le plus bas');
     await expect(home).toContainText('779 €');
     await expect(home).toContainText('le 27 déc.');
-    await expect(home).toContainText('Dernier solde');
-    await expect(home).toContainText('1 200 €');
-    await expect(home).toContainText('le 15 nov.');
+    await expect(home).toContainText('Fin de mois');
+    await expect(home).toContainText('2 925 €');
+    await expect(home).toContainText('le 30 nov.');
+    await expect(home).not.toContainText('Vie courante');
     await expect(home).toContainText('Novembre 2026');
     await expect(home.getByRole('img', { name: /toujours positive/ })).toBeVisible();
     await expect(home.getByRole('button', { name: 'Aujourd’hui' })).toBeVisible();
     await expect(home.getByRole('button', { name: /Voir la courbe/ })).toBeVisible();
   });
+
+  test('the headline card opens the detail of its calculation', async ({ page }) => {
+    await open(page, 'fiction', '/home');
+    // Anywhere on the card, not only on the words "Voir le détail".
+    await page.getByText('à dépenser jusqu’au salaire').click({ force: true });
+    await expect(screen(page, 'Today').getByText('Reste à dépenser')).toBeVisible();
+  });
+
+  for (const width of [320, 390, 505, 900])
+    test(`the curve spans the whole card at ${width} px, like the months under it`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, 'fiction', '/home');
+      const chart = screen(page, 'Home').locator('.chart');
+      const box = (await chart.boundingBox())!;
+      const line = (await chart.locator('path.draw').boundingBox())!;
+      const axis = (await chart.locator('.axis').boundingBox())!;
+      expect(Math.abs(line.x - axis.x)).toBeLessThanOrEqual(3);
+      expect(Math.abs(line.x + line.width - (axis.x + axis.width))).toBeLessThanOrEqual(3);
+      expect(axis.width).toBeCloseTo(box.width, 0);
+      expect((await chart.locator('svg').boundingBox())!.height).toBe(100);
+    });
 
   test('negative projected balance: coral card with a real minus, overdraft line, clickable risk badge', async ({
     page,
@@ -417,7 +442,7 @@ test.describe('checkpoint', () => {
     await open(page, 'fiction', '/checkpoint?amount=301100');
     await page.getByRole('button', { name: 'Annuler' }).click();
     await expect(screen(page, 'Home')).toBeVisible();
-    await expect(screen(page, 'Home')).toContainText('1 200 €');
+    await expect(screen(page, 'Home')).toContainText('d’après votre solde du 15 nov.');
   });
 
   test('a consistent balance is saved, shown in the history and kept after a reload', async ({
@@ -435,8 +460,7 @@ test.describe('checkpoint', () => {
     await page.reload();
     await expect(screen(page, 'CheckpointSaved').getByRole('listitem')).toHaveCount(3);
     await page.getByRole('button', { name: 'Voir mes prévisions' }).click();
-    await expect(screen(page, 'Home')).toContainText('3 011 €');
-    await expect(screen(page, 'Home')).toContainText('le 28 nov.');
+    await expect(screen(page, 'Home')).toContainText('d’après votre solde du 28 nov.');
   });
 
   test('saved: learns the untracked spending from the history (33 € a day)', async ({ page }) => {
@@ -954,7 +978,7 @@ test.describe('review fixes', () => {
     await open(page, 'fiction', '/home', '2028-03-01');
     const home = screen(page, 'Home');
     await expect(home).not.toHaveAttribute('data-state', 'no-balance');
-    await expect(home).toContainText('Dernier solde');
+    await expect(home).toContainText('Il vous reste');
     await expect(home).toContainText('les prévisions s’éloignent');
   });
 

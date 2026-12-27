@@ -1,6 +1,5 @@
 import {
   chosenEnvelope,
-  envelopeStatus,
   projectionRate,
   latestCheckpoint,
   lowPoint,
@@ -8,17 +7,15 @@ import {
   riskyMonths,
   savingsDeposits,
   type BudgetData,
-  type Checkpoint,
   type CurvePoint,
   type Day,
-  type EnvelopeStatus,
   type Month,
   type RiskyMonth,
 } from '../../../engine';
 import { horizonCurve, todayViewOrHorizon } from './horizon';
-import { incomeOn, type IncomeInfo } from './income';
 import { isReminderDue } from './reminder';
 import { staleDays } from './text';
+import { todayModel, type TodayModel } from './today-model';
 
 export interface NextSavings {
   date: Day;
@@ -43,21 +40,16 @@ function nextSavings(d: BudgetData, today: Day, until: Day): NextSavings | undef
 export interface HomeView {
   /** The budget period shown in the chip (label of the period that contains today: "Novembre 2026"). */
   month: Month;
-  /** Projected balance on the last day of the month. */
-  endOfMonth: CurvePoint;
+  /** What is left to spend until the next income (the headline), the end of the month and the next income. */
+  today: TodayModel;
   /** The projected balance at the end of the month is below zero. */
   overdraft: boolean;
-  /** The next income after today (named in "Découvert prévu avant le salaire du …"). */
-  nextIncome?: IncomeInfo;
   /** Lowest point from today on, over the next 12 months. */
   lowPoint: CurvePoint;
-  lastBalance: Checkpoint;
   /** Months below the safety minimum, from today on. */
   riskyMonths: RiskyMonth[];
   /** No untracked-spending provision can be estimated yet: every figure is an estimate. */
   estimate: boolean;
-  /** Where the chosen envelope of the period stands; absent without an envelope. */
-  living?: EnvelopeStatus;
   /** The next adjustable deposit(s) to come, on one date; absent without adjustable savings. */
   savings?: NextSavings;
   /** No envelope is chosen yet while the provision is on: the screen invites to set one. */
@@ -83,7 +75,8 @@ export function homeView(
 ): HomeView | undefined {
   const anchor = latestCheckpoint(d);
   const tv = todayViewOrHorizon(d, today);
-  if (!anchor || !tv) return undefined;
+  const model = tv && todayModel(d, today, tv);
+  if (!anchor || !model) return undefined;
   const points = horizonCurve(d, today, 12);
   if (points.length === 0) return undefined;
   const low = lowPoint(points);
@@ -91,15 +84,12 @@ export function homeView(
   const reminderDue = isReminderDue(d, reminderDay, today);
   return {
     month: periodOf(points[0]!.date, d.budget.periodStartDay),
-    endOfMonth: tv.endOfMonth,
-    overdraft: tv.endOfMonth.balance < 0,
-    nextIncome: tv.nextIncome ? incomeOn(d, tv.nextIncome) : undefined,
+    today: model,
+    overdraft: model.endOfMonth.balance < 0,
     lowPoint: low,
-    lastBalance: anchor,
     riskyMonths: riskyMonths(points, d.budget.minBalance, d.budget.periodStartDay),
     estimate:
       !rate.active && (rate.reason === 'no-checkpoint' || rate.reason === 'insufficient-history'),
-    living: envelopeStatus(d, today),
     savings: nextSavings(d, today, points.at(-1)!.date),
     inviteEnvelope: d.budget.provisionEnabled && chosenEnvelope(d) === undefined,
     reminderDue,
@@ -118,7 +108,6 @@ export function homeStateTokens(v: HomeView | undefined): string {
   if (v.estimate) tokens.push('first');
   if (v.overdraft) tokens.push('negative');
   if (v.riskyMonths.length > 0) tokens.push('risk');
-  if (v.living && v.living.remaining < 0) tokens.push('living-over');
   if (tokens.length === 0) tokens.push('normal');
   if (v.reminderDue) tokens.push('reminder');
   if (v.staleBalanceDays !== undefined) tokens.push('stale-balance');
