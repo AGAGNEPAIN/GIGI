@@ -3,7 +3,7 @@ import type { App } from './app.svelte';
 
 /**
  * Locks the app again when it comes back after being hidden for more than 30 seconds (the phone was put down, the
- * user switched app). Returns the cleanup. A short absence (a notification, a share sheet) does not lock.
+ * user switched app). Returns the cleanup. A short absence (a notification, a file picker) does not lock.
  * Time comes from `now` so tests can move it.
  */
 export function autoLock(

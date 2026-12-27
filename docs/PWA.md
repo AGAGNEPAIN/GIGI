@@ -99,7 +99,7 @@ Une fois installée, la carte « Installer l'appli » disparaît (l'appli tourne
 - **Pas de notifications programmées à date fixe** : le rappel mensuel ne peut pas être planifié par l'appli (il faudrait un serveur de notifications push et l'appli installée). GIGI affiche donc un bandeau de rappel sur l'accueil quand on ouvre l'appli.
 - **Effacement des données** : Safari peut effacer les données d'un site utilisé dans un onglet après environ 7 jours sans visite. Une appli ajoutée à l'écran d'accueil est exemptée de cette règle, mais ses données restent supprimées si on supprime l'icône. Le stockage de l'appli installée est séparé de celui de Safari : un budget saisi dans Safari ne se retrouve pas dans l'appli installée (exportez puis restaurez une sauvegarde).
 - **Pas de biométrie hors WebAuthn** : le verrouillage se fait par code et, si l'appareil le permet, par une clé d'accès WebAuthn (Face ID / Touch ID via le navigateur). Pas d'accès direct à la biométrie du système.
-- **Partage et export** : l'export passe par la feuille de partage (Enregistrer dans Fichiers, AirDrop, Messages...). Certaines versions d'iOS ouvrent le fichier dans un onglet au lieu de le télécharger.
+- **Export** : la sauvegarde est téléchargée dans Fichiers. Certaines versions d'iOS ouvrent le fichier dans un onglet au lieu de le télécharger.
 - Pas d'invite d'installation personnalisable.
 
 ### Android (Chrome)
@@ -107,7 +107,7 @@ Une fois installée, la carte « Installer l'appli » disparaît (l'appli tourne
 - **Pas de notifications programmées fiables** sans serveur de notifications push : même limite que sur iOS pour le rappel mensuel.
 - **Effacement des données** : Chrome peut effacer les données d'un site en cas de manque de place, sauf si le stockage est « persistant ». GIGI le demande une fois après l'enregistrement du budget ; Chrome l'accorde en général à une appli installée ou très utilisée. Si la demande est refusée et que l'appli n'est pas installée, l'appli affiche un rappel dans la section Sauvegarde : exportez régulièrement.
 - **Biométrie** : uniquement via WebAuthn (empreinte, visage, verrouillage d'écran), pas d'accès direct au capteur.
-- **Partage et export** : l'export utilise la feuille de partage du système quand le navigateur la propose, sinon un téléchargement dans le dossier Téléchargements.
+- **Export** : la sauvegarde est téléchargée dans le dossier Téléchargements.
 
 ### Partout
 

@@ -75,115 +75,17 @@ test.describe('settings', () => {
     expect((await stored(page, 'settings')).lastBackupDay).toBe('2026-11-28');
   });
 
-  test('Partager only appears when the device can share a file', async ({ page }) => {
-    await open(page, '/settings');
-    await expect(page.getByRole('button', { name: 'Partager' })).toHaveCount(0);
+  test('the backup is only exported or restored, even where the device can share files', async ({
+    page,
+  }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
       Object.defineProperty(navigator, 'share', { value: async () => {}, configurable: true });
     });
     await open(page, '/settings');
-    const share = page.getByRole('button', { name: 'Partager' });
-    await expect(share).toBeVisible();
-    expect((await share.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    for (const name of ['Exporter', 'Restaurer']) {
-      const box = (await page.getByRole('button', { name }).boundingBox())!;
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.x + box.width).toBeLessThanOrEqual(390);
-    }
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      ),
-    ).toBe(false);
-    // Larger text and longer words (pseudo-locale) still fit in the three columns.
-    await page.addStyleTag({ content: 'html { font-size: 125% !important; }' });
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      ),
-    ).toBe(false);
-    await page.goto('/?seed=transfer-settings&storage=local&lang=xx#/settings');
-    await page.reload();
-    await expect(page.locator('[data-screen]')).toBeVisible();
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      ),
-    ).toBe(false);
-  });
-
-  test('Partager shares the backup file and updates the date of the last backup', async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      const w = window as unknown as { shared: unknown[] };
-      w.shared = [];
-      Object.defineProperty(navigator, 'canShare', {
-        value: (d: { files?: File[] }) => (d.files?.length ?? 0) > 0,
-        configurable: true,
-      });
-      Object.defineProperty(navigator, 'share', {
-        value: async (d: { files: File[] }) => {
-          w.shared.push({
-            name: d.files[0]!.name,
-            type: d.files[0]!.type,
-            text: await d.files[0]!.text(),
-          });
-        },
-        configurable: true,
-      });
-    });
-    await open(page, '/settings');
-    await page.getByRole('button', { name: 'Partager' }).click();
-    await expect(page.getByTestId('backup-status')).toHaveText('Dernière sauvegarde : aujourd’hui');
-    const shared = await page.evaluate(
-      () =>
-        (window as unknown as { shared: { name: string; type: string; text: string }[] }).shared,
-    );
-    expect(shared).toHaveLength(1);
-    expect(shared[0]!.name).toBe('gigi-sauvegarde-2026-11-28.json');
-    expect(shared[0]!.type).toBe('application/json');
-    const backup = JSON.parse(shared[0]!.text);
-    expect(backup.app).toBe('gigi');
-    expect(backup.data.incomes).toHaveLength(3);
-    expect((await stored(page, 'settings')).lastBackupDay).toBe('2026-11-28');
-  });
-
-  test('a dismissed share sheet is not an error and keeps the old backup date', async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
-      Object.defineProperty(navigator, 'share', {
-        value: async () => {
-          throw new DOMException('dismissed', 'AbortError');
-        },
-        configurable: true,
-      });
-    });
-    await open(page, '/settings', { seed: 'fiction' });
-    await page.getByRole('button', { name: 'Partager' }).click();
-    await expect(page.getByTestId('backup-status')).toHaveText('Aucune sauvegarde pour le moment');
-    await expect(page.getByRole('alert')).toHaveCount(0);
-    expect((await stored(page, 'settings'))?.lastBackupDay).toBeUndefined();
-  });
-
-  test('when sharing fails the backup is downloaded instead', async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
-      Object.defineProperty(navigator, 'share', {
-        value: async () => {
-          throw new DOMException('refused', 'NotAllowedError');
-        },
-        configurable: true,
-      });
-    });
-    await open(page, '/settings');
-    const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Partager' }).click();
-    expect((await download).suggestedFilename()).toBe('gigi-sauvegarde-2026-11-28.json');
-    await expect(page.getByTestId('backup-status')).toHaveText('Dernière sauvegarde : aujourd’hui');
+    await expect(page.getByRole('button', { name: 'Exporter' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Restaurer' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Partager' })).toHaveCount(0);
   });
 
   test('the minimum balance is edited in a sheet with the keypad and saved', async ({ page }) => {
