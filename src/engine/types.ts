@@ -159,13 +159,14 @@ export type Nature = 'expense' | 'savings' | 'income' | 'reimbursement';
 
 export interface Occurrence {
   itemId: string;
+  /** Calendar month of the date; for a variable item, the budget period. */
   month: Month;
-  /** Absent for a variable item (spread over the days of the month). */
+  /** Absent for a variable item (spread over the days of the budget period). */
   date?: Day;
   /** Positive amount; the direction comes from `nature`. */
   amount: number;
   nature: Nature;
-  /** Variable items only, when the item is active for part of the month: full monthly envelope and active days (1-based, inclusive). */
+  /** Variable items only, when the item is active for part of the period: its full envelope and active days (1-based from the start of the period, inclusive). */
   envelope?: number;
   fromDay?: number;
   toDay?: number;

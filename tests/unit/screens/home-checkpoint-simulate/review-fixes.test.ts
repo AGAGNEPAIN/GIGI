@@ -19,32 +19,7 @@ import {
   simulateView,
 } from '../../../../src/ui/screens/home-checkpoint-simulate/simulate-model';
 import { overdraftBudget } from '../../../../src/ui/screens/home-checkpoint-simulate/seeds';
-import {
-  todayModel,
-  todayParts,
-} from '../../../../src/ui/screens/home-checkpoint-simulate/today-model';
-
-describe('today ceiling below the safety minimum', () => {
-  it('is 0 (not the untracked rate) when the low point is under the minimum', () => {
-    const base = overdraftBudget(); // 100 € on 15 Nov, 33 € a day
-    const d: BudgetData = { ...base, budget: { ...base.budget, minBalance: 50000 } };
-    const m = todayModel(d, '2026-11-20')!;
-    expect(m.lowPoint.balance).toBeLessThan(50000);
-    expect(m.untrackedPerDay).toBe(3300);
-    expect(m.roomPerDay).toBe(0);
-    expect(m.belowMinimum).toBe(true);
-    expect(m.ceilingPerDay).toBe(0);
-    expect(todayParts(m)).toEqual({ ceiling: 0, rate: 0, room: 0 });
-  });
-  it('keeps the sum of rate and room when the minimum is respected', () => {
-    const m = todayModel(fictionalBudget(), '2026-11-28')!;
-    expect(m.belowMinimum).toBe(false);
-    const p = todayParts(m);
-    expect(p.rate + p.room).toBe(p.ceiling);
-    expect(p.ceiling).toBeLessThanOrEqual(m.ceilingPerDay);
-    expect(p.ceiling).toBeGreaterThan(0);
-  });
-});
+import { todayModel } from '../../../../src/ui/screens/home-checkpoint-simulate/today-model';
 
 describe('a last balance more than 13 months old', () => {
   const d = fictionalBudget();

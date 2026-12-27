@@ -4,7 +4,7 @@ import {
   dayOfMonthOf,
   median,
   monthOf,
-  occurrencesIn,
+  occurrencesBetween,
   periodEnd,
   periodOf,
   periodStart,
@@ -123,7 +123,7 @@ export function cadenceOf(income: Income): Cadence {
 export function incomeList(data: BudgetData, today: Day): IncomeList {
   const p = data.budget.periodStartDay;
   const month = periodOf(today, p);
-  const occurrences = occurrencesIn(data, periodStart(month, p), periodEnd(month, p)).filter(
+  const occurrences = occurrencesBetween(data, periodStart(month, p), periodEnd(month, p)).filter(
     (o) => o.nature === 'income',
   );
   const oneOff = new Set(data.incomes.filter((r) => r.periodicity === 'one-off').map((r) => r.id));

@@ -66,19 +66,27 @@ export const homeCheckpointSimulateFr = {
 
   // Today
   'hcs.today.title': 'Aujourd’hui',
-  'hcs.today.canSpend': 'Vous pouvez dépenser',
-  'hcs.today.until': 'jusqu’au {income} du {date}, en gardant votre marge.',
-  'hcs.today.untilNone': 'sur les 12 prochains mois, en gardant votre marge.', // added: no later income
+  // No full stop after a date: a short month name already ends with one.
+  'hcs.today.left': 'Il vous reste',
+  'hcs.today.until': 'à dépenser jusqu’au {income} du {date}',
+  'hcs.today.untilNone': 'à dépenser sur les 12 prochains mois', // added: no later income
+  'hcs.today.perDay': 'Soit environ {amount} par jour, d’après votre solde du {date}',
+  'hcs.today.basis': 'D’après votre solde du {date}',
   'hcs.today.detail': 'Voir le détail', // added
   'hcs.today.detailHide': 'Masquer le détail', // added
-  'hcs.today.detailBody':
-    'Dont {rate} par jour de dépenses courantes prévues (déjà comptées dans vos prévisions) et {room} par jour de marge en plus.', // added
-  'hcs.today.detailBodyChosen':
-    'Dont {rate} par jour du reste de votre enveloppe de vie courante (déjà compté dans vos prévisions) et {room} par jour de marge en plus.',
+  'hcs.today.detail.balance': 'Solde du jour',
+  'hcs.today.detail.balanceEstimated': 'Solde du jour (estimé)',
+  'hcs.today.detail.charges': 'Charges et épargne à venir',
+  'hcs.today.detail.minBalance': 'Marge de sécurité',
+  'hcs.today.detail.left': 'Reste à dépenser',
+  'hcs.today.detail.variable': 'dont dépenses courantes prévues',
+  'hcs.today.detail.untracked': 'dont vie courante',
+  'hcs.today.detail.spare': 'dont en plus de vos prévisions',
+  'hcs.today.detail.short': 'manque pour tenir vos prévisions',
   'hcs.today.notEstimated':
-    'Vos dépenses non suivies ne sont pas encore estimées : le chiffre ci-dessus est moins fiable.', // added
+    'Vos dépenses non suivies ne sont pas encore estimées : une partie de ce montant y passera.', // added
   'hcs.today.belowMinimum':
-    'Votre solde prévu passe sous votre marge de sécurité le {date} : il n’y a pas de marge à dépenser d’ici là.', // added
+    'Vos dépenses prévues dépassent ce montant : votre solde passerait sous votre marge de sécurité le {date}', // added
   'hcs.today.endOfMonth': 'Fin de mois',
   'hcs.today.lowPoint': 'Point le plus bas',
   'hcs.today.upcoming': 'Prochaines échéances',

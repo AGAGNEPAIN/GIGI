@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page, type Locator } from '@playwright/test';
 
 /** What the screens do: inputs, validation, saving, recalculation, persistence, navigation with the keyboard. */
 const open = async (page: Page, seed: string, path: string, today?: string, extra = '') => {
@@ -99,24 +100,70 @@ test.describe('home', () => {
 });
 
 test.describe('today', () => {
-  test('shows the daily ceiling, its detail on demand, and the next charges', async ({ page }) => {
+  /** The rows of the detail: label and amount as shown. */
+  const detailRows = (today: Locator) =>
+    today
+      .locator('#today-detail dl > div')
+      .evaluateAll((rows) =>
+        rows.map((r) => [
+          r.querySelector('dt')!.textContent!.trim(),
+          r.querySelector('dd [aria-hidden]')!.textContent!.replace(/\s/g, ' ').trim(),
+        ]),
+      );
+
+  test('shows what is left until the next income, the calculation on demand, and the next charges', async ({
+    page,
+  }) => {
     await open(page, 'fiction', '/today');
     const today = screen(page, 'Today');
     await expect(today.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
     await expect(today).toContainText('Sam. 28 nov.');
-    await expect(today).toContainText('Vous pouvez dépenser');
-    await expect(today).toContainText('58 €');
-    await expect(today).toContainText('jusqu’au salaire du 28 déc., en gardant votre marge.');
-    await expect(today).not.toContainText('déjà comptées');
+    await expect(today).toContainText('Il vous reste');
+    await expect(today).toContainText('2 026 €');
+    await expect(today).toContainText('à dépenser jusqu’au salaire du 28 déc.');
+    await expect(today).toContainText('Soit environ 67 € par jour, d’après votre solde du 15 nov.');
+    await expect(today.getByText('Reste à dépenser')).toBeHidden();
     await today.getByRole('button', { name: 'Voir le détail' }).click();
-    await expect(today).toContainText('33 € par jour de dépenses courantes prévues');
-    await expect(today).toContainText('25 € par jour de marge en plus');
+    await expect(today.getByText('Reste à dépenser')).toBeVisible();
+    expect(await detailRows(today)).toEqual([
+      ['Solde du jour (estimé)', '3 012 €'],
+      ['Charges et épargne à venir', '− 986 €'],
+      ['Reste à dépenser', '2 026 €'],
+      ['dont dépenses courantes prévues', '291 €'],
+      ['dont vie courante', '956 €'],
+      ['dont en plus de vos prévisions', '779 €'],
+    ]);
+    await today.getByRole('button', { name: 'Masquer le détail' }).click();
+    await expect(today.getByText('Reste à dépenser')).toBeHidden();
     await expect(today).toContainText('2 925 €');
     await expect(today).toContainText('Prochaines échéances');
     await expect(today).toContainText('Loyer ou crédit');
     await expect(today).toContainText('− 800 €');
     // The mockup lists the next four due dates.
     await expect(today.getByRole('listitem')).toHaveCount(4);
+  });
+
+  test('nothing left: 0 €, what is missing, and a warning', async ({ page }) => {
+    await open(page, 'fiction-overdraft', '/today');
+    const today = screen(page, 'Today');
+    await expect(today).toContainText('passerait sous votre marge de sécurité');
+    await expect(today).not.toContainText('par jour');
+    await today.getByRole('button', { name: 'Voir le détail' }).click();
+    const rows = await detailRows(today);
+    expect(rows).toContainEqual(['Reste à dépenser', '− 142 €']);
+    expect(rows).toContainEqual(['manque pour tenir vos prévisions', '− 575 €']);
+  });
+
+  test('the open detail passes axe and fits a small screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await open(page, 'fiction', '/today');
+    await page.getByRole('button', { name: 'Voir le détail' }).click();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
   });
 
   test('without a provision it says the figure is less reliable', async ({ page }) => {
