@@ -83,8 +83,10 @@
     onscrub,
   }: Props = $props();
 
-  // Drawn on a 330 unit wide board like the mockups; the picture scales evenly to the width of the card.
-  const width = 330;
+  // Drawn at the measured width of the card: the curve always spans the same width as the labels under it, and shapes
+  // and texts keep their size. 330 (a phone) until the first measure.
+  let measured = $state(330);
+  const width = $derived(Math.max(120, measured));
   const main = $derived(series.find((s) => s.style !== 'compare') ?? series[0]);
 
   /** Linear scale with a fixed zero line: positive values above it, negative ones in the zone under it. */
@@ -162,6 +164,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="chart"
+  bind:clientWidth={measured}
   class:scrub={onscrub !== undefined}
   onpointerdown={down}
   onpointermove={move}

@@ -40,10 +40,10 @@ describe('homeView', () => {
   it('normal budget: end of month, lowest point and last balance come from the engine', () => {
     const v = homeView(fictionalBudget(), TODAY)!;
     expect(v.month).toBe('2026-11');
-    expect(v.endOfMonth).toEqual({ date: '2026-11-30', balance: 292505 });
+    expect(v.today.endOfMonth).toEqual({ date: '2026-11-30', balance: 292505 });
     expect(v.overdraft).toBe(false);
     expect(v.lowPoint).toEqual({ date: '2026-12-27', balance: 77901 });
-    expect(v.lastBalance).toEqual({ id: 'cp-nov', date: '2026-11-15', amount: 120000 });
+    expect(v.today.balanceDate).toBe('2026-11-15');
     expect(v.riskyMonths).toEqual([]);
     expect(v.estimate).toBe(false);
     expect(v.staleBalanceDays).toBeUndefined();
@@ -60,11 +60,15 @@ describe('homeView', () => {
 
   it('negative projected balance: the end of the month is below zero, one risky month, the next income is named', () => {
     const v = homeView(overdraftBudget(), '2026-11-20')!;
-    expect(v.endOfMonth).toEqual({ date: '2026-11-30', balance: -57495 });
+    expect(v.today.endOfMonth).toEqual({ date: '2026-11-30', balance: -57495 });
     expect(v.overdraft).toBe(true);
     expect(v.lowPoint).toEqual({ date: '2026-11-30', balance: -57495 });
     expect(v.riskyMonths.map((r) => r.month)).toEqual(['2026-11']);
-    expect(v.nextIncome).toMatchObject({ date: '2026-12-01', label: 'Salaire', type: 'base' });
+    expect(v.today.nextIncome).toMatchObject({
+      date: '2026-12-01',
+      label: 'Salaire',
+      type: 'base',
+    });
     expect(homeStateTokens(v)).toBe('negative risk');
   });
 
@@ -86,7 +90,7 @@ describe('homeView', () => {
   it('first use: no provision can be estimated, the figures are an estimate', () => {
     const v = homeView(fictionalBudgetWithoutProvision(), TODAY)!;
     expect(v.estimate).toBe(true);
-    expect(v.endOfMonth.balance).toBe(342005);
+    expect(v.today.endOfMonth.balance).toBe(342005);
     expect(homeStateTokens(v)).toBe('first');
   });
 
@@ -108,8 +112,7 @@ describe('homeView', () => {
     const d = staleBannersBudget();
     const v = homeView(d, '2026-11-28', '2026-10-25')!;
     expect(v.month).toBe('2026-11');
-    expect(v.lastBalance.date).toBe('2026-10-18');
-    expect(v.lastBalance.amount).toBe(120000);
+    expect(v.today.balanceDate).toBe('2026-10-18');
     expect(v.staleBalanceDays).toBe(41);
     expect(v.staleBackupDays).toBe(34);
     expect(v.estimate).toBe(false);
@@ -157,8 +160,8 @@ describe('homeView', () => {
           const v = homeView(data, today)!;
           expect(v.lowPoint.balance).toBe(lowPoint(v.points).balance);
           expect(v.points.every((p) => p.balance >= v.lowPoint.balance)).toBe(true);
-          expect(v.endOfMonth.date).toBe(endOfMonth('2026-11'));
-          expect(v.overdraft).toBe(v.endOfMonth.balance < 0);
+          expect(v.today.endOfMonth.date).toBe(endOfMonth('2026-11'));
+          expect(v.overdraft).toBe(v.today.endOfMonth.balance < 0);
           // Every risky month really dips below the safety minimum.
           expect(v.riskyMonths.every((r) => r.lowPoint.balance < data.budget.minBalance)).toBe(
             true,

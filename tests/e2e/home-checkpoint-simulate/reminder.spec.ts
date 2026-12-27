@@ -53,7 +53,7 @@ test.describe('home reminder banner', () => {
     await page.getByRole('button', { name: 'Valider mon solde' }).click();
     await expect(page.locator('[data-screen="CheckpointSaved"]')).toBeVisible();
     await page.getByRole('button', { name: 'Voir mes prévisions' }).click();
-    await expect(home(page)).toContainText('3 011 €');
+    await expect(home(page)).toContainText('d’après votre solde du 28 nov.');
     await expect(banner(page)).toHaveCount(0);
     await page.reload();
     await expect(home(page)).toBeVisible();
@@ -62,7 +62,7 @@ test.describe('home reminder banner', () => {
     await page.goto('about:blank');
     await page.goto('/?seed=fiction-reminder&today=2026-12-20&storage=local#/home');
     await expect(home(page)).toBeVisible();
-    await expect(home(page)).toContainText('3 011 €');
+    await expect(home(page)).toContainText('d’après votre solde du 28 nov.');
     await expect(banner(page)).toBeVisible();
     await page.goto('about:blank');
     await page.goto('/?seed=fiction-reminder&today=2026-12-19&storage=local#/home');

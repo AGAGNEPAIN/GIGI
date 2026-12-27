@@ -6,6 +6,7 @@ import {
   type BudgetData,
   type CurvePoint,
   type Day,
+  type TodayView,
   type Upcoming,
 } from '../../../engine';
 import { todayViewOrHorizon } from './horizon';
@@ -48,8 +49,11 @@ export interface TodayModel {
   upcoming: Upcoming[];
 }
 
-export function todayModel(d: BudgetData, today: Day): TodayModel | undefined {
-  const tv = todayViewOrHorizon(d, today);
+export function todayModel(
+  d: BudgetData,
+  today: Day,
+  tv: TodayView | undefined = todayViewOrHorizon(d, today),
+): TodayModel | undefined {
   const last = latestCheckpoint(d);
   if (!tv || !last) return undefined;
   const { variable, untracked } = plannedSpending(d, tv.current.date, tv.until);

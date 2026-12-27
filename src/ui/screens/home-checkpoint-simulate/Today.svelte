@@ -21,7 +21,8 @@
   const currency = $derived(data?.budget.currency ?? { code: 'EUR', exponent: 2 });
   const negativeWord = $derived(t('common.negativeWord'));
   const exponent = $derived(currency.exponent);
-  let detailOpen = $state(false);
+  // The headline of the home screen links here for its calculation.
+  let detailOpen = $state(router.query.detail === '1');
   const parts = $derived(model ? todayParts(model, exponent) : undefined);
   const headlineText = $derived(formatAmount(parts?.headline ?? 0, currency));
   /** The rows of the calculation, then what the result is made of. Empty rows are left out. */

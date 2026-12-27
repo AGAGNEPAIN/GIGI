@@ -90,7 +90,7 @@ describe('flow map entries of this group', () => {
 
   it('the overdraft seed keeps the 33 € untracked rate and a negative end of month', () => {
     const v = homeView(overdraftBudget(), '2026-11-20')!;
-    expect(v.endOfMonth.balance).toBeLessThan(0);
+    expect(v.today.endOfMonth.balance).toBeLessThan(0);
     expect(getSeed('fiction-overdraft')!.today).toBe('2026-11-20');
   });
 });
@@ -231,7 +231,6 @@ describe('messages', () => {
 
   it('keeps the mockups’ wording for the key texts', () => {
     const fr = homeCheckpointSimulateFr;
-    expect(fr['hcs.home.remaining']).toBe('Il vous restera');
     expect(fr['hcs.home.overdraft']).toBe('Découvert prévu avant le {income} du {date}');
     expect(fr['hcs.home.staleBalance']).toBe('Dernier solde {ago} : les prévisions s’éloignent.');
     expect(fr['hcs.home.staleBackup']).toBe('Dernière sauvegarde {ago}.');

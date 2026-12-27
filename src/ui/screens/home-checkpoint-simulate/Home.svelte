@@ -4,16 +4,7 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
-  import {
-    Badge,
-    Banner,
-    Button,
-    Card,
-    Icon,
-    LogoChip,
-    ProgressBar,
-    StatTile,
-  } from '../../components';
+  import { Badge, Banner, Button, Card, Icon, LogoChip, StatTile } from '../../components';
   import { amountForScreenReader, formatAmount } from '../../format';
   import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
@@ -25,6 +16,7 @@
   import { incomeWordKey } from './income';
   import { wholeUnits } from './money-text';
   import { agoText } from './text';
+  import { todayParts } from './today-model';
 
   const app = getApp();
   const data = $derived(app.data);
@@ -56,16 +48,17 @@
       /* ignore */
     }
   }
-  const tone = $derived(view?.overdraft ? 'coral' : 'yellow');
+  const tone = $derived(view?.overdraft || view?.today.belowMinimum ? 'coral' : 'yellow');
+  const parts = $derived(view ? todayParts(view.today, currency.exponent) : undefined);
 
   const heroSub = $derived.by(() => {
-    if (!view) return '';
-    if (view.overdraft && view.nextIncome)
-      return t('hcs.home.overdraft', {
-        income: t(incomeWordKey(view.nextIncome.type)),
-        date: formatDay(view.nextIncome.date),
-      });
-    return t('hcs.home.endOfMonth', { date: formatDay(view.endOfMonth.date) });
+    const income = view?.today.nextIncome;
+    return income
+      ? t('hcs.today.until', {
+          income: t(incomeWordKey(income.type)),
+          date: formatDay(income.date),
+        })
+      : t('hcs.today.untilNone');
   });
 
   const curveLabel = $derived.by(() => {
@@ -172,11 +165,14 @@
     >
       <div class="hero" bind:this={heroEl}>
         <div class="label-row">
-          <h1>{t('hcs.home.remaining')}</h1>
+          <h1>{t('hcs.today.left')}</h1>
           {#if view.estimate}<span class="chip">{t('hcs.home.estimateChip')}</span>{/if}
+          <button type="button" class="detail" onclick={() => router.go('/today?detail=1')}>
+            {t('hcs.today.detail')}
+          </button>
         </div>
         <FitAmount
-          units={wholeUnits(view.endOfMonth.balance, currency.exponent)}
+          units={parts?.headline ?? 0}
           {currency}
           {negativeWord}
           max={banners ? '3.75rem' : view.estimate ? '4rem' : '4.25rem'}
@@ -185,6 +181,22 @@
           intro
         />
         <p class="sub">{heroSub}</p>
+        <p class="basis">
+          {parts && parts.perDay > 0
+            ? t('hcs.today.perDay', {
+                amount: formatAmount(parts.perDay, currency),
+                date: formatDay(view.today.balanceDate),
+              })
+            : t('hcs.today.basis', { date: formatDay(view.today.balanceDate) })}
+        </p>
+        {#if view.overdraft && view.today.nextIncome}
+          <p class="warn">
+            {t('hcs.home.overdraft', {
+              income: t(incomeWordKey(view.today.nextIncome.type)),
+              date: formatDay(view.today.nextIncome.date),
+            })}
+          </p>
+        {/if}
         {#if first}
           <button
             type="button"
@@ -214,10 +226,15 @@
           />
         </StatTile>
         <StatTile
-          label={t('hcs.home.lastBalance')}
-          sub={t('hcs.onDay', { date: formatDay(view.lastBalance.date) })}
+          label={t('hcs.today.endOfMonth')}
+          sub={t('hcs.onDay', { date: formatDay(view.today.endOfMonth.date) })}
         >
-          <FitAmount units={view.lastBalance.amount} {currency} {negativeWord} max="1.75rem" />
+          <FitAmount
+            units={wholeUnits(view.today.endOfMonth.balance, currency.exponent)}
+            {currency}
+            {negativeWord}
+            max="1.75rem"
+          />
         </StatTile>
       </div>
     {/if}
@@ -257,39 +274,7 @@
       />
     </Card>
 
-    {#if view.living}
-      {@const l = view.living}
-      <Card radius={20} padding="0.625rem 0.875rem" element="section">
-        <div class="living" class:over={l.remaining < 0}>
-          <div class="living-head">
-            <h2>{t('hcs.home.living.title')}</h2>
-            <span>
-              {t('hcs.home.living.spent', {
-                spent: formatAmount(l.spent, currency, 'fr-FR', { decimals: false }),
-                budget: formatAmount(l.budget, currency, 'fr-FR', { decimals: false }),
-              })}
-            </span>
-          </div>
-          <ProgressBar label={t('hcs.home.living.bar')} value={l.spent} max={l.budget} />
-          <p>
-            {#if l.remaining < 0}
-              {t('hcs.home.living.over', {
-                amount: formatAmount(-l.remaining, currency, 'fr-FR', { decimals: false }),
-              })}
-            {:else if l.daysLeft === 1}
-              {t('hcs.home.living.leftOne', {
-                amount: formatAmount(l.remaining, currency, 'fr-FR', { decimals: false }),
-              })}
-            {:else}
-              {t('hcs.home.living.left', {
-                amount: formatAmount(l.remaining, currency, 'fr-FR', { decimals: false }),
-                count: l.daysLeft,
-              })}
-            {/if}
-          </p>
-        </div>
-      </Card>
-    {:else if view.inviteEnvelope && !inviteDismissed && !view.estimate}
+    {#if view.inviteEnvelope && !inviteDismissed && !view.estimate}
       <Card tone="mint" radius={20} shadow={0} padding="0.625rem 1rem" element="section">
         <div class="invite">
           <h2>{t('hcs.home.invite.title')}</h2>
@@ -308,8 +293,8 @@
     {#if view.savings && !view.estimate}
       {@const s = view.savings}
       <Card radius={20} padding="0.625rem 0.875rem" element="section">
-        <div class="living" data-savings={s.amount < s.planned ? 'lowered' : 'usual'}>
-          <div class="living-head">
+        <div class="info" data-savings={s.amount < s.planned ? 'lowered' : 'usual'}>
+          <div class="info-head">
             <h2>{t('hcs.home.savings.title')}</h2>
             <span>
               {t('hcs.home.savings.next', {
@@ -353,30 +338,27 @@
 </ScreenFrame>
 
 <style>
-  .living {
+  .info {
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
-  .living-head {
+  .info-head {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     font-size: 0.8125rem;
     font-weight: 600;
   }
-  .living-head h2 {
+  .info-head h2 {
     margin: 0;
     font-size: 0.9375rem;
     font-weight: 700;
   }
-  .living p {
+  .info p {
     margin: 0;
     font-size: 0.8125rem;
     font-weight: 600;
-  }
-  .living.over :global(.fill) {
-    background: var(--coral);
   }
   .invite {
     display: flex;
@@ -416,6 +398,7 @@
     margin: -0.625rem -0.375rem -0.625rem 0;
   }
   .hero {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -424,7 +407,6 @@
   .label-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 0.5rem;
   }
   h1 {
@@ -446,7 +428,38 @@
     font-size: 0.9375rem;
     font-weight: 500;
   }
+  .basis,
+  .warn {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .warn {
+    font-weight: 700;
+  }
+  .detail {
+    flex: none;
+    min-height: var(--min-target);
+    margin: -0.75rem -0.375rem -0.75rem auto;
+    padding: 0 0.375rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  /* The whole card opens the detail; the risk badge stays above this layer. */
+  .detail::after {
+    content: '';
+    position: absolute;
+    inset: -1.25rem;
+  }
   .risk {
+    position: relative;
+    z-index: 1;
     align-self: flex-start;
     margin-top: 4px;
     min-height: var(--min-target);
