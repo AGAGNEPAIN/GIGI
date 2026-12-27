@@ -93,6 +93,7 @@ test.describe('offline', () => {
     await expect(page.locator('[data-screen="Checkpoint"]')).toBeVisible();
     await page.getByLabel('Solde actuel').fill('1500');
     await page.getByRole('button', { name: 'Valider mon solde' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await page.getByRole('button', { name: 'Oui, ce solde est correct' }).click();
     await expect(page.locator('[data-screen="CheckpointSaved"]')).toBeVisible();
     const stored = await page.evaluate(() => localStorage.getItem('gigi:data:budget'));

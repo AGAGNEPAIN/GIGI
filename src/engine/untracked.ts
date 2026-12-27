@@ -1,6 +1,9 @@
+import { sortCheckpoints } from './checkpoints';
 import { diffDays, shiftMonths, type Day } from './dates';
 import { flowBetween } from './recurrence';
-import type { BudgetData, Checkpoint } from './types';
+import type { BudgetData, Checkpoint, PendingOperation } from './types';
+
+export { sortCheckpoints } from './checkpoints';
 
 export interface Measure {
   from: Day;
@@ -25,13 +28,6 @@ export const WINDOW_MONTHS = 6;
 /** Expected balance at d2 starting from (d1, b1), before any provision (§8). */
 export function expectedBalance(d: BudgetData, d1: Day, b1: number, d2: Day): number {
   return b1 + flowBetween(d, d1, d2).net;
-}
-
-export function sortCheckpoints(cps: Checkpoint[]): Checkpoint[] {
-  const byDate = new Map<string, Checkpoint>();
-  for (const p of [...cps].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)))
-    byDate.set(p.date, p);
-  return [...byDate.values()];
 }
 
 /** Checkpoints kept for measuring: an interval shorter than 7 days is merged with the next one. */
@@ -101,19 +97,27 @@ export interface BalanceAssessment {
   days?: number;
 }
 
-/** Guard rail on entry: is the balance plausible? (more than 3 times the median measured rate asks for confirmation) */
+/**
+ * Guard rail on entry: is the balance plausible? (more than 3 times the median measured rate asks for confirmation)
+ * `pending` lists the planned operations this balance does not include yet: they are not expected in it.
+ */
 export function assessBalance(
   d: BudgetData,
   date: Day,
   amount: number,
   exceptional = 0,
+  pending: PendingOperation[] = [],
 ): BalanceAssessment {
   const prev = sortCheckpoints(d.checkpoints)
     .filter((p) => p.date < date)
     .at(-1);
   if (!prev) return { state: 'first', entered: amount };
   const days = diffDays(prev.date, date);
-  const expected = expectedBalance(d, prev.date, prev.amount, date);
+  const entered: BudgetData =
+    pending.length === 0
+      ? d
+      : { ...d, checkpoints: [...d.checkpoints, { id: '', date, amount, pending }] };
+  const expected = expectedBalance(entered, prev.date, prev.amount, date);
   const untracked = expected - amount - exceptional;
   const base = { entered: amount, expected, untracked, days };
   if (days < MIN_INTERVAL_DAYS) return { state: 'recent', ...base };

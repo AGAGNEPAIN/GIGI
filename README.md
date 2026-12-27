@@ -41,7 +41,7 @@ Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas de co
 ## Fonctionnalités
 
 - **Trésorerie en cascade** : chaque poste (revenus, charges, prêts, épargne) tombe à sa date ; le solde se projette jour après jour.
-- **Points de contrôle** : saisissez le solde réel quand vous voulez. Tout ce qui en dépend est recalculé, jamais figé.
+- **Points de contrôle** : saisissez le solde réel quand vous voulez. Tout ce qui en dépend est recalculé, jamais figé. Si un prélèvement ou un salaire prévu ces derniers jours n'est pas encore passé, GIGI le demande et en tient compte.
 - **« Puis-je me le permettre ? »** : simulez un achat unique, mensuel ou étalé, et voyez tout de suite s'il passe sous zéro ; si ça ne passe pas, GIGI propose le nombre de mensualités ou la date la plus proche où ça passe.
 - **Mois à risque** : repérez les mois où le solde devient négatif, avant qu'ils n'arrivent. Sur la courbe (12, 24 ou 36 mois), posez le doigt ou glissez pour lire la date et le solde prévu de chaque jour.
 - **Vie courante** : une enveloppe mensuelle pour les dépenses non suivies ; à la clôture d'un mois, le résultat (dépensé sur enveloppe) est figé.

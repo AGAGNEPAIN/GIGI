@@ -469,6 +469,7 @@ test.describe('checkpoint', () => {
     await open(page, 'fiction', '/checkpoint', undefined, '&storage=local');
     await press(page, '3011');
     await page.getByRole('button', { name: 'Valider mon solde' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     const saved = screen(page, 'CheckpointSaved');
     await expect(saved).toBeVisible();
     await expect(saved.getByRole('heading', { name: 'Solde enregistré' })).toBeVisible();
@@ -507,6 +508,7 @@ test.describe('checkpoint', () => {
   }) => {
     await open(page, 'fiction', '/checkpoint?amount=1184000');
     await page.getByRole('button', { name: 'Valider mon solde' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     const confirm = screen(page, 'ConfirmBalance');
     await expect(confirm).toBeVisible();
     await expect(confirm.getByRole('heading', { name: 'Ce solde est-il correct ?' })).toBeVisible();
@@ -530,6 +532,7 @@ test.describe('checkpoint', () => {
     await expect(screen(page, 'Checkpoint')).toBeVisible();
     await expect(field(page)).toHaveValue('11 840');
     await page.getByRole('button', { name: 'Valider mon solde' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect(screen(page, 'ConfirmBalance')).toBeVisible();
     await page.getByRole('button', { name: 'Oui, ce solde est correct' }).click();
     const saved = screen(page, 'CheckpointSaved');
@@ -542,6 +545,7 @@ test.describe('checkpoint', () => {
   }) => {
     await open(page, 'fiction', '/checkpoint?amount=-500000');
     await page.getByRole('button', { name: 'Valider mon solde' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect(screen(page, 'ConfirmBalance')).toBeVisible();
     await expect(screen(page, 'ConfirmBalance')).toContainText('− 5 000 €');
   });
@@ -573,10 +577,89 @@ test.describe('checkpoint', () => {
     await expect(screen(page, 'Checkpoint')).toHaveAttribute('data-state', 'new');
   });
 
-  test('first balance with no earlier one is saved straight away', async ({ page }) => {
+  test('first balance with no earlier one is saved without confirmation', async ({ page }) => {
     await open(page, 'fiction-no-provision', '/checkpoint?amount=500000&date=2026-11-28');
     await page.getByRole('button', { name: 'Valider mon solde' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect(screen(page, 'CheckpointSaved')).toBeVisible();
+  });
+});
+
+test.describe('operations the bank has not counted yet', () => {
+  const pending = (page: Page) => screen(page, 'PendingOperations');
+  const answer = (page: Page, label: string, text: string) =>
+    page
+      .getByRole('group', { name: `${label} : déjà passé ?` })
+      .getByRole('button', { name: text, exact: true });
+  const submit = (page: Page) => page.getByRole('button', { name: 'Valider mon solde' }).click();
+  const save = (page: Page) =>
+    page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+
+  test('nothing planned in the last days: no question', async ({ page }) => {
+    await open(page, 'fiction', '/checkpoint?amount=118450&date=2026-11-24');
+    await submit(page);
+    await expect(screen(page, 'CheckpointSaved')).toBeVisible();
+  });
+
+  test('a late rent is taken off what is left, asked again next time, and until it went through', async ({
+    page,
+  }) => {
+    await open(page, 'fiction', '/checkpoint?amount=300000', '2026-12-06', '&storage=local');
+    await submit(page);
+    await expect(pending(page)).toContainText('Loyer ou crédit');
+    await expect(pending(page)).toContainText('Date prévue : hier, 5 déc.');
+    await expect(pending(page)).toContainText('Tout est déjà passé');
+    await expect(answer(page, 'Loyer ou crédit', 'Oui')).toHaveAttribute('aria-pressed', 'true');
+    await answer(page, 'Loyer ou crédit', 'Pas encore').click();
+    await expect(pending(page)).toContainText('800 € encore à débiter, déjà déduits');
+    await save(page);
+    await expect(screen(page, 'CheckpointSaved')).toBeVisible();
+    await page.goto('about:blank');
+    await page.goto('/?seed=fiction&today=2026-12-06&storage=local#/today?detail=1');
+    await expect(screen(page, 'Today')).toContainText('Loyer ou crédit');
+    // Nine days later the rent is still asked about, whatever its date.
+    await page.goto('about:blank');
+    await page.goto('/?seed=fiction&today=2026-12-15&storage=local#/checkpoint?amount=200000');
+    await submit(page);
+    await expect(pending(page)).toContainText('Loyer ou crédit');
+    await expect(pending(page)).toContainText('Date prévue : 5 déc.');
+    await expect(pending(page)).toContainText('Assurance auto');
+  });
+
+  test('a salary not received yet explains the balance: saved without confirmation', async ({
+    page,
+  }) => {
+    await open(page, 'fiction', '/checkpoint?amount=90000');
+    await submit(page);
+    await answer(page, 'Salaire', 'Pas encore').click();
+    await expect(pending(page)).toContainText('2 400 € encore à recevoir');
+    await save(page);
+    await expect(screen(page, 'CheckpointSaved')).toBeVisible();
+    await page.getByRole('button', { name: 'Voir mes prévisions' }).click();
+    await expect(screen(page, 'Home')).toContainText('jusqu’au salaire du 29 nov.');
+    // Editing the balance finds the answer again.
+    await page.goBack();
+    await page.getByRole('button', { name: 'Modifier le solde du 28 novembre' }).click();
+    await submit(page);
+    await expect(answer(page, 'Salaire', 'Pas encore')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('the answers survive the confirmation and the way back', async ({ page }) => {
+    await open(page, 'fiction', '/checkpoint?amount=1184000');
+    await submit(page);
+    await answer(page, 'Salaire', 'Pas encore').click();
+    await save(page);
+    await expect(screen(page, 'ConfirmBalance')).toContainText('1 040,71 €');
+    await page.getByRole('button', { name: 'Non, je corrige' }).click();
+    await submit(page);
+    await expect(answer(page, 'Salaire', 'Pas encore')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Retour' }).click();
+    await expect(field(page)).toHaveValue(/^11.840$/);
+  });
+
+  test('opened without a balance: back to the form', async ({ page }) => {
+    await open(page, 'fiction', '/checkpoint/pending');
+    await expect(screen(page, 'Checkpoint')).toBeVisible();
   });
 });
 
@@ -594,6 +677,7 @@ test.describe('history: edit and delete', () => {
     await press(page, '50');
     await expect(field(page)).toHaveValue('1 250');
     await page.getByRole('button', { name: 'Valider mon solde' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     const saved = screen(page, 'CheckpointSaved');
     await expect(saved.getByRole('listitem')).toHaveCount(2);
     await expect(saved.getByRole('listitem').first()).toContainText('1 250 €');
@@ -962,6 +1046,7 @@ test.describe('without any balance', () => {
   test('the first balance can be saved on an empty history', async ({ page }) => {
     await open(page, 'fiction-no-balance', '/checkpoint?amount=250000');
     await page.getByRole('button', { name: 'Valider mon solde' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     const saved = screen(page, 'CheckpointSaved');
     await expect(saved).toBeVisible();
     await expect(saved.getByRole('listitem')).toHaveCount(1);

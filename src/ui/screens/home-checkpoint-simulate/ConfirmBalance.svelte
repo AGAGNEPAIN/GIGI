@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { awaitedOperations } from '../../../engine';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
@@ -15,6 +16,7 @@
     exceptionalAmount,
     groupEntry,
     parseQuerySigned,
+    pendingFromQuery,
     suggestExceptional,
   } from './checkpoint-model';
   import FlowHeader from './FlowHeader.svelte';
@@ -31,14 +33,25 @@
   // A balance cannot be dated in the future (the form checks it, but the query can be written by hand).
   const validDate = date !== undefined && date <= app.today ? date : undefined;
   const declared = parseQuerySigned(query.exceptional);
+  const pending =
+    data && validDate !== undefined
+      ? pendingFromQuery(awaitedOperations(data, validDate, editId), query.pending)
+      : undefined;
   const assessment =
     data && amount !== undefined && validDate !== undefined
-      ? assessEntry(data, validDate, amount, editId, declared && declared > 0 ? declared : 0)
+      ? assessEntry(
+          data,
+          validDate,
+          amount,
+          editId,
+          declared && declared > 0 ? declared : 0,
+          pending,
+        )
       : undefined;
   // "There was an exceptional expense": the amount starts at what exceeds the usual rhythm, and can be changed.
   const suggested =
     data && amount !== undefined && validDate !== undefined
-      ? suggestExceptional(data, validDate, amount, editId)
+      ? suggestExceptional(data, validDate, amount, editId, pending)
       : 0;
   let hasExceptional = $state(declared !== undefined && declared > 0);
   let exceptionalText = $state(
@@ -59,14 +72,22 @@
   });
 
   function back() {
-    router.go(withQuery('/checkpoint', { amount, date, edit: editId, exceptional }));
+    router.go(
+      withQuery('/checkpoint', { amount, date, edit: editId, exceptional, pending: query.pending }),
+    );
   }
 
   async function confirm() {
     if (saving || amount === undefined || validDate === undefined) return;
     saving = true;
     try {
-      const id = await saveCheckpoint(app, { id: editId, date: validDate, amount, exceptional });
+      const id = await saveCheckpoint(app, {
+        id: editId,
+        date: validDate,
+        amount,
+        exceptional,
+        pending,
+      });
       router.go(`/checkpoint/saved?id=${encodeURIComponent(id)}`);
     } finally {
       saving = false;

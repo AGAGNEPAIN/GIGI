@@ -154,6 +154,22 @@ export const homeCheckpointSimulateFr = {
   'hcs.checkpoint.exceptionalRemove': 'Retirer la dépense exceptionnelle',
   'hcs.checkpoint.errorFuture': 'Choisissez une date qui n’est pas dans le futur.', // added
 
+  // Operations the bank may not have counted yet (not in the mockups)
+  'hcs.pending.title': 'Déjà passé sur votre compte ?',
+  'hcs.pending.intro':
+    'Ces opérations étaient prévues ces derniers jours. Regardez si votre banque les a comptées.',
+  'hcs.pending.due': 'Date prévue : {date}',
+  'hcs.pending.dueToday': 'Date prévue : aujourd’hui, {date}',
+  'hcs.pending.dueYesterday': 'Date prévue : hier, {date}',
+  'hcs.pending.question': '{label} : déjà passé ?',
+  'hcs.pending.yes': 'Oui',
+  'hcs.pending.no': 'Pas encore',
+  'hcs.pending.allDone': 'Tout est déjà passé',
+  'hcs.pending.deducted': '{amount} encore à débiter, déjà déduits',
+  'hcs.pending.toPay': '{amount} encore à débiter',
+  'hcs.pending.toReceive': '{amount} encore à recevoir',
+  'hcs.pending.save': 'Enregistrer',
+
   // Confirm
   'hcs.confirm.title': 'Ce solde est-il correct ?',
   'hcs.confirm.body':

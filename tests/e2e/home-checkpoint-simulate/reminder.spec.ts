@@ -51,6 +51,7 @@ test.describe('home reminder banner', () => {
     await home(page).getByRole('button', { name: 'Mettre à jour', exact: true }).click();
     for (const k of '3011') await page.getByRole('button', { name: k, exact: true }).click();
     await page.getByRole('button', { name: 'Valider mon solde' }).click();
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect(page.locator('[data-screen="CheckpointSaved"]')).toBeVisible();
     await page.getByRole('button', { name: 'Voir mes prévisions' }).click();
     await expect(home(page)).toContainText('d’après votre solde du 28 nov.');

@@ -81,6 +81,13 @@ const CASES: Case[] = [
     state: 'recent',
   },
   {
+    name: 'operations not counted yet',
+    screen: 'PendingOperations',
+    seed: 'fiction',
+    path: '/checkpoint/pending?amount=300000&date=2026-12-12&pending=0',
+    today: '2026-12-12',
+  },
+  {
     name: 'confirm',
     screen: 'ConfirmBalance',
     seed: 'fiction',

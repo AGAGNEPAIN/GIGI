@@ -10,6 +10,7 @@ export {
   type Flow,
   type DailyFlow,
 } from './recurrence';
+export { awaitedOperations, type AwaitedOperation } from './pending';
 export {
   expectedBalance,
   measures,
