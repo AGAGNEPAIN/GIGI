@@ -66,6 +66,14 @@ export interface Checkpoint {
   amount: number;
   /** Exceptional spending (minor units, > 0) that happened in the interval ending at this balance; excluded from the measured rate. */
   exceptional?: number;
+  /** Operations planned on or before `date` that the bank had not counted yet: they apply the day after this balance. */
+  pending?: PendingOperation[];
+}
+
+/** One planned operation: an item or an income, and its planned date. */
+export interface PendingOperation {
+  itemId: string;
+  date: Day;
 }
 
 export interface Budget {
@@ -163,6 +171,8 @@ export interface Occurrence {
   month: Month;
   /** Absent for a variable item (spread over the days of the budget period). */
   date?: Day;
+  /** The planned date, when the operation was still missing from a balance and `date` was moved after it. */
+  due?: Day;
   /** Positive amount; the direction comes from `nature`. */
   amount: number;
   nature: Nature;

@@ -144,10 +144,15 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
     path: '/checkpoint?amount=118450',
     seed: 'fiction',
     implemented: true,
-    // 3,011 € is close to the expected 3,440.71 € on 28 Nov (consistent); 11,840 € is far from it (unusual).
+    // On 24 Nov, no operation was planned in the last days (nothing to ask about): 1,184.50 € is close to what is
+    // expected (consistent), 11,840 € is far from it (unusual).
     edgeOverrides: {
-      'Valider mon solde (cohérent)→ViveEnregistre': { path: '/checkpoint?amount=301100' },
-      'Valider mon solde (inhabituel)→ViveConfirmer': { path: '/checkpoint?amount=1184000' },
+      'Valider mon solde (cohérent)→ViveEnregistre': {
+        path: '/checkpoint?amount=118450&date=2026-11-24',
+      },
+      'Valider mon solde (inhabituel)→ViveConfirmer': {
+        path: '/checkpoint?amount=1184000&date=2026-11-24',
+      },
     },
   },
   // Three days after the previous balance (15 Nov): the form shows the "recent" message.

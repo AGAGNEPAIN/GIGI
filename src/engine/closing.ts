@@ -46,6 +46,8 @@ function monthLines(d: BudgetData, month: Month): MonthLine[] {
 
 function actualLines(d: BudgetData, month: Month): MonthLine[] {
   return monthLines(d, month).map((l) => {
+    // The occurrences of a dated item already carry its real amount, on the date it really applied.
+    if (l.block === 'fixed') return l;
     const o = d.actuals.find((x) => x.itemId === l.id && x.month === month);
     return o ? { ...l, amount: o.amount } : l;
   });

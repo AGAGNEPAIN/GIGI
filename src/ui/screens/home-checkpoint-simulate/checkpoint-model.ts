@@ -12,6 +12,7 @@ import {
   type BudgetData,
   type Checkpoint,
   type Day,
+  type PendingOperation,
 } from '../../../engine';
 import { applyKey, entryToMinorUnits, type EntryKey } from '../../amount-entry';
 
@@ -106,8 +107,15 @@ export function assessEntry(
   amount: number,
   editingId?: string,
   exceptional = 0,
+  pending: PendingOperation[] = [],
 ): BalanceAssessment {
-  return assessBalance(kept(keepAdjustedSavings(d, date), editingId), date, amount, exceptional);
+  return assessBalance(
+    kept(keepAdjustedSavings(d, date), editingId),
+    date,
+    amount,
+    exceptional,
+    pending,
+  );
 }
 
 /** Days between the last kept balance and `date` when it is less than 7 days, else undefined. */
@@ -128,15 +136,47 @@ export function nextCheckpointId(d: BudgetData): string {
   return `cp-${n}`;
 }
 
+/** A balance as entered: `id` when it replaces an existing one. */
+export interface BalanceEntry {
+  id?: string;
+  date: Day;
+  amount: number;
+  exceptional?: number;
+  /** Planned operations the bank had not counted yet. */
+  pending?: PendingOperation[];
+}
+
+/** The answers in a link: the positions of the operations still missing ("0,2"), "" when all of them went through. */
+export function pendingToQuery(
+  awaited: PendingOperation[],
+  pending: PendingOperation[] | undefined,
+): string | undefined {
+  return pending
+    ?.map((p) => awaited.findIndex((a) => a.itemId === p.itemId && a.date === p.date))
+    .filter((i) => i >= 0)
+    .join(',');
+}
+
+export function pendingFromQuery(
+  awaited: PendingOperation[],
+  raw: string | undefined,
+): PendingOperation[] | undefined {
+  if (raw === undefined) return undefined;
+  const chosen = new Set(raw.split(','));
+  return awaited
+    .filter((_, i) => chosen.has(String(i)))
+    .map(({ itemId, date }) => ({ itemId, date }));
+}
+
 /**
  * Adds a checkpoint, or replaces the one with the same id (editing). A balance on a day that already has one
- * replaces it: one balance per day. The savings lowered since the last balance are kept as such.
+ * replaces it: one balance per day. The savings lowered since the last balance are kept as such, and so are the
+ * operations missing from the balance when nothing is said about them (`pending` absent) and its date is the same.
  */
-export function applyCheckpoint(
-  d: BudgetData,
-  cp: { id?: string; date: Day; amount: number; exceptional?: number },
-): { data: BudgetData; id: string } {
+export function applyCheckpoint(d: BudgetData, cp: BalanceEntry): { data: BudgetData; id: string } {
   const id = cp.id ?? nextCheckpointId(d);
+  const pending =
+    cp.pending ?? d.checkpoints.find((c) => c.id === cp.id && c.date === cp.date)?.pending ?? [];
   const kept = d.checkpoints.filter((c) => c.id !== id && c.date !== cp.date);
   return {
     data: {
@@ -148,6 +188,7 @@ export function applyCheckpoint(
           date: cp.date,
           amount: cp.amount,
           ...(cp.exceptional ? { exceptional: cp.exceptional } : {}),
+          ...(pending.length > 0 ? { pending } : {}),
         },
       ],
     },
@@ -219,9 +260,10 @@ export function suggestExceptional(
   date: Day,
   amount: number,
   editingId?: string,
+  pending: PendingOperation[] = [],
 ): number {
   const k = kept(d, editingId);
-  const a = assessBalance(k, date, amount);
+  const a = assessBalance(k, date, amount, 0, pending);
   if (a.untracked === undefined || a.days === undefined) return 0;
   const habit = median(measures(k).map((m) => m.rate)) * a.days;
   return Math.max(0, Math.round(a.untracked - Math.max(0, habit)));

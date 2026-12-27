@@ -1,15 +1,14 @@
 <script lang="ts">
-  import type { Day } from '../../../engine';
+  import { awaitedOperations, type Day } from '../../../engine';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import { Button, DateSheet, Icon, Keypad, MoneyField } from '../../components';
   import { formatDay, formatDayWithYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
-  import { saveCheckpoint } from './checkpoint-actions';
+  import { submitBalance } from './checkpoint-actions';
   import {
     amountToEntry,
-    assessEntry,
     cleanEntry,
     entryAmount,
     entryProblem,
@@ -69,15 +68,23 @@
     if (!data || saving) return;
     problem = entryProblem(amount, date, app.today);
     if (problem !== undefined || amount === undefined) return;
-    // A balance very far from what was expected asks for confirmation first (typing mistake guard).
-    if (assessEntry(data, date, amount, editing?.id, exceptional).state === 'unusual') {
-      router.go(withQuery('/checkpoint/confirm', { amount, date, edit: editing?.id, exceptional }));
+    // Something was planned in the last days: the bank may not have counted it yet.
+    if (awaitedOperations(data, date, editing?.id).length > 0) {
+      router.go(
+        withQuery('/checkpoint/pending', {
+          amount,
+          date,
+          edit: editing?.id,
+          exceptional,
+          // The answers already given only make sense for the same day.
+          pending: date === query.date ? query.pending : undefined,
+        }),
+      );
       return;
     }
     saving = true;
     try {
-      const id = await saveCheckpoint(app, { id: editing?.id, date, amount, exceptional });
-      router.go(`/checkpoint/saved?id=${encodeURIComponent(id)}`);
+      router.go(await submitBalance(app, { id: editing?.id, date, amount, exceptional }));
     } finally {
       saving = false;
     }

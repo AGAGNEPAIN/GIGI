@@ -128,6 +128,14 @@ export function validateBudgetData(x: unknown): string[] {
         issues.push(`checkpoints[${i}]: { id, date, amount } expected`);
       else if (p.exceptional !== undefined && !(isInt(p.exceptional) && p.exceptional > 0))
         issues.push(`checkpoints[${i}].exceptional: integer > 0 expected`);
+      else if (
+        p.pending !== undefined &&
+        !(
+          Array.isArray(p.pending) &&
+          p.pending.every((o: unknown) => isObj(o) && typeof o.itemId === 'string' && isDay(o.date))
+        )
+      )
+        issues.push(`checkpoints[${i}].pending: [{ itemId, date }] expected`);
     });
   if (Array.isArray(x.closedMonths))
     x.closedMonths.forEach((m: unknown, i: number) => {

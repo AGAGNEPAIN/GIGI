@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { assessBalance, validateBudgetData } from '../../../../src/engine';
+import { assessBalance, awaitedOperations, validateBudgetData } from '../../../../src/engine';
 import { fictionalBudget } from '../../../../src/demo/fiction';
 import { FLOW_MAP } from '../../../../src/ui/app/flow-map';
 import { FLOWS } from '../../../fixtures/flows';
@@ -163,15 +163,16 @@ describe('each checkpoint state is produced by real inputs', () => {
   });
   it('ViveMajSolde edges: one amount is consistent, the other unusual, on the same day', () => {
     const e = FLOW_MAP.ViveMajSolde!;
-    const { data, today } = seedData('ViveMajSolde');
-    const amountOf = (key: string) =>
-      Number(parseLocation(`#${e.edgeOverrides![key]!.path}`).query.amount);
-    expect(
-      assessBalance(data, today, amountOf('Valider mon solde (cohérent)→ViveEnregistre')).state,
-    ).toBe('consistent');
-    expect(
-      assessBalance(data, today, amountOf('Valider mon solde (inhabituel)→ViveConfirmer')).state,
-    ).toBe('unusual');
+    const { data } = seedData('ViveMajSolde');
+    const stateOf = (key: string) => {
+      const { query } = parseLocation(`#${e.edgeOverrides![key]!.path}`);
+      const day = parseQueryDay(query.date)!;
+      // Nothing was planned in the last days: the balance is judged without a question first.
+      expect(awaitedOperations(data, day)).toEqual([]);
+      return assessBalance(data, day, Number(query.amount)).state;
+    };
+    expect(stateOf('Valider mon solde (cohérent)→ViveEnregistre')).toBe('consistent');
+    expect(stateOf('Valider mon solde (inhabituel)→ViveConfirmer')).toBe('unusual');
   });
   it('ViveConfirmer: the amount in the path is unusual', () => {
     const { data, query } = seedData('ViveConfirmer');

@@ -101,7 +101,8 @@ export function savingsPlanner(d: BudgetData, until: Day): SavingsPlanner | unde
     o.date === undefined ? [] : [{ ...o, date: o.date }],
   );
   const all = dated
-    .filter((o) => o.nature === 'savings' && undecided(o.itemId, o.date))
+    // A deposit that is only late keeps its amount: it was decided on its planned date.
+    .filter((o) => o.nature === 'savings' && o.due === undefined && undecided(o.itemId, o.date))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const own = all.filter((o) => o.date <= until);
   if (own.length === 0) return undefined;

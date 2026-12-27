@@ -10,9 +10,19 @@ import {
   type Day,
   type Month,
 } from './dates';
+import { sortCheckpoints } from './checkpoints';
 import { Money } from './money';
 import { daysInPeriod, periodEnd, periodOf, periodsBetween, periodStart } from './periods';
-import type { AmountVersion, BudgetData, Item, Nature, Occurrence, Schedule } from './types';
+import type {
+  AmountVersion,
+  BudgetData,
+  Checkpoint,
+  Item,
+  Nature,
+  Occurrence,
+  PendingOperation,
+  Schedule,
+} from './types';
 import { effectiveItems } from './variants';
 
 const STEP: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
@@ -193,12 +203,12 @@ function actualDays(d: BudgetData, p: Item, period: Month): Map<Day, number> | u
 }
 
 /**
- * All occurrences (items, incomes, reimbursements) within [from, to]. Variable items yield one
+ * All occurrences (items, incomes, reimbursements) within [from, to], on their planned dates. Variable items yield one
  * occurrence per budget period touched by the window (whole period amounts).
  * A real amount entered for a budget period replaces the planned one of a dated item; `dailyFlows` does it for a
  * variable item. The expected reimbursement stays the planned one.
  */
-export function occurrencesBetween(d: BudgetData, from: Day, to: Day): Occurrence[] {
+export function plannedOccurrences(d: BudgetData, from: Day, to: Day): Occurrence[] {
   const out: Occurrence[] = [];
   const startDay = d.budget.periodStartDay;
   for (const p of effectiveItems(d)) {
@@ -262,6 +272,54 @@ export function occurrencesBetween(d: BudgetData, from: Day, to: Day): Occurrenc
     for (const o of raw({ schedule: r, variable: false }, from, to, startDay)) {
       out.push({ itemId: r.id, month: o.month, date: o.date, amount: o.amount, nature: 'income' });
     }
+  }
+  return out;
+}
+
+interface Moved {
+  itemId: string;
+  due: Day;
+  date: Day;
+}
+
+/**
+ * Operations still missing from a balance, with the date they really apply: the day after that balance, or after the
+ * last of the balances in a row that they are missing from.
+ */
+function movedOperations(d: BudgetData): Map<string, Moved> {
+  const out = new Map<string, Moved>();
+  if (!d.checkpoints.some((c) => c.pending?.length)) return out;
+  const cps = sortCheckpoints(d.checkpoints);
+  const lists = (c: Checkpoint, p: PendingOperation) =>
+    c.pending?.some((x) => x.itemId === p.itemId && x.date === p.date) ?? false;
+  for (const p of cps.flatMap((c) => c.pending ?? [])) {
+    let last: Day | undefined;
+    for (const c of cps.filter((x) => x.date >= p.date)) {
+      if (!lists(c, p)) break;
+      last = c.date;
+    }
+    if (last !== undefined)
+      out.set(movedKey(p.itemId, p.date), {
+        itemId: p.itemId,
+        due: p.date,
+        date: addDays(last, 1),
+      });
+  }
+  return out;
+}
+const movedKey = (itemId: string, due: Day) => `${due}|${itemId}`;
+
+/** `plannedOccurrences`, where an operation that a balance did not include yet takes its real date (see `due`). */
+export function occurrencesBetween(d: BudgetData, from: Day, to: Day): Occurrence[] {
+  const moved = movedOperations(d);
+  const planned = plannedOccurrences(d, from, to);
+  if (moved.size === 0) return planned;
+  const out = planned.filter((o) => o.date === undefined || !moved.has(movedKey(o.itemId, o.date)));
+  for (const { itemId, due, date } of moved.values()) {
+    if (date < from || date > to) continue;
+    for (const o of plannedOccurrences(d, due, due))
+      if (o.itemId === itemId && o.date !== undefined)
+        out.push({ ...o, month: monthOf(date), date, due });
   }
   return out;
 }
