@@ -4,43 +4,31 @@
   import { t } from '../../i18n/index.svelte';
   import Illustration from './Illustration.svelte';
 
-  /** One component for the three welcome screens: the page comes from the route ("/onboarding/intro/2"). */
-  const page = $derived((Number(router.path.slice(-1)) || 1) as 1 | 2 | 3);
-  const path = (p: number) => `/onboarding/intro/${p}`;
-
-  const next = () => router.go('/onboarding/balance');
-  const skip = () => router.go('/onboarding/balance');
-  const back = () => router.go(path(page - 1));
+  /** The welcome screen before the first question. */
+  const start = () => router.go('/onboarding/balance');
 </script>
 
-<ScreenFrame screen={`Intro${page}`} top={0} gap={0}>
+<ScreenFrame screen="Intro1" top={0} gap={0}>
   <div class="bar">
-    {#if page > 1}
-      <button type="button" class="text-button" onclick={back}>{t('common.back')}</button>
-    {:else}<span></span>{/if}
-    {#if page < 3}
-      <button type="button" class="text-button" onclick={skip}>
-        {t('onboarding.intro.skip')}
-      </button>
-    {/if}
+    <button type="button" class="text-button" onclick={start}>{t('onboarding.intro.skip')}</button>
   </div>
 
   <div class="body">
-    <div class="art"><Illustration {page} /></div>
+    <div class="art"><Illustration /></div>
 
     <div class="text">
       <h1>
-        {t(`onboarding.intro${page}.title`)}
-        <span class="mark">{t(`onboarding.intro${page}.mark`)}</span>
+        {t('onboarding.intro1.title')}
+        <span class="mark">{t('onboarding.intro1.mark')}</span>
       </h1>
-      <p>{t(`onboarding.intro${page}.lead`)}</p>
+      <p>{t('onboarding.intro1.lead')}</p>
     </div>
   </div>
 
   {#snippet footer()}
     <div class="foot">
-      <button type="button" class="next" onclick={next}>
-        {page === 2 ? t('onboarding.intro.next') : t('onboarding.intro3.start')}
+      <button type="button" class="next" onclick={start}>
+        {t('onboarding.intro.start')}
       </button>
     </div>
   {/snippet}
@@ -54,7 +42,7 @@
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
   }
   .text-button {
     min-width: var(--min-target);

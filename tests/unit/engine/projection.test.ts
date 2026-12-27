@@ -1,69 +1,68 @@
 import { describe, expect, it } from 'vitest';
-import { balanceAt, curve, lowPoint, project, riskyMonths, todayView } from '../../../src/engine';
-import { cents, datasetA } from './fixtures';
+import { assessBalance, balanceAt, closeMonth, knownBalance } from '../../../src/engine';
+import { cents, cp, datasetA, empty } from './fixtures';
 
-describe('projection (§7) on data set A', () => {
-  it('the balance on the checkpoint date is the entered balance', () => {
-    expect(balanceAt(datasetA(), '2026-11-15')).toBe(cents(1200));
+describe('balance on a day', () => {
+  const d = datasetA();
+
+  it('is the entered balance on its day', () => {
+    expect(balanceAt(d, '2026-11-15')).toBe(cents(1200));
+    expect(balanceAt(d, '2026-10-15')).toBe(d.checkpoints[0]!.amount);
   });
-  it('occurrences dated up to the checkpoint day are already in the balance', () => {
-    // Car insurance on the 15th: not counted. Subscriptions on the 20th: counted.
-    expect(balanceAt(datasetA(), '2026-11-19')).toBe(cents(1200) - 4 * 3300 - 4 * 833 - 4 * 200);
-    expect(balanceAt(datasetA(), '2026-11-20')).toBe(
-      cents(1200) - cents(25) - 5 * 3300 - 5 * 833 - 5 * 200,
-    );
+
+  it('only counts the dated operations after the last balance', () => {
+    // Car insurance on the 15th: already in the balance. Subscriptions on the 20th.
+    expect(balanceAt(d, '2026-11-19')).toBe(cents(1200));
+    expect(balanceAt(d, '2026-11-20')).toBe(cents(1175));
+    expect(balanceAt(d, '2026-11-28')).toBe(cents(1175 + 2400));
   });
-  it('low point the day before the salary', () => {
-    // 27 Nov: 1,200 - 25 - 12 days x (833 + 200) - 12 days x 33
-    expect(balanceAt(datasetA(), '2026-11-27')).toBe(65504);
-    expect(lowPoint(curve(datasetA()))).toEqual({ date: '2026-11-27', balance: 65504 });
+
+  it('spreads what no operation explains evenly between two balances', () => {
+    // 33 a day in the fictional data; subscriptions of 25 on 20 Oct.
+    expect(balanceAt(d, '2026-10-25')).toBe(d.checkpoints[0]!.amount - cents(25) - 10 * 3300);
   });
-  it('the salary on the 28th lifts the balance', () => {
-    expect(balanceAt(datasetA(), '2026-11-28')).toBe(65504 - 833 - 200 - 3300 + cents(2400));
+
+  it('undoes the operations before the first balance', () => {
+    const one = { ...d, checkpoints: [d.checkpoints[1]!] };
+    expect(balanceAt(one, '2026-11-14')).toBe(cents(1200 + 40));
   });
-  it('the curve covers 12 months from the checkpoint', () => {
-    const c = curve(datasetA());
-    expect(c[0]).toEqual({ date: '2026-11-15', balance: cents(1200) });
-    expect(c.at(-1)!.date).toBe('2027-10-31');
+
+  it('is 0 without a balance', () => {
+    expect(balanceAt(empty(), '2026-11-14')).toBe(0);
   });
-  it('no risky month without a purchase; the safety minimum creates some', () => {
-    const d = datasetA();
-    expect(riskyMonths(curve(d), 0)).toEqual([]);
-    const r = riskyMonths(curve(d), cents(1000));
-    expect(r[0]!.month).toBe('2026-11');
-    expect(r[0]!.lowPoint).toEqual({ date: '2026-11-27', balance: 65504 });
-  });
-  it('low entered balance: overdraft appears before the salary, then again in December', () => {
-    const r = riskyMonths(curve(datasetA(cents(400))), 0);
-    expect(r.map((m) => m.month)).toEqual(['2026-11', '2026-12']);
-    expect(r[0]!.lowPoint.balance).toBe(40000 - 2500 - 9996 - 2400 - 39600);
-  });
-  it('without provision (option), the curve is more optimistic', () => {
-    const withP = project(datasetA(), '2026-11-27').at(-1)!.balance;
-    const without = project(datasetA(), '2026-11-27', { withoutProvision: true }).at(-1)!.balance;
-    expect(without - withP).toBe(39600);
-  });
-  it('before the first checkpoint: backward reconstruction', () => {
-    const d = datasetA();
-    d.checkpoints = [d.checkpoints[1]!];
-    // Going back one day: the 15th had the car insurance (already in the entered balance) and that day's variable share
-    expect(balanceAt(d, '2026-11-14')).toBe(cents(1200) + cents(40) + 833 + 200);
+
+  it('a closed month is a known balance until a later one is entered', () => {
+    const closed = closeMonth(d, '2026-11');
+    expect(knownBalance(closed)).toEqual({ date: '2026-11-30', amount: cents(3575) });
+    const later = { ...closed, checkpoints: [...closed.checkpoints, cp('z', '2026-12-02', 5)] };
+    expect(knownBalance(later)).toEqual({ date: '2026-12-02', amount: 5 });
   });
 });
 
-describe('Today view', () => {
-  it('end of month, low point until the next income, upcoming charges', () => {
-    const t = todayView(datasetA(), '2026-11-20')!;
-    expect(t.nextIncome).toBe('2026-11-28');
-    expect(t.lowPoint).toEqual({ date: '2026-11-27', balance: 65504 });
-    expect(t.endOfMonth.date).toBe('2026-11-30');
-    expect(t.current.date).toBe('2026-11-20');
-    expect(t.until).toBe('2026-11-27');
-    expect(t.upcoming[0]).toEqual({
-      date: '2026-12-05',
-      itemId: 'rent',
-      label: 'Rent or mortgage',
-      amount: -cents(800),
+describe('typing mistake guard', () => {
+  const d = datasetA();
+
+  it('compares with the dated operations: a gap the money to live on explains is consistent', () => {
+    // On 24 Nov 1,175 are expected; a month leaves 1,415 to live on.
+    expect(assessBalance(d, '2026-11-24', cents(1175))).toMatchObject({
+      state: 'consistent',
+      expected: cents(1175),
+      days: 9,
     });
+    expect(assessBalance(d, '2026-11-24', cents(1175 - 1415)).state).toBe('consistent');
+    expect(assessBalance(d, '2026-11-24', cents(1175 - 1416)).state).toBe('unusual');
+    expect(assessBalance(d, '2026-11-24', cents(11840)).state).toBe('unusual');
+  });
+
+  it('allows more after a longer time', () => {
+    const gap = (date: string) => assessBalance(d, date, 0).expected! - cents(2000);
+    expect(assessBalance(d, '2026-11-25', gap('2026-11-25')).state).toBe('unusual');
+    expect(assessBalance(d, '2027-01-14', gap('2027-01-14')).state).toBe('consistent');
+  });
+
+  it('never doubts a first balance, nor without anything to compare with', () => {
+    expect(assessBalance(d, '2026-01-01', 1).state).toBe('first');
+    const bare = empty({ checkpoints: [cp('a', '2026-01-01', 100000)] });
+    expect(assessBalance(bare, '2026-03-01', -5_000_000).state).toBe('consistent');
   });
 });

@@ -4,7 +4,7 @@ import {
   periodEnd,
   periodOf,
   monthlyTable,
-  savingsDeposits,
+  livingNow,
   type BudgetData,
   type Checkpoint,
   type Day,
@@ -15,14 +15,12 @@ import {
 } from '../../../engine';
 
 export type CellStatus = 'planned' | 'actual' | 'closed';
-export type BlockId = 'fixed' | 'savings' | 'variable' | 'income';
+export type BlockId = 'fixed' | 'savings' | 'income';
 
-/** What is written under a row label ("le 5", "variable", ...): the screen turns it into text. */
+/** What is written under a row label ("le 5", "remboursement", ...): the screen turns it into text. */
 export type RowSub =
   | { kind: 'day'; day: number }
   | { kind: 'date'; date: Day }
-  | { kind: 'variable' }
-  | { kind: 'estimate' }
   | { kind: 'reimbursement' }
   | { kind: 'none' };
 
@@ -30,21 +28,18 @@ export interface TableRow {
   key: string;
   /** Item or income id (the engine's reimbursement ids are resolved to the item id). */
   id: string;
-  /** Text to show; absent when the screen must build it ("untracked", reimbursement of an item). */
+  /** Text to show; absent when the screen must build it (reimbursement of an item). */
   label?: string;
-  special?: 'untracked' | 'reimbursement';
+  special?: 'reimbursement';
   /** The label of the item a reimbursement refers to. */
   of?: string;
   sub: RowSub;
   /** One amount per column (positive minor units; the block gives the direction). */
   values: number[];
-  /**
-   * How each amount is drawn: the column's status, except that a variable item or the untracked estimate stays
-   * "planned" in a month that is not closed until a real amount replaces it (at closing, or typed in the item form).
-   */
+  /** How each amount is drawn: planned until its day has passed or a real amount was typed. */
   statuses: CellStatus[];
   /** Where a tap on a cell leads: the item form for that month, or the income form. */
-  target?: (month: Month) => string;
+  target: (month: Month) => string;
 }
 
 export interface TableBlock {
@@ -65,9 +60,11 @@ export interface TableColumn {
  * - `entered`: a balance was entered on that day;
  * - `estimated`: the day has passed but no balance was entered on it, so GIGI worked it out from the others;
  * - `computed`: the closing balance of the month before (day to come, or closed month).
+ *
+ * A month to come lives on its own income: what is left of the month before is not carried over, so it has no value.
  */
 export interface OpeningCell {
-  value: number;
+  value: number | undefined;
   state: 'entered' | 'estimated' | 'computed';
   /** The day a balance typed in this cell is dated. */
   date: Day;
@@ -82,18 +79,13 @@ export interface TableView {
   blocks: TableBlock[];
   /** Items with no line in the displayed months (ended, past one-off, yearly beyond the window): still reachable. */
   unlisted: { id: string; label: string }[];
-  /** Total of the expenses of each month: charges, variable spending and the untracked estimate (savings are not expenses: they have their own block). */
-  totals: number[];
-  /** An adjustable deposit shown in these months is lower than its default amount. */
-  savingsLowered: boolean;
-  /**
-   * The balance of each month. Every column adds up:
-   * `openings` + `incomes` - `totals` - `savings` = `closings`.
-   */
+  /** Every column adds up: `openings` (when shown) + `incomes` - `charges` - `savings` = `left`. */
   openings: OpeningCell[];
   incomes: number[];
+  charges: number[];
   savings: number[];
-  closings: number[];
+  /** What each month leaves to live on. */
+  left: number[];
 }
 
 const cellStatusOf = (s: MonthStatus): CellStatus =>
@@ -104,7 +96,6 @@ const REIMBURSEMENT = 'reimbursement:';
 function subOf(item: Item | undefined, income: Income | undefined, line: { id: string }): RowSub {
   if (line.id.startsWith(REIMBURSEMENT)) return { kind: 'reimbursement' };
   if (item) {
-    if (item.type === 'variable') return { kind: 'variable' };
     if (item.type === 'one-off' || item.periodicity === 'one-off')
       return { kind: 'date', date: item.start };
     if (item.dayOfMonth !== undefined) return { kind: 'day', day: item.dayOfMonth };
@@ -113,7 +104,12 @@ function subOf(item: Item | undefined, income: Income | undefined, line: { id: s
   return { kind: 'none' };
 }
 
-function openingOf(data: BudgetData, today: Day, month: Month, value: number): OpeningCell {
+function openingOf(
+  data: BudgetData,
+  today: Day,
+  month: Month,
+  value: number | undefined,
+): OpeningCell {
   const previous = addMonths(month, -1);
   const date = periodEnd(previous, data.budget.periodStartDay);
   const isClosed = (m: Month) => data.closedMonths.some((c) => c.month === m);
@@ -131,9 +127,8 @@ function openingOf(data: BudgetData, today: Day, month: Month, value: number): O
 const encode = (id: string) => encodeURIComponent(id);
 
 /**
- * The monthly table as the screen draws it: three blocks, the untracked estimate, the totals. Everything comes from
- * the engine's `monthlyTable` (items, actual amounts, closed months): nothing is computed from the raw items here
- * except labels and sorting.
+ * The monthly table as the screen draws it: three blocks and the totals. The figures come from the
+ * engine's `monthlyTable` (items, actual amounts, closed months). Variable items, kept from older versions, are left out.
  */
 export function buildTableView(data: BudgetData, today: Day, count = 12, start?: Month): TableView {
   const startDay = data.budget.periodStartDay;
@@ -143,17 +138,14 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
   const incomes = new Map(data.incomes.map((i) => [i.id, i]));
 
   const hasActual = new Set(data.actuals.map((a) => `${a.itemId}|${a.month}`));
-  // How each amount is drawn. A closed or future month is drawn as such. In the other months an amount is real once
-  // its day has passed; a variable item and the untracked estimate stay planned until a real amount replaces them.
-  const statusesOf = (sub: RowSub, id: string, special?: 'untracked' | 'reimbursement') =>
+  // A closed or future month is drawn as such. In the other months an amount is real once its day has passed.
+  const statusesOf = (sub: RowSub, id: string) =>
     table.months.map((m): CellStatus => {
       const status = cellStatusOf(m.status);
       if (status === 'closed') return status;
       // A real amount shows as such even in a month to come: it is a typed amount, not a forecast.
-      if (special === undefined && hasActual.has(`${id}|${m.month}`)) return 'actual';
+      if (hasActual.has(`${id}|${m.month}`)) return 'actual';
       if (status !== 'actual') return status;
-      if (special === 'untracked') return 'planned';
-      if (sub.kind === 'variable') return 'planned';
       if (m.status === 'current' && sub.kind === 'day')
         return datesInPeriod(m.month, sub.day, startDay).every((x) => x < today)
           ? 'actual'
@@ -162,9 +154,11 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
       return 'actual';
     });
 
-  const rows: Record<BlockId, TableRow[]> = { fixed: [], savings: [], variable: [], income: [] };
+  const rows: Record<BlockId, TableRow[]> = { fixed: [], savings: [], income: [] };
   const listed = new Set<string>();
   for (const line of table.lines) {
+    // Closed months of older versions still have lines for variable items.
+    if (line.block === 'variable') continue;
     const reimbursement = line.id.startsWith(REIMBURSEMENT);
     const itemId = reimbursement ? line.id.slice(REIMBURSEMENT.length) : line.id;
     // The block says what a line is: an income and an item may share an identifier.
@@ -177,18 +171,18 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
       sub: subOf(item, income, line),
       values: line.values,
       statuses: [],
+      target:
+        line.block === 'income' && !reimbursement
+          ? () => `/settings/incomes/${encode(itemId)}?back=table`
+          : reimbursement
+            ? () => `/items/${encode(itemId)}`
+            : (month) => `/items/${encode(itemId)}?month=${month}`,
     };
     row.statuses = statusesOf(row.sub, itemId);
     if (reimbursement) {
       row.special = 'reimbursement';
       row.of = item?.label ?? line.label.replace(/^[^·]*·\s*/, '');
     } else row.label = item?.label ?? income?.label ?? line.label;
-    row.target =
-      line.block === 'income' && !reimbursement
-        ? () => `/settings/incomes/${encode(itemId)}?back=table`
-        : reimbursement
-          ? () => `/items/${encode(itemId)}`
-          : (month) => `/items/${encode(itemId)}?month=${month}`;
     // The engine counts savings with the fixed charges but not in their total: they get a block of their own.
     rows[item?.type === 'savings' && line.block === 'fixed' ? 'savings' : line.block].push(row);
   }
@@ -201,20 +195,24 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
   rows.savings.sort(byDay);
   rows.income.sort(byDay);
 
-  // What no item explains between the two balances of the month. It is shown whenever it is not zero, even without a
-  // provision: hidden, the column would not add up.
-  const untracked = table.months.map((m) => m.summary.untracked);
-  if (untracked.some((v) => v !== 0))
-    rows.variable.push({
-      key: 'untracked',
-      id: 'untracked',
-      special: 'untracked',
-      sub: { kind: 'estimate' },
-      values: untracked,
-      statuses: statusesOf({ kind: 'estimate' }, 'untracked', 'untracked'),
-    });
+  // The current month and the ones before start with a real balance. So does the month the next pay ends, when the
+  // figure of the home screen holds until its last day: it is still paid by that balance.
+  const now = livingNow(data, today);
+  const current = periodOf(today, startDay);
+  const lastOpening =
+    now && now.until === periodEnd(periodOf(now.until, startDay), startDay)
+      ? periodOf(now.until, startDay)
+      : current;
+  const openings = table.months.map((m) =>
+    openingOf(
+      data,
+      today,
+      m.month,
+      m.month <= current || m.month <= lastOpening ? m.summary.opening : undefined,
+    ),
+  );
 
-  const blocks: TableBlock[] = (['fixed', 'savings', 'variable', 'income'] as const)
+  const blocks: TableBlock[] = (['fixed', 'savings', 'income'] as const)
     .map((id) => ({ id, rows: rows[id] }))
     .filter((b) => b.rows.length > 0);
 
@@ -223,22 +221,19 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
       month: m.month,
       status: m.status,
       cellStatus: cellStatusOf(m.status),
-      isToday: m.month === periodOf(today, startDay),
+      isToday: m.month === current,
     })),
     blocks,
     unlisted: data.items
-      .filter((i) => !listed.has(i.id))
+      .filter((i) => i.type !== 'variable' && !listed.has(i.id))
       .map((i) => ({ id: i.id, label: i.label }))
       .sort((a, b) => a.label.localeCompare(b.label, 'fr')),
-    totals: table.months.map(
-      (m, i) => m.summary.fixedCharges + m.summary.variableSpending + untracked[i]!,
-    ),
-    openings: table.months.map((m) => openingOf(data, today, m.month, m.summary.opening)),
+    openings,
     incomes: table.months.map((m) => m.summary.income),
+    charges: table.months.map((m) => m.summary.fixedCharges),
     savings: table.months.map((m) => m.summary.savings),
-    closings: table.months.map((m) => m.summary.closingBalance),
-    savingsLowered: savingsDeposits(data, periodEnd(addMonths(from, count - 1), startDay)).some(
-      (x) => x.amount < x.planned && periodOf(x.date, startDay) >= from,
+    left: table.months.map(
+      ({ summary: s }, i) => (openings[i]!.value ?? 0) + s.income - s.fixedCharges - s.savings,
     ),
   };
 }

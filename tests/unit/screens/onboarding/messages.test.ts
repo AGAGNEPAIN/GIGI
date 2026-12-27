@@ -3,11 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { onboardingFr } from '../../../../src/ui/screens/onboarding/messages';
 import { CATEGORY_ORDER } from '../../../../src/ui/screens/onboarding/templates';
-import {
-  FIXED_TEMPLATES,
-  VARIABLE_TEMPLATES,
-} from '../../../../src/ui/screens/onboarding/templates';
-import { STEP_ORDER } from '../../../../src/ui/screens/onboarding/onboarding-state';
+import { FIXED_TEMPLATES } from '../../../../src/ui/screens/onboarding/templates';
+import { EXTRA_STEPS, MAIN_STEPS } from '../../../../src/ui/screens/onboarding/onboarding-state';
 
 const dir = 'src/ui/screens/onboarding';
 const sources = readdirSync(dir)
@@ -25,13 +22,10 @@ describe('onboarding messages', () => {
   });
   it('has the keys that are built from a name', () => {
     const keys = [
-      ...STEP_ORDER.map((s) => `onboarding.stepName.${s}`),
+      ...[...MAIN_STEPS, ...EXTRA_STEPS].map((s) => `onboarding.stepName.${s}`),
       ...CATEGORY_ORDER.map((c) => `onboarding.category.${c}`),
       ...FIXED_TEMPLATES.flatMap((x) => [x.label]),
-      ...VARIABLE_TEMPLATES.flatMap((x) => [x.label, x.category]),
-      ...[1, 2, 3].flatMap((n) =>
-        ['title', 'mark', 'lead'].map((p) => `onboarding.intro${n}.${p}`),
-      ),
+      ...['title', 'mark', 'lead'].map((p) => `onboarding.intro1.${p}`),
       ...['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'JPY'].map((c) => `onboarding.currency.${c}`),
       ...['fr', 'en'].map((l) => `onboarding.language.name.${l}`),
       ...['biometric', 'pin', 'none'].flatMap((c) => [
@@ -52,7 +46,6 @@ describe('onboarding messages', () => {
     expect(onboardingFr['onboarding.resume.continue']).toBe('Reprendre à l’étape {n}');
     expect(onboardingFr['onboarding.resume.restart']).toBe('Recommencer de zéro');
     expect(onboardingFr['onboarding.welcome.start']).toBe('Commencer de zéro');
-    expect(onboardingFr['onboarding.intro3.start']).toBe('Configurer mon budget');
     expect(onboardingFr['onboarding.review.finish']).toBe('Voir mon budget');
   });
 });

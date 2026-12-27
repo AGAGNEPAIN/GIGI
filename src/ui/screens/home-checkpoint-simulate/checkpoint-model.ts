@@ -1,14 +1,6 @@
 import {
   assessBalance,
-  chosenEnvelope,
-  dailyRate,
-  measures,
-  median,
-  envelopeStatus,
-  effectiveCheckpoints,
-  keepAdjustedSavings,
   type BalanceAssessment,
-  type EnvelopeStatus,
   type BudgetData,
   type Checkpoint,
   type Day,
@@ -90,38 +82,15 @@ function without(d: BudgetData, id: string | undefined): BudgetData {
   return id === undefined ? d : { ...d, checkpoints: d.checkpoints.filter((c) => c.id !== id) };
 }
 
-/**
- * The budget as the engine measures it: without the checkpoint being edited, and keeping only the checkpoints the
- * engine keeps (a balance less than 7 days after the last kept one is merged with the next interval). The checks
- * below then compare a new balance with the last KEPT checkpoint, like the untracked-spending measure does.
- */
-function kept(d: BudgetData, id: string | undefined): BudgetData {
-  const rest = without(d, id);
-  return { ...rest, checkpoints: effectiveCheckpoints(rest.checkpoints) };
-}
-
-/** Is the balance plausible? (`first` / `consistent` / `unusual` / `recent`, from the engine.) */
+/** Is the balance plausible? (`first` / `consistent` / `unusual`, from the engine.) */
 export function assessEntry(
   d: BudgetData,
   date: Day,
   amount: number,
   editingId?: string,
-  exceptional = 0,
   pending: PendingOperation[] = [],
 ): BalanceAssessment {
-  return assessBalance(
-    kept(keepAdjustedSavings(d, date), editingId),
-    date,
-    amount,
-    exceptional,
-    pending,
-  );
-}
-
-/** Days between the last kept balance and `date` when it is less than 7 days, else undefined. */
-export function recentGap(d: BudgetData, date: Day, editingId?: string): number | undefined {
-  const a = assessBalance(kept(d, editingId), date, 0);
-  return a.state === 'recent' ? a.days : undefined;
+  return assessBalance(without(d, editingId), date, amount, pending);
 }
 
 /** Another balance already has this date: saving replaces it (one balance per day). */
@@ -141,7 +110,6 @@ export interface BalanceEntry {
   id?: string;
   date: Day;
   amount: number;
-  exceptional?: number;
   /** Planned operations the bank had not counted yet. */
   pending?: PendingOperation[];
 }
@@ -170,8 +138,8 @@ export function pendingFromQuery(
 
 /**
  * Adds a checkpoint, or replaces the one with the same id (editing). A balance on a day that already has one
- * replaces it: one balance per day. The savings lowered since the last balance are kept as such, and so are the
- * operations missing from the balance when nothing is said about them (`pending` absent) and its date is the same.
+ * replaces it: one balance per day. The operations missing from the balance are kept when nothing is said about them
+ * (`pending` absent) and its date is the same.
  */
 export function applyCheckpoint(d: BudgetData, cp: BalanceEntry): { data: BudgetData; id: string } {
   const id = cp.id ?? nextCheckpointId(d);
@@ -180,14 +148,13 @@ export function applyCheckpoint(d: BudgetData, cp: BalanceEntry): { data: Budget
   const kept = d.checkpoints.filter((c) => c.id !== id && c.date !== cp.date);
   return {
     data: {
-      ...keepAdjustedSavings(d, cp.date),
+      ...d,
       checkpoints: [
         ...kept,
         {
           id,
           date: cp.date,
           amount: cp.amount,
-          ...(cp.exceptional ? { exceptional: cp.exceptional } : {}),
           ...(pending.length > 0 ? { pending } : {}),
         },
       ],
@@ -207,64 +174,11 @@ export function historyRows(d: BudgetData): Checkpoint[] {
   return [...d.checkpoints].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
-export type SavedFeedback =
-  /** Spent per day over the last measured interval. */
-  | { kind: 'rate'; perDay: number }
-  /** A chosen envelope: spent and left for the period of the balance. */
-  | { kind: 'envelope'; status: EnvelopeStatus }
-  | { kind: 'recent' }
-  | { kind: 'disabled' }
-  | { kind: 'not-estimated' };
-
-export interface SavedModel {
-  saved: Checkpoint;
-  feedback: SavedFeedback;
-  /** Exceptional spending declared on this balance (minor units), not counted in the rate. */
-  exceptional?: number;
-}
-
 /**
- * The "saved" screen: the checkpoint just saved (by id, else the latest) and what GIGI learned from it.
- * A balance less than 7 days after the last kept one is merged with the next interval, so nothing is measured yet.
- * An id that no longer exists (the balance was deleted) gives undefined: the screen must not describe another balance.
+ * The balance just saved (by id, else the latest). An id that no longer exists (the balance was deleted) gives
+ * undefined: the screen must not describe another balance.
  */
-export function savedModel(d: BudgetData, id: string | undefined): SavedModel | undefined {
-  const ordered = [...d.checkpoints].sort((a, b) => (a.date < b.date ? -1 : 1));
-  const saved = id !== undefined ? ordered.find((c) => c.id === id) : ordered.at(-1);
-  if (!saved) return undefined;
-  const isKept = effectiveCheckpoints(ordered).some((c) => c.id === saved.id);
-  const rate = dailyRate(d);
-  const measure = measures(d).find((m) => m.to === saved.date);
-  let feedback: SavedFeedback;
-  if (!isKept) feedback = { kind: 'recent' };
-  else if (chosenEnvelope(d) !== undefined && measure && envelopeStatus(d, saved.date))
-    feedback = { kind: 'envelope', status: envelopeStatus(d, saved.date)! };
-  else if (rate.active) feedback = { kind: 'rate', perDay: Math.round(rate.rate) };
-  else if (rate.reason === 'disabled') feedback = { kind: 'disabled' };
-  else feedback = { kind: 'not-estimated' };
-  return { saved, feedback, ...(saved.exceptional ? { exceptional: saved.exceptional } : {}) };
-}
-
-/** A declared exceptional amount (minor units): positive, else undefined (blank, zero or negative means none). */
-export function exceptionalAmount(text: string): number | undefined {
-  const n = entryAmount(text);
-  return n !== undefined && n > 0 ? n : undefined;
-}
-
-/**
- * Suggested exceptional amount for an unusual balance: what was spent beyond the usual rhythm (median measure) over
- * the interval, rounded; 0 when nothing stands out or there is no earlier balance.
- */
-export function suggestExceptional(
-  d: BudgetData,
-  date: Day,
-  amount: number,
-  editingId?: string,
-  pending: PendingOperation[] = [],
-): number {
-  const k = kept(d, editingId);
-  const a = assessBalance(k, date, amount, 0, pending);
-  if (a.untracked === undefined || a.days === undefined) return 0;
-  const habit = median(measures(k).map((m) => m.rate)) * a.days;
-  return Math.max(0, Math.round(a.untracked - Math.max(0, habit)));
+export function savedCheckpoint(d: BudgetData, id: string | undefined): Checkpoint | undefined {
+  const rows = historyRows(d);
+  return id === undefined ? rows[0] : rows.find((c) => c.id === id);
 }

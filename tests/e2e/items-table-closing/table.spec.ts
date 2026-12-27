@@ -10,18 +10,15 @@ import {
 
 for (const scheme of ['light', 'dark'] as Scheme[]) {
   test.describe(`monthly table, ${scheme}`, () => {
-    test('renders the three blocks, the totals and the current tab, with no accessibility violation', async ({
+    test('renders the blocks, the calculation and the current tab, with no accessibility violation', async ({
       page,
     }) => {
       await openScreen(page, '/table', { scheme });
       await expect(page.getByRole('heading', { level: 1, name: 'Tableau' })).toBeVisible();
-      for (const name of ['Prélèvements', 'Dépenses courantes', 'Revenus'])
+      for (const name of ['Charges', 'Revenus', '+ Revenus', '− Charges', '= Pour vivre'])
         await expect(page.getByRole('rowheader', { name, exact: true })).toBeVisible();
-      await expect(page.getByRole('rowheader', { name: /Total des dépenses/ })).toBeVisible();
-      await expect(page.getByRole('rowheader', { name: /Solde en fin de mois/ })).toBeVisible();
-      await expect(page.getByRole('rowheader', { name: /Non suivies/ })).toContainText(
-        'estimation',
-      );
+      // Day-to-day spending has no row: it is not planned.
+      await expect(page.getByRole('rowheader', { name: /Courses|Carburant/ })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Tableau' })).toHaveAttribute(
         'aria-current',
         'page',
@@ -45,15 +42,12 @@ test('current month first, with "En cours", then planned months', async ({ page 
   await expect(heads.nth(2)).toContainText('Prévu');
 });
 
-test('amounts come from the engine: rent 800, salary 2 400, untracked 990 in November', async ({
-  page,
-}) => {
+test('amounts come from the engine: rent 800, salary 2 400, 1 415 to live on', async ({ page }) => {
   await openScreen(page, '/table');
   await expect(page.getByRole('button', { name: /:\s800\s€, Réel$/ }).first()).toBeVisible();
   // The salary falls on the 28th, today: it is still planned.
   await expect(page.getByRole('button', { name: /:\s2.400\s€, Prévu$/ }).first()).toBeVisible();
-  const untracked = page.getByRole('row', { name: /Non suivies/ });
-  await expect(untracked).toContainText(/990\s€/);
+  await expect(page.getByRole('row', { name: /= Pour vivre/ })).toContainText(/1\s415\s€/);
 });
 
 test('planned, actual and closed cells are told apart by text and not only by colour', async ({
@@ -152,7 +146,7 @@ test('a negative month shows a minus sign and a warning mark, not only a colour'
   );
   await page.getByRole('button', { name: 'Ajouter ce poste' }).click();
   await expect(page.locator('[data-screen="Table"]')).toBeVisible();
-  const rest = page.getByRole('row', { name: /Solde en fin de mois/ });
+  const rest = page.getByRole('row', { name: /= Pour vivre/ });
   await expect(rest.locator('td.neg')).toHaveCount(await rest.locator('td.neg').count());
   expect(await rest.locator('td.neg').count()).toBeGreaterThan(0);
   const cell = rest.locator('td.neg').first();
@@ -168,7 +162,7 @@ test('a negative amount is read as "moins" by screen readers', async ({ page }) 
   );
   await page.getByRole('button', { name: 'Ajouter ce poste' }).click();
   const cell = page
-    .getByRole('row', { name: /Solde en fin de mois/ })
+    .getByRole('row', { name: /= Pour vivre/ })
     .locator('td.neg')
     .first();
   await expect(cell.locator('.sr')).toContainText('moins');
@@ -242,7 +236,7 @@ test('each cell has a complete accessible name: item, month, amount, status', as
 test('every block is its own row group with a header', async ({ page }) => {
   await openScreen(page, '/table');
   const groups = await page.locator('tbody').count();
-  expect(groups).toBe(3);
+  expect(groups).toBe(2);
   for (let i = 0; i < groups; i++)
     await expect(page.locator('tbody').nth(i).locator('th[scope="rowgroup"]')).toHaveCount(1);
 });
@@ -272,7 +266,7 @@ test('there is no section for unlisted items when every item has a row', async (
   await expect(page.locator('.unlisted')).toHaveCount(0);
 });
 
-test('savings have their own block, and the total says it leaves them out', async ({ page }) => {
+test('savings have their own block and their own line in the calculation', async ({ page }) => {
   await openScreen(
     page,
     '/items/new/savings?label=Voyage&category=Épargne&amount=10000&date=2026-12-28',
@@ -280,7 +274,7 @@ test('savings have their own block, and the total says it leaves them out', asyn
   await page.getByRole('button', { name: 'Ajouter ce poste' }).click();
   await expect(page.locator('[data-screen="Table"]')).toBeVisible();
   await expect(page.getByRole('rowgroup').filter({ hasText: 'Épargne' }).first()).toBeVisible();
-  await expect(page.getByText('Le total des dépenses ne comprend pas l’épargne.')).toBeVisible();
+  await expect(page.getByRole('row', { name: /− Épargne/ })).toContainText(/100\s€/);
   await expectNoAxeViolation(page);
 });
 

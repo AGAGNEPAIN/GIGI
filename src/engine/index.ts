@@ -12,54 +12,41 @@ export {
 } from './recurrence';
 export { awaitedOperations, type AwaitedOperation } from './pending';
 export {
-  expectedBalance,
-  measures,
-  median,
-  effectiveCheckpoints,
-  dailyRate,
-  assessBalance,
-  type Measure,
-  type Rate,
-  type BalanceState,
-  type BalanceAssessment,
-} from './untracked';
-export {
-  projectionRate,
-  chosenEnvelope,
-  envelopeDaily,
-  envelopeStatus,
-  periodLiving,
-  untrackedBetween,
-  type ProjectionRate,
-  type EnvelopeStatus,
-} from './envelope';
-export {
-  project,
   balanceAt,
-  curve,
-  lowPoint,
-  riskyMonths,
+  expectedBalance,
+  knownBalance,
   latestCheckpoint,
-  lastPeriodEnd,
-  type CurvePoint,
-  type RiskyMonth,
-  type Addition,
+  type KnownBalance,
 } from './projection';
 export {
-  isAdjustableSavings,
-  keepAdjustedSavings,
-  savingsDeposits,
-  withAdjustedSavings,
-  type SavingsDeposit,
-} from './savings';
+  extraExpense,
+  livingNow,
+  MONTHS_AHEAD,
+  monthLiving,
+  monthsAhead,
+  payingMonth,
+  shortages,
+  tightestMonth,
+  typicalMonth,
+  type LivingNow,
+  type MonthLiving,
+  type Operation,
+  type Shortage,
+} from './living';
+export { assessBalance, type BalanceAssessment, type BalanceState } from './guard';
 export {
-  purchaseAdvice,
-  maxAffordableAmount,
+  effectivePurchaseDate,
   MAX_ADVICE_INSTALLMENTS,
-  ADVICE_DATE_MONTHS,
+  maxAffordableAmount,
+  purchaseAdvice,
+  simulate,
+  simulationEnd,
   type Advice,
-} from './advice';
-export { simulate, type Purchase, type Verdict, type Simulation } from './simulation';
+  type LivingChange,
+  type Purchase,
+  type Simulation,
+  type Verdict,
+} from './simulation';
 export {
   monthSummary,
   closeMonth,
@@ -69,12 +56,6 @@ export {
   type TableLine,
   type MonthStatus,
 } from './closing';
-export {
-  todayView,
-  plannedSpending,
-  compareScenarios,
-  type TodayView,
-  type Upcoming,
-} from './risk';
+export { median } from './checks';
 export { applyScenario, effectiveItems } from './variants';
 export { validateBudgetData, isBudgetData, normalizeBudgetData } from './validation';

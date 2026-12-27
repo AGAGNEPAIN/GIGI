@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ItemType } from '../../../engine';
 
-  /** The four item types as a segmented control; the selected one is tinted per type, as in the mockups. */
+  /** The item types as a segmented control; the selected one is tinted per type, as in the mockups. */
   interface Props {
     label: string;
     options: { value: ItemType; label: string }[];
@@ -28,7 +28,7 @@
 <style>
   .seg {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 5px;
     background: var(--card);
     border: var(--border);
@@ -57,9 +57,6 @@
   }
   .on.on-one-off {
     background: var(--coral-light);
-  }
-  .on.on-variable {
-    background: var(--violet-light);
   }
   .on.on-savings {
     background: var(--mint);

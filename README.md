@@ -6,7 +6,7 @@
 
 **Savoir si l'on peut se le permettre, avant de le dépenser.**
 
-GIGI est une appli de budget personnel qui projette votre trésorerie mois après mois, à partir de votre dernier solde réel. Un chiffre central : _combien me restera-t-il, et quel sera mon point le plus bas ?_
+GIGI est une appli de budget personnel qui part de votre dernier solde réel, retire les charges et l'épargne à venir, et donne un chiffre central : _combien me reste-t-il pour vivre jusqu'au prochain salaire ?_
 
 [![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -21,32 +21,32 @@ GIGI est une appli de budget personnel qui projette votre trésorerie mois aprè
 
 ## Pourquoi GIGI
 
-La plupart des applis de budget vous disent ce que vous avez dépensé. GIGI vous dit ce qui _va_ se passer : une facture qui tombe le 5, un salaire le 28, vos dépenses courantes estimées sur le dernier mois, et le solde qui en résulte jour après jour.
+La plupart des applis de budget vous disent ce que vous avez dépensé. GIGI vous dit ce qui _va_ se passer : une facture qui tombe le 5, un salaire le 28, l'épargne du mois, et ce qui vous reste pour vivre entre les deux.
 
-Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas de compte à tenir. Vous saisissez peu, vous recalez de temps en temps, et l'appli fait le reste.
+Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas d'estimation de vos dépenses du quotidien : elles changent trop d'un mois à l'autre. Vous saisissez peu, vous recalez de temps en temps, et l'appli fait le reste.
 
 ## Captures d'écran
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/accueil-light.png" width="240" alt="Accueil, thème clair" /><br /><sub><b>Accueil</b> : le reste à dépenser et ce qui reste avant chaque salaire</sub></td>
+    <td align="center"><img src="docs/screenshots/accueil-light.png" width="240" alt="Accueil, thème clair" /><br /><sub><b>Accueil</b> : ce qu'il reste pour vivre, et les mois suivants</sub></td>
     <td align="center"><img src="docs/screenshots/accueil-dark.png" width="240" alt="Accueil, thème sombre" /><br /><sub><b>Thème sombre</b> : suit le réglage du système</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/simuler-light.png" width="240" alt="Simuler un achat" /><br /><sub><b>« Puis-je me le permettre ? »</b> : simuler un achat avant de l'acheter</sub></td>
-    <td align="center"><img src="docs/screenshots/courbe-dark.png" width="240" alt="Courbe de trésorerie" /><br /><sub><b>Courbe de trésorerie</b> : 12, 24 ou 36 mois, sous zéro en évidence</sub></td>
+    <td align="center"><img src="docs/screenshots/mois-dark.png" width="240" alt="Détail d'un mois à risque" /><br /><sub><b>Mois à risque</b> : ce qui manque, et pourquoi</sub></td>
   </tr>
 </table>
 
 ## Fonctionnalités
 
-- **Trésorerie en cascade** : chaque poste (revenus, charges, prêts, épargne) tombe à sa date ; le solde se projette jour après jour.
+- **Reste pour vivre** : le dernier solde, plus les revenus attendus, moins les charges et l'épargne prévues d'ici au prochain salaire ; le détail est à un geste.
+- **Les mois suivants** : ce que laisse un mois habituel, et le mois le plus serré des douze prochains.
 - **Points de contrôle** : saisissez le solde réel quand vous voulez. Tout ce qui en dépend est recalculé, jamais figé. Si un prélèvement ou un salaire prévu ces derniers jours n'est pas encore passé, GIGI le demande et en tient compte.
-- **« Puis-je me le permettre ? »** : simulez un achat unique, mensuel ou étalé, et voyez tout de suite s'il passe sous zéro ; si ça ne passe pas, GIGI propose le nombre de mensualités ou la date la plus proche où ça passe.
-- **Mois à risque** : repérez les mois où le solde devient négatif, avant qu'ils n'arrivent. Sur la courbe (12, 24 ou 36 mois), posez le doigt ou glissez pour lire la date et le solde prévu de chaque jour.
-- **Vie courante** : une enveloppe mensuelle pour les dépenses non suivies ; à la clôture d'un mois, le résultat (dépensé sur enveloppe) est figé.
-- **Postes et récurrences** : fixes, ponctuels, variables (courses, essence) et épargne avec objectif.
-- **Démarrage rapide** : un parcours d'onboarding court, qui estime les dépenses non suivies à partir d'un seul mois de recul.
+- **« Puis-je me le permettre ? »** : simulez un achat unique, mensuel ou étalé, et voyez tout de suite ce qu'il vous resterait ; si ça ne passe pas, GIGI propose le nombre de mensualités ou la date la plus proche où ça passe.
+- **Mois à risque** : repérez les mois où les revenus ne couvrent pas les charges et l'épargne, avant qu'ils n'arrivent.
+- **Postes et récurrences** : charges fixes ou ponctuelles, et épargne avec objectif.
+- **Démarrage rapide** : un parcours court : le solde, les revenus, les charges fixes, et c'est prêt.
 - **Vos données restent chez vous** : stockage local, aucune donnée envoyée, sauvegarde et restauration en un fichier.
 - **Import** de votre tableau existant (CSV ou Excel), avec analyse des anomalies avant import.
 - **Verrouillage** par code à 4 chiffres ou biométrie (WebAuthn).
@@ -57,7 +57,7 @@ Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas de co
 ## Principes
 
 - **Un chiffre central.** Pas de tableaux de bord à lire.
-- **Peu de saisies.** Les dépenses non suivies sont estimées, pas comptées une à une.
+- **Peu de saisies.** Les dépenses du quotidien ne sont ni comptées une à une, ni estimées : mettez votre solde à jour, le chiffre suit.
 - **Le calcul est auditable.** Le moteur (`src/engine`) est pur, sans interface, et couvert par des tests de propriétés.
 - **Rien n'est codé en dur pour une personne.** Les données de démonstration sont fictives et ne servent qu'aux tests et aux captures.
 

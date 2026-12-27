@@ -7,16 +7,14 @@
   import { mt } from './t';
 
   // The icon drawings and tints of the mockup: one per type.
-  const types: { type: ItemType; paths: string[] }[] = [
+  const types: { type: Exclude<ItemType, 'variable'>; paths: string[] }[] = [
     { type: 'recurring', paths: ['M20 12a8 8 0 11-3-6.2M20 4v5h-5'] },
     { type: 'one-off', paths: ['M4 10h16M9 3v4M15 3v4'] },
-    { type: 'variable', paths: ['M3 15c3-8 6-8 9 0s6 8 9 0'] },
     { type: 'savings', paths: ['M4 11h16v9H4zM8 11V8a4 4 0 018 0v3', 'M12 15v2'] },
   ];
-  const pathOf: Record<ItemType, string> = {
+  const pathOf: Record<Exclude<ItemType, 'variable'>, string> = {
     recurring: '/items/new/recurring',
     'one-off': '/items/new/one-off',
-    variable: '/items/new/variable',
     savings: '/items/new/savings',
   };
 </script>
@@ -100,9 +98,6 @@
   }
   .icon.one-off {
     background: var(--coral-light);
-  }
-  .icon.variable {
-    background: var(--violet-light);
   }
   .icon.savings {
     background: var(--mint);

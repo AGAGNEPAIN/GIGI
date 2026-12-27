@@ -37,9 +37,11 @@ describe('backup and restore', () => {
     expect(loaded).toEqual({ status: 'ok', data });
     if (loaded.status !== 'ok') return;
     const purchase = { amount: cents(600), date: '2026-11-20', mode: 'once' as const };
-    expect(simulate(loaded.data, purchase)).toEqual(simulate(data, purchase));
+    expect(simulate(loaded.data, purchase, '2026-11-20')).toEqual(
+      simulate(data, purchase, '2026-11-20'),
+    );
   });
-  it('keeps the chosen envelope and the exceptional amounts, without a schema change', () => {
+  it('keeps the fields of older versions (envelope, exceptional amounts), without a schema change', () => {
     const d = datasetA();
     d.budget.untrackedMonthly = cents(600);
     d.checkpoints[1] = { ...d.checkpoints[1]!, exceptional: cents(40) };
@@ -51,7 +53,7 @@ describe('backup and restore', () => {
     const d = datasetA();
     d.budget.untrackedMonthly = cents(600);
     const closed = closeMonth(d, '2026-10');
-    expect(closed.closedMonths[0]!.living).toBeDefined();
+    closed.closedMonths[0]!.living = { budget: cents(300), spent: cents(280) };
     const r = inspectBackup(createBackup(closed, '2026-11-20'));
     expect(r.ok && r.data).toEqual(closed);
     expect(r.ok && r.summary.schemaVersion).toBe(1);

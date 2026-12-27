@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   assessBalance,
   closeMonth,
-  dailyRate,
   flowBetween,
   monthSummary,
   monthlyTable,
@@ -63,7 +62,7 @@ describe('properties', () => {
       ),
     );
   });
-  it('savings are never an expense nor a recalibration gap', () => {
+  it('savings are never an expense nor day-to-day spending', () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 500_000 }),
@@ -87,7 +86,8 @@ describe('properties', () => {
           const f0 = flowBetween(base, '2026-10-15', '2026-11-15');
           expect(f.expenses).toBe(f0.expenses);
           expect(f.savings).toBe(amount);
-          expect(dailyRate(withSavings).rate).toBeCloseTo(3300, 6);
+          const spent = (d: BudgetData) => monthSummary(d, '2026-10').actual.untracked;
+          expect(spent(withSavings)).toBe(spent(base));
         },
       ),
       { numRuns: 50 },

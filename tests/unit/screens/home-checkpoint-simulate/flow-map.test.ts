@@ -10,33 +10,26 @@ import { parseLocation } from '../../../../src/ui/app/paths';
 import { homeCheckpointSimulateRoutes } from '../../../../src/ui/screens/home-checkpoint-simulate';
 import { homeCheckpointSimulateFr } from '../../../../src/ui/screens/home-checkpoint-simulate/messages';
 import { homeView } from '../../../../src/ui/screens/home-checkpoint-simulate/home-model';
-import { riskyMonthModel } from '../../../../src/ui/screens/home-checkpoint-simulate/risky-month-model';
-import { curveModel } from '../../../../src/ui/screens/home-checkpoint-simulate/curve-model';
+import { monthDetail } from '../../../../src/ui/screens/home-checkpoint-simulate/living-model';
 import {
   parseQueryAmount,
   parseQueryDay,
-  simulateView,
+  simulateOutcome,
+  type SimulateInput,
 } from '../../../../src/ui/screens/home-checkpoint-simulate/simulate-model';
-import { recentGap } from '../../../../src/ui/screens/home-checkpoint-simulate/checkpoint-model';
-import { overdraftBudget } from '../../../../src/ui/screens/home-checkpoint-simulate/seeds';
 
-/** The 16 screens of the flows that this group builds. */
+/** The 11 screens of the flows that this group builds. */
 const OWNED = [
   'PisteVive',
   'ViveAccueilRisque',
   'ViveAccueilBandeaux',
-  'ViveAccueilPremier',
   'ViveAujourdhui',
-  'ViveCourbe',
   'ViveMoisRisque',
   'ViveMajSolde',
-  'ViveMajSoldeRecent',
   'ViveConfirmer',
   'ViveEnregistre',
   'ViveSimulerOui',
-  'ViveSimulerJuste',
   'ViveSimulerNon',
-  'ViveSimulerSansProvision',
   'ViveSimulerEtaler',
 ] as const;
 
@@ -83,15 +76,20 @@ describe('flow map entries of this group', () => {
   });
 
   it('the seeds are valid budgets', () => {
-    for (const name of ['fiction', 'fiction-no-provision', 'fiction-stale', 'fiction-overdraft']) {
+    for (const name of [
+      'fiction',
+      'fiction-stale',
+      'fiction-overdraft',
+      'fiction-short-month',
+      'fiction-banners',
+    ]) {
       expect(validateBudgetData(getSeed(name)!.data!), name).toEqual([]);
     }
   });
 
-  it('the overdraft seed keeps the 33 € untracked rate and a negative end of month', () => {
-    const v = homeView(overdraftBudget(), '2026-11-20')!;
-    expect(v.today.endOfMonth.balance).toBeLessThan(0);
-    expect(getSeed('fiction-overdraft')!.today).toBe('2026-11-20');
+  it('the overdraft seed misses 15 € before the pay', () => {
+    const { data, today } = getSeed('fiction-overdraft')!;
+    expect(homeView(data!, today!)!.living.left).toBe(-1500);
   });
 });
 
@@ -99,15 +97,17 @@ describe('each home state is produced by its seed, never faked', () => {
   it('PisteVive: normal, nothing at risk', () => {
     const { data, today } = seedData('PisteVive');
     const v = homeView(data, today)!;
-    expect(v.riskyMonths).toEqual([]);
-    expect(v.overdraft).toBe(false);
-    expect(v.estimate).toBe(false);
+    expect(v.living.left).toBeGreaterThan(0);
+    expect(v.months!.short).toBe(0);
   });
-  it('ViveAccueilRisque: negative projected balance, one risky month', () => {
-    const { data, today } = seedData('ViveAccueilRisque');
-    const v = homeView(data, today)!;
-    expect(v.overdraft).toBe(true);
-    expect(v.riskyMonths.map((r) => r.month)).toEqual(['2026-11']);
+  it('ViveAccueilRisque and ViveMoisRisque: October 2027 does not cover its charges', () => {
+    const home = seedData('ViveAccueilRisque');
+    expect(homeView(home.data, home.today)!.months).toMatchObject({
+      short: 1,
+      tight: { month: '2027-10' },
+    });
+    const { data, today } = seedData('ViveMoisRisque');
+    expect(monthDetail(data, today, '2027-10')!.left).toBe(-18500);
   });
   it('ViveAccueilBandeaux: balance and backup older than 30 days', () => {
     const { data, today, settings } = seedData('ViveAccueilBandeaux');
@@ -115,52 +115,24 @@ describe('each home state is produced by its seed, never faked', () => {
     expect(v.staleBalanceDays).toBe(41);
     expect(v.staleBackupDays).toBe(34); // the mockup banners read 41 and 34 days
   });
-  it('ViveAccueilPremier: no provision estimated yet', () => {
-    const { data, today } = seedData('ViveAccueilPremier');
-    expect(homeView(data, today)!.estimate).toBe(true);
-  });
-  it('ViveCourbe and ViveMoisRisque list and explain November 2026', () => {
-    for (const id of ['ViveCourbe', 'ViveMoisRisque']) {
-      const { data, today } = seedData(id);
-      expect(curveModel(data, today, 12)!.risky.map((r) => r.month)).toContain('2026-11');
-      expect(riskyMonthModel(data, today, '2026-11')!.atRisk).toBe(true);
-    }
-  });
 });
 
 describe('each "Can I afford it?" state is produced by its amount', () => {
-  const verdictOf = (id: string) => {
-    const { data, query } = seedData(id);
+  const verdictOf = (id: string, mode: SimulateInput['mode'] = 'once') => {
+    const { data, today, query } = seedData(id);
     const amount = parseQueryAmount(query.query.amount);
     const date = parseQueryDay(query.query.date)!;
-    return simulateView(data, { amount, date, mode: 'once' })!;
+    const o = simulateOutcome(data, { amount, date, mode, installments: 3 }, today);
+    return o.kind === 'ready' ? o.view.verdict : o.kind;
   };
-  it('ViveSimulerOui is "yes", ViveSimulerJuste is "tight", ViveSimulerNon is "no"', () => {
-    expect(verdictOf('ViveSimulerOui').verdict).toBe('yes');
-    expect(verdictOf('ViveSimulerJuste').verdict).toBe('tight');
-    expect(verdictOf('ViveSimulerNon').verdict).toBe('no');
-  });
-  it('ViveSimulerSansProvision has no provision', () => {
-    expect(verdictOf('ViveSimulerSansProvision').provision).toBe('missing');
-  });
-  it('ViveSimulerEtaler spreads the same amount', () => {
-    const { data, query } = seedData('ViveSimulerEtaler');
-    const amount = parseQueryAmount(query.query.amount)!;
-    const v = simulateView(data, {
-      amount,
-      date: parseQueryDay(query.query.date)!,
-      mode: 'spread',
-      installments: 3,
-    })!;
-    expect(v.verdict).toBe('tight'); // the mockup reads "Oui, mais juste" with its low point at 70 €
+  it('ViveSimulerOui is "yes", ViveSimulerNon is "no" and passes once spread', () => {
+    expect(verdictOf('ViveSimulerOui')).toBe('yes');
+    expect(verdictOf('ViveSimulerNon')).toBe('no');
+    expect(verdictOf('ViveSimulerEtaler', 'spread')).toBe('yes');
   });
 });
 
 describe('each checkpoint state is produced by real inputs', () => {
-  it('ViveMajSoldeRecent: the date is less than 7 days after the previous balance', () => {
-    const { data, query } = seedData('ViveMajSoldeRecent');
-    expect(recentGap(data, parseQueryDay(query.query.date)!)).toBe(3);
-  });
   it('ViveMajSolde edges: one amount is consistent, the other unusual, on the same day', () => {
     const e = FLOW_MAP.ViveMajSolde!;
     const { data } = seedData('ViveMajSolde');
@@ -178,9 +150,9 @@ describe('each checkpoint state is produced by real inputs', () => {
     const { data, query } = seedData('ViveConfirmer');
     const a = assessBalance(data, parseQueryDay(query.query.date)!, Number(query.query.amount));
     expect(a.state).toBe('unusual');
-    expect(a.expected).toBe(344071);
+    expect(a.expected).toBe(357500);
   });
-  it('the fiction data is the one the mockups describe: 33 € a day, last balance 1 200 €', () => {
+  it('the fiction data is the one the mockups describe: last balance 1 200 €', () => {
     expect(fictionalBudget().checkpoints.at(-1)).toMatchObject({
       date: '2026-11-15',
       amount: 120000,
@@ -202,10 +174,15 @@ describe('messages', () => {
             // `m` is the text the navigation test clicks when the flow's label is a description ("… (cohérent)").
             labels.add((typeof e.m === 'string' ? e.m : e.l).replace(/\s+/g, ' '));
           }
-    // "Novembre 2026" is a month, written by the date formatter, not a message.
-    const isMonth = (l: string) => /^[A-ZÉ][a-zéû]+ \d{4}$/.test(l);
+    // "Plus serré : {month}" is found as "Plus serré : octobre 2027".
+    const patterns = texts.map(
+      (t) => new RegExp(t.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '.+')),
+    );
     for (const label of labels)
-      expect(isMonth(label) || texts.some((t) => t.includes(label)), label).toBe(true);
+      expect(
+        texts.some((t) => t.includes(label)) || patterns.some((p) => p.test(label)),
+        label,
+      ).toBe(true);
   });
 
   it('every message key used in the screens exists, and every message is used', () => {
@@ -213,17 +190,10 @@ describe('messages', () => {
     const source = files.map((f) => readFileSync(`${GROUP}/${f}`, 'utf8')).join('\n');
     const used = new Set<string>();
     for (const m of source.matchAll(/'((?:hcs|common|nav)\.[A-Za-z0-9.]+)'/g)) used.add(m[1]!);
-    // tp('hcs.ago', n) reads hcs.ago.one / hcs.ago.other; t(`hcs.sim.curveLabel.${verdict}`) reads three keys.
-    for (const k of [
-      'hcs.ago.one',
-      'hcs.ago.other',
-      'hcs.sim.curveLabel.yes',
-      'hcs.sim.curveLabel.tight',
-      'hcs.sim.curveLabel.no',
-    ])
-      used.add(k);
+    // tp('hcs.ago', n) reads hcs.ago.one / hcs.ago.other.
+    for (const k of ['hcs.ago.one', 'hcs.ago.other']) used.add(k);
     for (const key of used) {
-      if (key === 'hcs.ago' || key === 'hcs.sim.curveLabel.') continue;
+      if (key === 'hcs.ago') continue;
       expect(catalogue[key], `missing message ${key}`).toBeDefined();
     }
     const unused = Object.keys(homeCheckpointSimulateFr).filter((k) => !used.has(k));
@@ -232,16 +202,14 @@ describe('messages', () => {
 
   it('keeps the mockups’ wording for the key texts', () => {
     const fr = homeCheckpointSimulateFr;
-    expect(fr['hcs.home.overdraft']).toBe('Découvert prévu avant le {income} du {date}');
-    expect(fr['hcs.home.staleBalance']).toBe('Dernier solde {ago} : les prévisions s’éloignent.');
+    expect(fr['hcs.living.until']).toBe('pour vivre jusqu’au {income} du {date}');
+    expect(fr['hcs.home.from.title']).toBe('D’où vient ce chiffre');
+    expect(fr['hcs.home.next.title']).toBe('Les mois suivants');
+    expect(fr['hcs.home.next.tight']).toBe('Plus serré : {month}');
     expect(fr['hcs.home.staleBackup']).toBe('Dernière sauvegarde {ago}.');
-    expect(fr['hcs.home.estimate.title']).toBe('Estimation sans dépenses non suivies.');
-    expect(fr['hcs.sim.basis']).toBe('Calcul basé sur {amount} par jour de dépenses non suivies.');
-    expect(fr['hcs.sim.unreliable.title']).toBe('Résultat moins fiable.');
+    expect(fr['hcs.advice.title']).toBe('Pour que ça passe');
     expect(fr['hcs.checkpoint.negativeHint']).toBe(
       'Un solde négatif est possible : utilisez la touche « − ».',
     );
-    expect(fr['hcs.saved.recentTitle']).toBe('Pris en compte avec le suivant');
-    expect(fr['hcs.risky.why']).toBe('Pourquoi ce mois est à risque');
   });
 });

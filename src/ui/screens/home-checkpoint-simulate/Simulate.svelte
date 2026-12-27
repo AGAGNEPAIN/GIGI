@@ -3,14 +3,13 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
-  import { Button, DateSheet, MoneyField, PickerField, Segmented, Verdict } from '../../components';
-  import Amount from '../../components/Amount.svelte';
-  import { amountForScreenReader, formatAmount } from '../../format';
+  import { Button, DateSheet, MoneyField, PickerField, Segmented } from '../../components';
+  import { formatAmount } from '../../format';
   import { formatDay } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import { amountToEntry, cleanEntry, entryAmount } from './checkpoint-model';
   import { wholeUnits } from './money-text';
-  import SimChart from './SimChart.svelte';
+  import SimResult from './SimResult.svelte';
   import Suggestions from './Suggestions.svelte';
   import {
     affordableUpTo,
@@ -28,7 +27,6 @@
   const app = getApp();
   const data = $derived(app.data);
   const currency = $derived(data?.budget.currency ?? { code: 'EUR', exponent: 2 });
-  const negativeWord = $derived(t('common.negativeWord'));
   const symbol = $derived(currency.code === 'EUR' ? '€' : currency.code);
 
   // Starting values come from the query (`amount` in minor units, `date`, `mode`); nothing is ever saved.
@@ -47,34 +45,14 @@
     return units !== undefined && units > 0 ? units : undefined;
   });
   const input = $derived({ amount, date, mode });
-  const outcome = $derived(data ? simulateOutcome(data, input) : undefined);
+  const outcome = $derived(data ? simulateOutcome(data, input, app.today) : undefined);
   const view = $derived(outcome?.kind === 'ready' ? outcome.view : undefined);
   const fitsUpTo = $derived(
-    data && data.checkpoints.length > 0 && mode === 'once' ? affordableUpTo(data, date) : undefined,
+    data && data.checkpoints.length > 0 && mode === 'once'
+      ? affordableUpTo(data, date, app.today)
+      : undefined,
   );
-  const suggestions = $derived(data ? simulateSuggestions(data, input) : []);
-  const verdictTitle = $derived(
-    view
-      ? view.verdict === 'yes'
-        ? t('hcs.sim.yes')
-        : view.verdict === 'tight'
-          ? t('hcs.sim.tight')
-          : t('hcs.sim.no')
-      : '',
-  );
-  const lowWhole = $derived(view ? wholeUnits(view.low.balance, currency.exponent) : 0);
-
-  const curveLabel = $derived.by(() => {
-    if (!view) return '';
-    const from = view.withPurchase[0]?.date ?? date;
-    const to = view.withPurchase.at(-1)?.date ?? date;
-    return t(`hcs.sim.curveLabel.${view.verdict}`, {
-      from: formatDay(from),
-      to: formatDay(to),
-      amount: amountForScreenReader(lowWhole, currency, negativeWord),
-      date: formatDay(view.low.date),
-    });
-  });
+  const suggestions = $derived(data ? simulateSuggestions(data, input, app.today) : []);
 
   function changeMode(next: SimMode) {
     if (next !== 'spread') {
@@ -138,67 +116,8 @@
   {/if}
 
   {#if view}
-    <Verdict verdict={view.verdict} title={verdictTitle}>
-      {t('hcs.sim.lowest')}
-      <strong><Amount units={lowWhole} {currency} {negativeWord} /></strong>
-      {t('hcs.onDay', { date: formatDay(view.low.date) })}
-    </Verdict>
-
-    <SimChart {view} {currency} label={curveLabel} withLabel={t('hcs.sim.legendWith')} />
-
-    {#if view.verdict === 'yes'}
-      <p class="card">
-        {t('hcs.sim.comfort1')}
-        <mark>{t('hcs.sim.comfort2')}</mark>
-        {t('hcs.sim.comfort3')}
-      </p>
-    {:else}
-      <div class="card row">
-        <p>
-          {#if view.verdict === 'tight'}
-            {t('hcs.sim.tightHint')}
-          {:else if view.suggestedDate}
-            {t('hcs.sim.passesFrom')} <mark>{formatDay(view.suggestedDate)}</mark>
-          {:else}
-            {t('hcs.sim.neverPasses', { date: formatDay(view.horizonEnd) })}
-          {/if}
-        </p>
-        {#if mode === 'once' && amount !== undefined}
-          <button
-            type="button"
-            class="spread"
-            onclick={() =>
-              router.go(simulateLink({ amount, date, mode: 'once' }, '/simulate/spread'))}
-          >
-            {t('hcs.sim.spreadButton')}
-          </button>
-        {/if}
-      </div>
-      <Suggestions {suggestions} {currency} />
-    {/if}
-
-    {#if view.savingsCut > 0}
-      <p class="basis">
-        {t('hcs.sim.savingsCut', { amount: formatAmount(view.savingsCut, currency) })}
-      </p>
-    {/if}
-    {#if view.provision === 'active'}
-      <p class="basis">
-        {t(view.provisionSource === 'chosen' ? 'hcs.sim.basisChosen' : 'hcs.sim.basis', {
-          amount: formatAmount(view.dailyRate, currency),
-        })}
-      </p>
-    {:else}
-      <div class="warning">
-        <span class="bang" aria-hidden="true">!</span>
-        <p>
-          <b>{t('hcs.sim.unreliable.title')}</b>
-          {view.provision === 'disabled'
-            ? t('hcs.sim.unreliable.disabled')
-            : t('hcs.sim.unreliable.body')}
-        </p>
-      </div>
-    {/if}
+    <SimResult {view} {currency} {mode} />
+    <Suggestions {suggestions} {currency} />
   {:else if outcome?.kind === 'out-of-range'}
     <p class="card" role="alert">
       {t('hcs.sim.outOfRange', { date: formatDay(outcome.lastDay) })}
@@ -289,40 +208,6 @@
     font-size: 0.9375rem;
     line-height: 1.35;
   }
-  .card.row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.5rem 0.5rem 0.5rem 1rem;
-    line-height: 1.3;
-  }
-  .card.row p {
-    margin: 0;
-  }
-  mark {
-    background: var(--yellow);
-    color: var(--on-accent);
-    font-weight: 700;
-    border-radius: 4px;
-    padding: 0 4px;
-  }
-  p.card mark {
-    background: var(--mint);
-  }
-  .spread {
-    min-height: var(--min-target);
-    border: 2px solid var(--border-color);
-    border-radius: 12px;
-    background: var(--card);
-    color: var(--ink);
-    font-family: inherit;
-    font-size: 0.875rem;
-    font-weight: 700;
-    padding: 0 0.75rem;
-    cursor: pointer;
-    flex: none;
-  }
   .help {
     background: var(--card);
     border: var(--border);
@@ -371,34 +256,5 @@
     line-height: 1.4;
     color: var(--text-secondary);
     padding: 0 2px;
-  }
-  .warning {
-    display: flex;
-    gap: 0.625rem;
-    align-items: flex-start;
-    background: var(--yellow);
-    color: var(--on-accent);
-    border: var(--border);
-    border-radius: 16px;
-    padding: 0.625rem 0.875rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.35;
-  }
-  .warning p {
-    margin: 0;
-  }
-  .bang {
-    flex: none;
-    width: 1.375rem;
-    height: 1.375rem;
-    border-radius: 50%;
-    background: #14121f;
-    color: var(--yellow);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.875rem;
-    font-weight: 700;
   }
 </style>

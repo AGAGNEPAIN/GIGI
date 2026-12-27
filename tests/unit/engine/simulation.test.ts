@@ -1,113 +1,151 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { addDays, simulate, type Purchase } from '../../../src/engine';
-import { cents, cp, datasetA, datasetANoProvision, empty, income, item } from './fixtures';
+import {
+  maxAffordableAmount,
+  purchaseAdvice,
+  simulate,
+  simulationEnd,
+  type BudgetData,
+  type Purchase,
+} from '../../../src/engine';
+import { cents, cp, datasetA, empty, income, item } from './fixtures';
 
-const buy = (amount: number, date = '2026-11-20', extra: Partial<Purchase> = {}): Purchase => ({
-  amount,
+const TODAY = '2026-11-28';
+const once = (euros: number, date = TODAY): Purchase => ({
+  amount: cents(euros),
   date,
   mode: 'once',
-  ...extra,
+});
+const run = (p: Purchase, d: BudgetData = datasetA()) => simulate(d, p, TODAY)!;
+
+describe('"Can I afford it?"', () => {
+  it('yes as long as what is left covers the purchase, to the cent', () => {
+    expect(run(once(300))).toMatchObject({
+      verdict: 'yes',
+      current: { before: cents(2590), after: cents(2290), cost: cents(300), payments: 1 },
+      months: [],
+    });
+    expect(run(once(2590)).verdict).toBe('yes');
+    expect(run(once(2591))).toMatchObject({ verdict: 'no', current: { after: cents(-1) } });
+  });
+
+  it('a purchase after the next pay is paid by that month only', () => {
+    const s = run(once(1000, '2027-01-10'));
+    expect(s.current).toBeUndefined();
+    expect(s.months).toEqual([
+      { month: '2027-01', before: cents(1415), after: cents(415), cost: cents(1000), payments: 1 },
+    ]);
+    expect(run(once(1416, '2027-01-10')).verdict).toBe('no');
+  });
+
+  it('a monthly expense weighs on every month', () => {
+    const s = run({ amount: cents(50), date: TODAY, mode: 'recurring' });
+    expect(s.current!.after).toBe(cents(2540));
+    expect(s.months).toHaveLength(12);
+    expect(s.months.every((m) => m.after === cents(1365))).toBe(true);
+    expect(run({ amount: cents(1416), date: TODAY, mode: 'recurring' }).verdict).toBe('no');
+  });
+
+  it('installments: one per month between two pays, whatever day the budget month starts on', () => {
+    for (const periodStartDay of [1, 15, 29]) {
+      const d = datasetA();
+      d.budget.periodStartDay = periodStartDay;
+      const s = run({ amount: cents(3000), date: TODAY, mode: 'spread', installments: 3 }, d);
+      expect(s.verdict).toBe('yes');
+      expect(s.current!.after).toBe(cents(1590));
+      expect(s.months.map((m) => [m.after, m.payments])).toEqual([
+        [cents(415), 1],
+        [cents(415), 1],
+      ]);
+    }
+  });
+
+  it('does not blame a purchase for a month it does not touch', () => {
+    const d = datasetA();
+    d.items.push(item('tax', 'Tax', 'one-off', cents(2000), { start: '2027-06-10' }));
+    expect(run(once(300), d).verdict).toBe('yes');
+  });
+
+  it('a date up to the last balance moves to the day after it', () => {
+    expect(run(once(10, '2026-11-01')).effectiveDate).toBe('2026-11-16');
+  });
+
+  it('is undefined without a balance or after the last month looked at', () => {
+    const end = simulationEnd(datasetA(), TODAY)!;
+    expect(end).toBe('2027-12-27');
+    expect(simulate(datasetA(), once(1, end), TODAY)).toBeDefined();
+    expect(simulate(datasetA(), once(1, '2027-12-28'), TODAY)).toBeUndefined();
+    expect(simulate({ ...datasetA(), checkpoints: [] }, once(1), TODAY)).toBeUndefined();
+  });
+
+  it('refuses an invalid purchase', () => {
+    expect(() => run({ ...once(1), amount: -5 })).toThrow(RangeError);
+    expect(() => run({ ...once(1), amount: 1.5 })).toThrow(RangeError);
+    expect(() => run({ ...once(1), mode: 'spread', installments: 0 })).toThrow(RangeError);
+  });
+
+  it('never changes the budget', () => {
+    const d = datasetA();
+    const before = structuredClone(d);
+    run(once(5000), d);
+    purchaseAdvice(d, once(5000), TODAY);
+    expect(d).toEqual(before);
+  });
 });
 
-describe('"Can I afford it?" (F10) on data set A', () => {
-  it('a 600 purchase on 20 Nov: tight, low point on 27 Nov', () => {
-    const r = simulate(datasetA(), buy(cents(600)));
-    expect(r.verdict).toBe('tight');
-    expect(r.lowPoint).toEqual({ date: '2026-11-27', balance: 65504 - cents(600) });
-    expect(r.lowPointWithout).toEqual({ date: '2026-11-27', balance: 65504 });
-    expect(r.dailyRate).toBe(3300);
-    expect(r.provisionMissing).toBe(false);
-    expect(r.suggestedDate).toBeUndefined();
+describe('making a refused purchase pass', () => {
+  it('nothing for a purchase that passes nor for a monthly expense', () => {
+    expect(purchaseAdvice(datasetA(), once(300), TODAY)).toEqual([]);
+    expect(purchaseAdvice(datasetA(), { ...once(5000), mode: 'recurring' }, TODAY)).toEqual([]);
   });
-  it('a 300 purchase: yes', () => {
-    expect(simulate(datasetA(), buy(cents(300))).verdict).toBe('yes');
+
+  it('proposes the fewest installments that pass', () => {
+    // 3,000 in one go: more than any single pay leaves, so no later day.
+    const advice = purchaseAdvice(datasetA(), once(3000), TODAY);
+    expect(advice.map((a) => [a.kind, a.installments])).toEqual([['spread', 3]]);
   });
-  it('a 700 purchase: no, and it fits from the day the salary arrives', () => {
-    const r = simulate(datasetA(), buy(cents(700)));
-    expect(r.verdict).toBe('no');
-    expect(r.lowPoint.balance).toBeLessThan(0);
-    expect(r.suggestedDate).toBe('2026-11-28');
-    expect(
-      simulate(datasetA(), buy(cents(700), r.suggestedDate)).lowPoint.balance,
-    ).toBeGreaterThanOrEqual(0);
+
+  it('proposes the first pay that covers it', () => {
+    const d = { ...datasetA(), checkpoints: [cp('c', '2026-11-28', cents(1000))] };
+    const later = purchaseAdvice(d, once(500), TODAY).find((a) => a.kind === 'later');
+    expect(later!.date).toBe('2026-12-28');
   });
-  it('without an estimated provision: flagged as less reliable', () => {
-    const r = simulate(datasetANoProvision(), buy(cents(600)));
-    expect(r.provisionMissing).toBe(true);
-    expect(r.dailyRate).toBe(0);
-    expect(r.verdict).toBe('yes');
-  });
-  it('the safety minimum and the overdraft change the verdict', () => {
-    const d = datasetA();
-    d.budget.minBalance = cents(100);
-    expect(simulate(d, buy(cents(600))).verdict).toBe('no'); // 55 < 100 with no overdraft
-    d.budget.overdraft = cents(50);
-    expect(simulate(d, buy(cents(600))).verdict).toBe('tight'); // 55 >= 100 - 50
-    expect(simulate(d, buy(cents(620))).verdict).toBe('no'); // 35 < 50
-    d.budget.overdraft = cents(70);
-    expect(simulate(d, buy(cents(620))).verdict).toBe('tight');
-  });
-  it('recurring purchase: installments, number of months or open-ended', () => {
-    const d = datasetA();
-    const three = simulate(d, buy(cents(10), '2026-11-20', { mode: 'recurring', installments: 3 }));
-    const open = simulate(d, buy(cents(10), '2026-11-20', { mode: 'recurring' }));
-    expect(three.curveWithout.at(-1)!.balance - three.curveWith.at(-1)!.balance).toBe(cents(30));
-    expect(open.curveWithout.at(-1)!.balance - open.curveWith.at(-1)!.balance).toBe(cents(120)); // 12-month horizon: Nov to Oct
-  });
-  it('spreading a purchase: the installments add up to the total and the low point is milder', () => {
-    const r = simulate(
-      datasetA(),
-      buy(cents(600), '2026-11-20', { mode: 'spread', installments: 3 }),
+
+  it('property: every advice gives "yes", and fewer installments do not', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: cents(20000) }), (amount) => {
+        const d = datasetA();
+        for (const a of purchaseAdvice(d, { amount, date: TODAY, mode: 'once' }, TODAY)) {
+          expect(simulate(d, a.purchase, TODAY)!.verdict).toBe('yes');
+          if (a.kind === 'spread' && a.installments! > 2)
+            expect(
+              simulate(d, { ...a.purchase, installments: a.installments! - 1 }, TODAY)!.verdict,
+            ).toBe('no');
+        }
+      }),
+      { numRuns: 60 },
     );
-    const end = r.curveWithout.length - 1;
-    expect(r.curveWithout[end]!.balance - r.curveWith[end]!.balance).toBe(cents(600));
-    expect(r.lowPoint.balance).toBeGreaterThan(65504 - cents(600));
-  });
-  it('the simulated purchase is never saved', () => {
-    const d = datasetA();
-    const before = JSON.stringify(d);
-    simulate(d, buy(cents(600)));
-    expect(JSON.stringify(d)).toBe(before);
   });
 });
 
-describe('suggested date', () => {
-  // Salary 2,000 on the 28th, rent 1,500 on the 5th, 300 on 15 Nov, no provision.
-  const d = empty({
-    incomes: [income('salary', cents(2000), 28)],
-    items: [item('rent', 'Rent', 'recurring', cents(1500), { dayOfMonth: 5 })],
-    checkpoints: [cp('a', '2026-11-15', cents(300))],
+describe('the largest purchase that passes', () => {
+  it('is what is left, before or after the next pay', () => {
+    expect(maxAffordableAmount(datasetA(), TODAY, TODAY)).toBe(cents(2590));
+    expect(maxAffordableAmount(datasetA(), '2027-01-10', TODAY)).toBe(cents(1415));
   });
-  it('is the first day from which the purchase passes, and not the day before', () => {
-    const r = simulate(d, buy(cents(1000)));
-    expect(r.verdict).toBe('no');
-    expect(r.suggestedDate).toBe('2026-12-28');
-    expect(simulate(d, buy(cents(1000), r.suggestedDate)).lowPoint.balance).toBeGreaterThanOrEqual(
-      0,
-    );
-    expect(
-      simulate(d, buy(cents(1000), addDays(r.suggestedDate!, -1))).lowPoint.balance,
-    ).toBeLessThan(0);
-  });
-});
 
-describe('example from document 01 section 8 (illustrative values)', () => {
-  it('1,200 on 15 Dec, 350 planned, 33/day, 600 purchase on the 20th: low about -280 on the 31st', () => {
+  it('is more after a small income that comes later', () => {
     const d = empty({
-      incomes: [income('salary', cents(2600), 1, { start: '2027-01-01' })],
-      items: [item('planned', 'Remaining charges', 'one-off', cents(350), { start: '2026-12-20' })],
-      checkpoints: [
-        cp('a', '2026-11-15', cents(1200) + 3300 * 30),
-        cp('b', '2026-12-15', cents(1200)),
-      ],
+      incomes: [income('salary', cents(2000), 28), income('b', cents(100), 20, { type: 'bonus' })],
+      checkpoints: [cp('c', '2026-12-01', cents(50))],
     });
-    const r = simulate(d, buy(cents(600), '2026-12-20'));
-    expect(r.dailyRate).toBe(3300);
-    expect(r.lowPoint).toEqual({
-      date: '2026-12-31',
-      balance: cents(1200) - cents(350) - 3300 * 16 - cents(600),
-    });
-    expect(r.lowPoint.balance).toBe(-27800);
-    expect(r.verdict).toBe('no');
+    expect(maxAffordableAmount(d, '2026-12-01', '2026-12-01')).toBe(cents(50));
+    expect(maxAffordableAmount(d, '2026-12-21', '2026-12-01')).toBe(cents(150));
+  });
+
+  it('is undefined when nothing passes', () => {
+    const d = { ...datasetA(), checkpoints: [cp('c', '2026-11-28', cents(-10000))] };
+    expect(maxAffordableAmount(d, TODAY, TODAY)).toBeUndefined();
+    expect(maxAffordableAmount(datasetA(), '2030-01-01', TODAY)).toBeUndefined();
   });
 });

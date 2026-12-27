@@ -3,7 +3,7 @@ import { getApp, type App } from '../../app/app.svelte';
 import { t } from '../../i18n/index.svelte';
 import { router } from '../../app/router.svelte';
 import { PATHS } from '../../app/paths';
-import { FIXED_TEMPLATES, VARIABLE_TEMPLATES } from './templates';
+import { FIXED_TEMPLATES } from './templates';
 import {
   buildBudget,
   initialState,
@@ -25,10 +25,9 @@ const deviceLocale = (): string =>
   typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'fr-FR';
 
 /** The template whose (translated) label is this one, ignoring case: an existing "Internet" item is that row. */
-function templateOf(label: string, kind: 'fixed' | 'variable'): string | undefined {
+function templateOf(label: string): string | undefined {
   const wanted = label.trim().toLowerCase();
-  const list = kind === 'fixed' ? FIXED_TEMPLATES : VARIABLE_TEMPLATES;
-  return list.find((x) => t(x.label).toLowerCase() === wanted)?.id;
+  return FIXED_TEMPLATES.find((x) => t(x.label).toLowerCase() === wanted)?.id;
 }
 
 /** "YYYY-MM-DDTHH:MM": the day is the app's "today"; only the time of day comes from the device clock. */

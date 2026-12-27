@@ -1,14 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { dailyRate, diffDays, expectedBalance, lowPoint } from '../../src/engine';
-import {
-  horizonCurve,
-  todayViewOrHorizon,
-} from '../../src/ui/screens/home-checkpoint-simulate/horizon';
+import { livingNow } from '../../src/engine';
 import {
   buildBudget,
   initialState,
-  latestEarlierDay,
   upsertCharge,
   upsertIncome,
   type OnboardingState,
@@ -24,7 +19,7 @@ const screenOf = (page: Page, name: string) => page.locator(`[data-screen="${nam
 const next = (page: Page) => page.getByRole('button', { name: 'Continuer' });
 
 /** The brief's data set (section 6), as the onboarding answers, to ask the engine what the app must show. */
-function briefAnswers(earlier: { amount: number; date: string } | null): OnboardingState {
+function briefAnswers(): OnboardingState {
   let s = { ...initialState('fr-FR'), balance: 120000, monthStart: { mode: 'salary', day: 28 } };
   s = upsertIncome(s as OnboardingState, {
     id: 'salary',
@@ -52,22 +47,8 @@ function briefAnswers(earlier: { amount: number; date: string } | null): Onboard
       day,
       periodicity: 'monthly',
     });
-  return { ...out, earlier };
+  return out;
 }
-
-/**
- * The balance a month earlier that makes the untracked spending exactly 33 per day (as the brief says), worked
- * out with the engine from the same data, and the date the onboarding proposes for it.
- */
-function earlierBalance(): { amount: number; date: string } {
-  const date = latestEarlierDay(TODAY);
-  const probe = buildBudget(briefAnswers({ amount: 0, date }), TODAY);
-  const amount = 120000 + 3300 * diffDays(date, TODAY) - expectedBalance(probe, date, 0, TODAY);
-  return { amount, date };
-}
-
-/** Euros as typed in a French field: "1234,56". */
-const typed = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 
 async function addCharge(page: Page, label: string, amount: number, day: number) {
   await page.getByRole('checkbox', { name: label }).check();
@@ -102,13 +83,6 @@ async function onboard(page: Page): Promise<void> {
   await expect(page.locator('.total').first()).toContainText('985 €');
   await next(page).click();
 
-  // The balance a month earlier: its amount gives the 33 per day of the brief.
-  await expect(screenOf(page, 'OnboardingProvision')).toBeVisible();
-  await page.getByRole('button', { name: 'Estimer à partir d’un ancien solde' }).click();
-  await page.getByLabel('Solde à cette date').fill(typed(earlierBalance().amount));
-  await expect(page.getByText(/33\s€ par jour/)).toBeVisible();
-  await next(page).click();
-
   await expect(screenOf(page, 'OnboardingReview')).toBeVisible();
   await page.getByRole('button', { name: 'Voir mon budget' }).click();
   await expect(page).toHaveURL(/#\/home$/);
@@ -135,21 +109,15 @@ test('first use, backup, deletion, restore and offline reload', async ({ page, c
   await expectNoAxeViolation(page);
   const homeBefore = await screenText(page);
   // The figures the engine computes for the brief's data, balance of 1 200 € entered on 28 Nov.
-  const budget = buildBudget(briefAnswers(earlierBalance()), TODAY);
-  const endOfMonth = todayViewOrHorizon(budget, TODAY)!.endOfMonth;
-  const low = lowPoint(horizonCurve(budget, TODAY, 12));
-  expect(dailyRate(budget)).toMatchObject({ active: true, rate: 3300 });
-  // The month starts on the 28th (the salary day): on 28 Nov the budget period ends on 27 Dec, the day before the
-  // December salary, which is also the low point (it was 30 Nov, with the salary already in, before periods).
-  expect(endOfMonth).toEqual({ date: '2026-12-27', balance: -74200 });
-  expect(low).toMatchObject({ date: '2026-12-27', balance: -74200 });
-  await expect(home).toContainText('Découvert prévu avant le salaire du 28 déc.');
-  await expect(home).toContainText('Point le plus bas');
-  await expect(home).toContainText('− 742 €');
-  await expect(home).toContainText('le 27 déc.');
+  const now = livingNow(buildBudget(briefAnswers(), TODAY), TODAY)!;
+  // The balance already holds the salary of the day: 1 200 € less 985 € of charges before the one of 28 Dec.
+  expect(now).toMatchObject({ until: '2026-12-27', left: 21500 });
   await expect(home).toContainText('Il vous reste');
-  await expect(home).toContainText('d’après votre solde du 28 nov.');
-  await expect(home).not.toContainText('Aucun mois à risque');
+  await expect(home).toContainText(/215\s€/);
+  await expect(home).toContainText('pour vivre jusqu’au salaire du 28 déc.');
+  await expect(home).toContainText('Solde du 28 nov.');
+  await expect(home.getByTestId('usual-month')).toContainText(/1\s415\s€\s*par mois/);
+  await expect(home).not.toContainText('Mois à risque');
 
   await page.getByRole('button', { name: 'Tableau' }).click();
   await expect(screenOf(page, 'Table')).toBeVisible();
@@ -167,7 +135,6 @@ test('first use, backup, deletion, restore and offline reload', async ({ page, c
   const backupPath = test.info().outputPath('backup.json');
   await file.saveAs(backupPath);
   const backup = JSON.parse(await readFile(backupPath, 'utf8'));
-  // Five fixed charges: the living envelope is a setting of the budget, not an item.
   expect(backup.data.items).toHaveLength(5);
   expect(backup.data.incomes).toHaveLength(1);
 

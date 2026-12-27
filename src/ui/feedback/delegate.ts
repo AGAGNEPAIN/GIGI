@@ -26,7 +26,6 @@ const CUE_NAMES: ReadonlySet<string> = new Set<CueName>([
   'delete',
   'error',
   'verdictYes',
-  'verdictTight',
   'verdictNo',
   'unlock',
   'scrub',

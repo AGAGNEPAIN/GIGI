@@ -113,7 +113,7 @@ export const FLOWS: Flow[] = [
         out: [
           {
             l: 'Continuer',
-            to: 'OnboardingNonSuivies',
+            to: 'OnboardingVerification',
             k: 'next',
           },
           {
@@ -124,31 +124,11 @@ export const FLOWS: Flow[] = [
         ],
       },
       {
-        id: 'OnboardingNonSuivies',
-        out: [
-          {
-            l: 'Continuer',
-            to: 'OnboardingVerification',
-            k: 'next',
-          },
-          {
-            l: 'Je ne sais pas encore',
-            to: 'OnboardingVerification',
-            k: 'branch',
-          },
-          {
-            l: 'Retour',
-            to: 'ViveOnboardingCharges',
-            k: 'back',
-          },
-        ],
-      },
-      {
         id: 'OnboardingVerification',
         out: [
           {
             l: 'Voir mon budget',
-            to: 'ViveAccueilPremier',
+            to: 'PisteVive',
             k: 'next',
           },
           {
@@ -189,7 +169,7 @@ export const FLOWS: Flow[] = [
           },
           {
             l: 'Retour',
-            to: 'OnboardingNonSuivies',
+            to: 'ViveOnboardingCharges',
             k: 'back',
           },
         ],
@@ -281,21 +261,6 @@ export const FLOWS: Flow[] = [
             l: 'Retour',
             to: 'OnboardingVerification',
             k: 'back',
-          },
-        ],
-      },
-      {
-        id: 'ViveAccueilPremier',
-        out: [
-          {
-            l: 'Mettre à jour mon solde',
-            to: 'ViveMajSolde',
-            k: 'branch',
-          },
-          {
-            l: 'Puis-je me le permettre ?',
-            to: 'ViveSimulerSansProvision',
-            k: 'branch',
           },
         ],
       },
@@ -477,12 +442,7 @@ export const FLOWS: Flow[] = [
             k: 'branch',
           },
           {
-            l: 'Voir la courbe ›',
-            to: 'ViveCourbe',
-            k: 'branch',
-          },
-          {
-            l: 'Aujourd’hui',
+            l: 'Voir le détail ›',
             to: 'ViveAujourdhui',
             k: 'branch',
           },
@@ -526,21 +486,6 @@ export const FLOWS: Flow[] = [
         ],
       },
       {
-        id: 'ViveMajSoldeRecent',
-        out: [
-          {
-            l: 'Valider mon solde',
-            to: 'ViveEnregistre',
-            k: 'next',
-          },
-          {
-            l: 'Annuler',
-            to: 'PisteVive',
-            k: 'back',
-          },
-        ],
-      },
-      {
         id: 'ViveConfirmer',
         out: [
           {
@@ -559,7 +504,7 @@ export const FLOWS: Flow[] = [
         id: 'ViveEnregistre',
         out: [
           {
-            l: 'Voir mes prévisions',
+            l: 'Voir mon accueil',
             to: 'PisteVive',
             k: 'next',
           },
@@ -598,21 +543,6 @@ export const FLOWS: Flow[] = [
         ],
       },
       {
-        id: 'ViveSimulerJuste',
-        out: [
-          {
-            l: 'Ajouter comme poste',
-            to: 'ViveNouveauPoste',
-            k: 'next',
-          },
-          {
-            l: 'Étaler l’achat',
-            to: 'ViveSimulerEtaler',
-            k: 'branch',
-          },
-        ],
-      },
-      {
         id: 'ViveSimulerNon',
         out: [
           {
@@ -621,19 +551,9 @@ export const FLOWS: Flow[] = [
             k: 'next',
           },
           {
-            l: 'Étaler l’achat',
+            l: 'Étaler sur 3 mois',
             to: 'ViveSimulerEtaler',
             k: 'branch',
-          },
-        ],
-      },
-      {
-        id: 'ViveSimulerSansProvision',
-        out: [
-          {
-            l: 'Ajouter comme poste',
-            to: 'ViveNouveauPoste',
-            k: 'next',
           },
         ],
       },
@@ -663,11 +583,6 @@ export const FLOWS: Flow[] = [
           {
             l: 'Ponctuel',
             to: 'ViveFichePonctuel',
-            k: 'branch',
-          },
-          {
-            l: 'Variable',
-            to: 'ViveFicheVariable',
             k: 'branch',
           },
           {
@@ -724,11 +639,6 @@ export const FLOWS: Flow[] = [
             k: 'branch',
           },
           {
-            l: 'Variable',
-            to: 'ViveFicheVariable',
-            k: 'branch',
-          },
-          {
             l: 'Épargne',
             to: 'ViveFicheEpargne',
             k: 'branch',
@@ -757,21 +667,6 @@ export const FLOWS: Flow[] = [
       },
       {
         id: 'ViveFichePonctuel',
-        out: [
-          {
-            l: 'Ajouter ce poste',
-            to: 'ViveTableau',
-            k: 'next',
-          },
-          {
-            l: 'Annuler',
-            to: 'ViveTableau',
-            k: 'back',
-          },
-        ],
-      },
-      {
-        id: 'ViveFicheVariable',
         out: [
           {
             l: 'Ajouter ce poste',
@@ -849,19 +744,14 @@ export const FLOWS: Flow[] = [
     ],
   },
   {
-    id: 'courbe',
-    title: '8. Courbe, mois à risque et Aujourd’hui',
+    id: 'detail',
+    title: '8. Détail du chiffre et mois à risque',
     nodes: [
       {
         id: 'PisteVive',
         out: [
           {
-            l: 'Voir la courbe ›',
-            to: 'ViveCourbe',
-            k: 'next',
-          },
-          {
-            l: 'Aujourd’hui',
+            l: 'Voir le détail ›',
             to: 'ViveAujourdhui',
             k: 'branch',
           },
@@ -871,29 +761,9 @@ export const FLOWS: Flow[] = [
         id: 'ViveAccueilRisque',
         out: [
           {
-            l: 'Mois à risque ›',
+            l: 'Mois à risque : octobre 2027',
             to: 'ViveMoisRisque',
             k: 'branch',
-          },
-          {
-            l: 'Voir la courbe ›',
-            to: 'ViveCourbe',
-            k: 'branch',
-          },
-        ],
-      },
-      {
-        id: 'ViveCourbe',
-        out: [
-          {
-            l: 'Novembre 2026',
-            to: 'ViveMoisRisque',
-            k: 'next',
-          },
-          {
-            l: 'Accueil',
-            to: 'PisteVive',
-            k: 'back',
           },
         ],
       },
@@ -901,18 +771,13 @@ export const FLOWS: Flow[] = [
         id: 'ViveMoisRisque',
         out: [
           {
-            l: 'Mettre à jour mon solde',
-            to: 'ViveMajSolde',
-            k: 'branch',
-          },
-          {
             l: 'Puis-je me le permettre ?',
             to: 'ViveSimulerNon',
-            k: 'branch',
+            k: 'next',
           },
           {
-            l: 'Courbe',
-            to: 'ViveCourbe',
+            l: 'Accueil',
+            to: 'PisteVive',
             k: 'back',
           },
         ],

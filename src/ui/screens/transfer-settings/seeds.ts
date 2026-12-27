@@ -117,7 +117,7 @@ export function transferSettingsSeed(): {
     ],
   };
   const scenarios: Scenario[] = [
-    { id: 'no-car', name: 'Sans voiture', remove: ['car', 'fuel'], changes: [] },
+    { id: 'no-car', name: 'Sans voiture', remove: ['car'], changes: [] },
     {
       id: 'new-flat',
       name: 'Nouvel appartement',
@@ -169,19 +169,14 @@ export function transferSettingsEventFormSeed(): ReturnType<typeof transferSetti
   };
 }
 
-/**
- * Only the items the new-scenario mockup lists (car insurance, fuel, subscriptions), with both balances raised
- * by the same 85.46 so that the low point without the car comes out at 410.00 as in the mockup (a shift of every
- * balance keeps the estimated daily spending, which depends on the gap between the two).
- */
+/** Only three items to choose from in the new-scenario form. */
 export function transferSettingsScenarioFormSeed(): ReturnType<typeof transferSettingsSeed> {
   const base = fictionalBudget();
   const byId = (id: string) => base.items.find((i) => i.id === id)!;
   return {
     data: {
       ...base,
-      items: [byId('car'), byId('fuel'), byId('subs')],
-      checkpoints: base.checkpoints.map((c) => ({ ...c, amount: c.amount + 8546 })),
+      items: [byId('car'), byId('internet'), byId('subs')],
     },
     today: '2026-11-28',
     settings: {},

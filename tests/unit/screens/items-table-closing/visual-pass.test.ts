@@ -17,13 +17,14 @@ describe('table cell statuses', () => {
     expect(row('rent').statuses[0]).toBe('actual'); // the 5th
     expect(row('salary').statuses[0]).toBe('planned'); // the 28th is today
   });
-  it('keeps variable items and the untracked estimate planned until a real amount exists', () => {
-    expect(row('groceries').statuses[0]).toBe('planned');
-    expect(row('untracked').statuses[0]).toBe('planned');
+  it('draws an amount as real as soon as it is typed', () => {
     const data = fictionalBudget();
-    data.actuals.push({ itemId: 'groceries', month: '2026-11', amount: 26800 });
+    data.actuals.push({ itemId: 'rent', month: '2026-12', amount: 81000 });
     const withReal = buildTableView(data, TODAY).blocks.flatMap((b) => b.rows);
-    expect(withReal.find((r) => r.id === 'groceries')!.statuses[0]).toBe('actual');
+    expect(withReal.find((r) => r.id === 'rent')!.statuses.slice(1, 3)).toEqual([
+      'actual',
+      'planned',
+    ]);
   });
   it('draws future months as planned', () => {
     expect(row('rent').statuses[1]).toBe('planned');

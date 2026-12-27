@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { dailyRate, validateBudgetData, type BudgetData } from '../../../../src/engine';
-import { fictionalBudget, fictionalBudgetWithoutProvision } from '../../../../src/demo/fiction';
+import { livingNow, validateBudgetData, type BudgetData } from '../../../../src/engine';
+import { fictionalBudget } from '../../../../src/demo/fiction';
 import {
   amountToEntry,
   applyCheckpoint,
@@ -9,16 +9,14 @@ import {
   cleanEntry,
   entryAmount,
   entryProblem,
-  exceptionalAmount,
   groupEntry,
   historyRows,
   nextCheckpointId,
   parseQuerySigned,
   pressKey,
-  recentGap,
   removeCheckpoint,
-  savedModel,
-  suggestExceptional,
+  sameDayConflict,
+  savedCheckpoint,
 } from '../../../../src/ui/screens/home-checkpoint-simulate/checkpoint-model';
 
 const TODAY = '2026-11-28';
@@ -104,30 +102,29 @@ describe('what blocks a balance', () => {
 
 describe('assessing a balance (engine guard rail)', () => {
   const d = fictionalBudget();
-  it('consistent, unusual (too high or too low), recent and first', () => {
+  it('consistent, unusual (too high or too low) and first', () => {
     expect(assessEntry(d, TODAY, 301100).state).toBe('consistent');
     expect(assessEntry(d, TODAY, 1184000).state).toBe('unusual');
     expect(assessEntry(d, TODAY, -500000).state).toBe('unusual');
-    expect(assessEntry(d, '2026-11-18', 118450).state).toBe('recent');
     expect(assessEntry(d, '2026-09-01', 118450).state).toBe('first');
   });
   it('gives the expected balance for the confirmation screen', () => {
-    const a = assessEntry(d, TODAY, 1184000);
-    expect(a.expected).toBe(344071);
-    expect(a.entered).toBe(1184000);
-    expect(a.days).toBe(13);
+    // 1,200 on 15 Nov, less the subscriptions (25), plus the salary: nothing is estimated.
+    expect(assessEntry(d, TODAY, 1184000)).toEqual({
+      state: 'unusual',
+      entered: 1184000,
+      expected: 357500,
+      days: 13,
+    });
   });
   it('editing a balance does not compare it with itself', () => {
-    // Moving the 15 Nov balance to 20 Nov: compared with itself it would be "recent", but its real predecessor is October.
-    expect(assessEntry(d, '2026-11-20', 120000).state).toBe('recent');
-    expect(assessEntry(d, '2026-11-20', 120000, 'cp-nov').state).not.toBe('recent');
-    expect(recentGap(d, '2026-11-20', 'cp-nov')).toBeUndefined();
+    expect(assessEntry(d, '2026-11-20', 120000).days).toBe(5);
+    expect(assessEntry(d, '2026-11-20', 120000, 'cp-nov').days).toBe(36);
   });
-  it('knows when the last balance is less than 7 days old', () => {
-    expect(recentGap(d, '2026-11-18')).toBe(3);
-    expect(recentGap(d, '2026-11-21')).toBe(6);
-    expect(recentGap(d, '2026-11-22')).toBeUndefined();
-    expect(recentGap(d, '2026-11-15', 'cp-nov')).toBeUndefined();
+  it('detects another balance on the same day, except the one being edited', () => {
+    expect(sameDayConflict(d, '2026-11-15')).toBe(true);
+    expect(sameDayConflict(d, '2026-11-15', 'cp-nov')).toBe(false);
+    expect(sameDayConflict(d, '2026-11-16')).toBe(false);
   });
 });
 
@@ -179,12 +176,10 @@ describe('changing the history', () => {
     expect(odd.checkpoints.map((c) => c.id)).not.toContain(nextCheckpointId(odd));
   });
 
-  it('deleting recalculates: the rate follows the remaining balances', () => {
-    expect(dailyRate(d).rate).toBe(3300);
-    const three = applyCheckpoint(d, { date: TODAY, amount: 301100 }).data;
-    const withoutNov = removeCheckpoint(three, 'cp-nov')!;
-    expect(withoutNov.checkpoints.map((c) => c.id)).not.toContain('cp-nov');
-    expect(dailyRate(withoutNov).rate).not.toBe(dailyRate(three).rate);
+  it('deleting recalculates from the remaining balances', () => {
+    const { data, id } = applyCheckpoint(d, { date: TODAY, amount: 301100 });
+    expect(livingNow(data, TODAY)!.balance.amount).toBe(301100);
+    expect(livingNow(removeCheckpoint(data, id)!, TODAY)!.balance.amount).toBe(120000);
   });
 
   it('closed months stay frozen when a balance is deleted', () => {
@@ -224,7 +219,7 @@ describe('changing the history', () => {
   });
 
   it('the last balance cannot be deleted, an unknown one neither', () => {
-    const one = fictionalBudgetWithoutProvision();
+    const one: BudgetData = { ...d, checkpoints: [d.checkpoints[1]!] };
     expect(removeCheckpoint(one, one.checkpoints[0]!.id)).toBeUndefined();
     expect(removeCheckpoint(d, 'nope')).toBeUndefined();
   });
@@ -267,68 +262,21 @@ describe('query numbers', () => {
   });
 });
 
-describe('saved screen model', () => {
+describe('the balance just saved', () => {
   const d = fictionalBudget();
-  it('learns the untracked rate from the history: 33 € a day with the fiction data', () => {
-    const m = savedModel(d, undefined)!;
-    expect(m.saved.id).toBe('cp-nov');
-    expect(m.feedback).toEqual({ kind: 'rate', perDay: 3300 });
-  });
-  it('shows the balance just saved when an id is given', () => {
-    expect(savedModel(d, 'cp-oct')!.saved.date).toBe('2026-10-15');
-    expect(savedModel(d, 'unknown')).toBeUndefined(); // deleted: nothing else is described
-  });
-  it('a balance less than 7 days after the previous one is merged with the next', () => {
-    const { data, id } = applyCheckpoint(d, { date: '2026-11-18', amount: 118450 });
-    expect(savedModel(data, id)!.feedback).toEqual({ kind: 'recent' });
-  });
-  it('no estimate yet with one balance', () => {
-    const one = fictionalBudgetWithoutProvision();
-    expect(savedModel(one, undefined)!.feedback).toEqual({ kind: 'not-estimated' });
-  });
-  it('says so when the provision is turned off', () => {
-    const off: BudgetData = { ...d, budget: { ...d.budget, provisionEnabled: false } };
-    expect(savedModel(off, undefined)!.feedback).toEqual({ kind: 'disabled' });
-  });
-  it('is undefined without balances', () => {
-    expect(savedModel({ ...d, checkpoints: [] }, undefined)).toBeUndefined();
+  it('is the latest one, or the one with the given id', () => {
+    expect(savedCheckpoint(d, undefined)!.id).toBe('cp-nov');
+    expect(savedCheckpoint(d, 'cp-oct')!.date).toBe('2026-10-15');
+    expect(savedCheckpoint(d, 'unknown')).toBeUndefined(); // deleted: nothing else is described
+    expect(savedCheckpoint({ ...d, checkpoints: [] }, undefined)).toBeUndefined();
   });
 });
 
-describe('chosen envelope and exceptional amount', () => {
-  it('exceptionalAmount: positive amounts only', () => {
-    expect(exceptionalAmount('40,5')).toBe(4050);
-    expect(exceptionalAmount('')).toBeUndefined();
-    expect(exceptionalAmount('0')).toBeUndefined();
-    expect(exceptionalAmount('-3')).toBeUndefined();
-  });
-  it('applyCheckpoint stores the exceptional amount, and drops it when absent or zero', () => {
+describe('amounts of older versions', () => {
+  it('editing a balance drops the exceptional amount it had', () => {
     const d = fictionalBudget();
-    const { data, id } = applyCheckpoint(d, { date: TODAY, amount: 1000, exceptional: 500 });
-    expect(data.checkpoints.find((c) => c.id === id)!.exceptional).toBe(500);
-    expect(validateBudgetData(data)).toEqual([]);
-    const again = applyCheckpoint(data, { id, date: TODAY, amount: 1000 });
-    expect('exceptional' in again.data.checkpoints.find((c) => c.id === id)!).toBe(false);
-    const zero = applyCheckpoint(data, { id, date: TODAY, amount: 1000, exceptional: 0 });
-    expect('exceptional' in zero.data.checkpoints.find((c) => c.id === id)!).toBe(false);
-  });
-  it('suggestExceptional is 0 without anything unusual', () => {
-    const d = fictionalBudget();
-    const last = [...d.checkpoints].sort((a, b) => (a.date < b.date ? 1 : -1))[0]!;
-    expect(suggestExceptional(d, TODAY, last.amount)).toBeGreaterThanOrEqual(0);
-  });
-  it('savedModel gives the envelope status when an envelope is chosen', () => {
-    const d = fictionalBudget();
-    d.budget.untrackedMonthly = 90000;
-    const m = savedModel(d, undefined)!;
-    expect(m.feedback.kind).toBe('envelope');
-    if (m.feedback.kind === 'envelope') expect(m.feedback.status.budget).toBeGreaterThan(0);
-    const withExc = applyCheckpoint(d, {
-      id: m.saved.id,
-      date: m.saved.date,
-      amount: m.saved.amount,
-      exceptional: 700,
-    }).data;
-    expect(savedModel(withExc, m.saved.id)!.exceptional).toBe(700);
+    d.checkpoints[1] = { ...d.checkpoints[1]!, exceptional: 500 };
+    const { data } = applyCheckpoint(d, { id: 'cp-nov', date: '2026-11-15', amount: 1000 });
+    expect(data.checkpoints.find((c) => c.id === 'cp-nov')).not.toHaveProperty('exceptional');
   });
 });

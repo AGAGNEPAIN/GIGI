@@ -168,15 +168,14 @@ test('switch, segmented controls, day grid, checkbox rows and tab bar expose the
   );
 });
 
-test('progress bar, verdicts and curves are exposed to assistive technology', async ({ page }) => {
+test('progress bar and verdicts are exposed to assistive technology', async ({ page }) => {
   await open(page, 'light');
   const panel = page.locator('section.panel').first();
   const progress = panel.getByRole('progressbar');
   await expect(progress).toHaveAttribute('aria-valuenow', '6');
   await expect(progress).toHaveAttribute('aria-valuemax', '14');
-  for (const word of ['Oui', 'Oui, mais juste', 'Non'])
+  for (const word of ['Oui', 'Non'])
     await expect(panel.getByRole('group', { name: word, exact: true })).toBeVisible();
-  await expect(panel.getByRole('img', { name: /Deux courbes/ })).toBeVisible();
 });
 
 test('a negative amount is never signalled by colour alone: a real minus and a spoken form', async ({
@@ -184,9 +183,9 @@ test('a negative amount is never signalled by colour alone: a real minus and a s
 }) => {
   await open(page, 'light');
   const panel = page.locator('section.panel').first();
-  const verdict = panel.getByRole('group', { name: 'Non', exact: true });
-  await expect(verdict).toContainText('−');
-  await expect(verdict).toContainText('moins 280');
+  const amount = panel.locator('.hero').nth(1);
+  await expect(amount).toContainText('−');
+  await expect(amount).toContainText('moins 280');
   await expect(panel.getByText('Mois à risque').first()).toBeVisible();
 });
 
@@ -206,22 +205,6 @@ test('narrow phone (320 px) at 125 % text: nothing overflows sideways', async ({
       ).length,
   );
   expect(tooWide).toBe(0);
-});
-
-test('curve markers keep their round shape and stay inside the drawing at any width', async ({
-  page,
-}) => {
-  for (const width of [320, 390, 430]) {
-    await page.setViewportSize({ width, height: 800 });
-    await open(page, 'light');
-    const box = await page
-      .locator('section.panel')
-      .first()
-      .locator('svg[role=img] circle')
-      .first()
-      .boundingBox();
-    expect(box!.width).toBeCloseTo(box!.height, 0);
-  }
 });
 
 test('the keypad can type cents when the decimal key is shown, and the system keyboard stays closed', async ({

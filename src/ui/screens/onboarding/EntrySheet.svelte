@@ -29,7 +29,7 @@
   interface Props {
     open: boolean;
     /** What is being edited: an income, a fixed charge or a monthly envelope (no day, no periodicity). */
-    kind: 'income' | 'charge' | 'variable';
+    kind: 'income' | 'charge';
     title: string;
     /** Free entries have an editable label; template entries keep theirs. */
     labelEditable: boolean;
@@ -90,7 +90,7 @@
 
   const amount = $derived(textToUnits(amountText, currency.exponent));
   const tooLarge = $derived(amount !== undefined && amount > 0 && !okAmount(amount));
-  const monthRequired = $derived(kind !== 'variable' && periodicity !== 'monthly');
+  const monthRequired = $derived(periodicity !== 'monthly');
   const monthText = (m: number) => monthName(`2000-${String(m).padStart(2, '0')}`, uiLocale());
   const valid = $derived(
     label.trim() !== '' &&
@@ -125,29 +125,25 @@
       <Field label={t('onboarding.entry.label')} bind:value={label} />
     {/if}
     <MoneyField
-      label={kind === 'variable'
-        ? t('onboarding.entry.amountPerMonth')
-        : t('onboarding.entry.amount')}
+      label={t('onboarding.entry.amount')}
       bind:value={amountText}
       currencySymbol={currencySymbol(currency, locale)}
       variant="compact"
     />
     {#if tooLarge}<p class="error" role="alert">{t('onboarding.entry.amountTooLarge')}</p>{/if}
-    {#if kind !== 'variable'}
-      <DayGrid
-        label={kind === 'income' ? t('onboarding.entry.incomeDay') : t('onboarding.entry.day')}
-        bind:value={day}
-      />
-      <Segmented
-        label={t('onboarding.entry.periodicity')}
-        bind:value={periodicity}
-        options={[
-          { value: 'monthly', label: t('onboarding.entry.monthly') },
-          { value: 'quarterly', label: t('onboarding.entry.quarterly') },
-          { value: 'yearly', label: t('onboarding.entry.yearly') },
-        ]}
-      />
-    {/if}
+    <DayGrid
+      label={kind === 'income' ? t('onboarding.entry.incomeDay') : t('onboarding.entry.day')}
+      bind:value={day}
+    />
+    <Segmented
+      label={t('onboarding.entry.periodicity')}
+      bind:value={periodicity}
+      options={[
+        { value: 'monthly', label: t('onboarding.entry.monthly') },
+        { value: 'quarterly', label: t('onboarding.entry.quarterly') },
+        { value: 'yearly', label: t('onboarding.entry.yearly') },
+      ]}
+    />
     {#if monthRequired}
       <PickerField
         label={t('onboarding.entry.dueMonth')}

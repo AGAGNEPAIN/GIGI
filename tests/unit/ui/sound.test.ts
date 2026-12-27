@@ -19,7 +19,6 @@ const ALL: CueName[] = [
   'delete',
   'error',
   'verdictYes',
-  'verdictTight',
   'verdictNo',
   'unlock',
   'scrub',

@@ -44,7 +44,7 @@ const built = (screen: string, path: string, seed = 'fiction'): FlowScreen => ({
 /** One entry per node id of the flows. A screen group replaces its entries with `implemented: true` ones. */
 export const FLOW_MAP: Record<string, FlowScreen> = {
   // Group 1 — first launch / onboarding (src/ui/screens/onboarding): the funnel is welcome, balance, income, fixed charges,
-  // living envelope, review; language, lock, loans, annuals, sharing and reminder are annexes opened from the review.
+  // review; language, lock, loans, annuals, sharing and reminder are annexes opened from the review.
   ViveOnboardingAccueil: done('Welcome', '/start', 'none'),
   OnboardingReprise: done('ResumeDraft', '/start', 'draft'),
   OnboardingBienvenue1: done('Intro1', '/onboarding/intro/1', 'none'),
@@ -61,7 +61,6 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   OnboardingPrets: done('OnboardingLoans', '/onboarding/loans', 'onboarding-loans'),
   OnboardingAnnuels: done('OnboardingAnnual', '/onboarding/annual', 'draft'),
   OnboardingPartage: done('OnboardingSharing', '/onboarding/sharing', 'draft'),
-  OnboardingNonSuivies: done('OnboardingProvision', '/onboarding/provision', 'onboarding-living'),
   OnboardingRappel: done('OnboardingReminder', '/onboarding/reminder', 'draft'),
   OnboardingVerification: done('OnboardingReview', '/onboarding/review', 'draft'),
 
@@ -96,19 +95,18 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   ViveScenarios: built('Scenarios', '/settings/scenarios', 'transfer-settings'),
   ViveScenarioNouveau: built(
     'ScenarioForm',
-    `/settings/scenarios/new?name=${encodeURIComponent('Sans voiture')}&remove=car,fuel`,
+    `/settings/scenarios/new?name=${encodeURIComponent('Sans voiture')}&remove=car`,
     'transfer-settings-scenario-form',
   ),
 
-  // Group 3 — home, checkpoint, simulate, curve (src/ui/screens/home-checkpoint-simulate)
+  // Group 3 — home, checkpoint, simulate, month detail (src/ui/screens/home-checkpoint-simulate)
   // The states come from the data (seeds) and from real inputs (`amount` in minor units, `date`), never from flags.
   PisteVive: { screen: 'Home', path: '/home', seed: 'fiction', implemented: true },
-  // "fiction-overdraft" (src/ui/screens/home-checkpoint-simulate/seeds.ts): low balance, the end of the month is below zero.
+  // "fiction-short-month" (src/ui/screens/home-checkpoint-simulate/seeds.ts): October 2027 does not cover its charges.
   ViveAccueilRisque: {
     screen: 'Home',
     path: '/home',
-    seed: 'fiction-overdraft',
-    today: '2026-11-20',
+    seed: 'fiction-short-month',
     implemented: true,
   },
   ViveAccueilBandeaux: {
@@ -117,26 +115,11 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
     seed: 'fiction-banners',
     implemented: true,
   },
-  ViveAccueilPremier: {
-    screen: 'Home',
-    path: '/home',
-    seed: 'fiction-no-provision',
-    implemented: true,
-  },
   ViveAujourdhui: { screen: 'Today', path: '/today', seed: 'fiction', implemented: true },
-  // The curve lists "Novembre 2026" only when that month is at risk: it needs the overdraft data.
-  ViveCourbe: {
-    screen: 'Curve',
-    path: '/curve',
-    seed: 'fiction-overdraft',
-    today: '2026-11-20',
-    implemented: true,
-  },
   ViveMoisRisque: {
-    screen: 'RiskyMonth',
-    path: '/risky-month/2026-11',
-    seed: 'fiction-overdraft',
-    today: '2026-11-20',
+    screen: 'MonthDetail',
+    path: '/month/2027-10',
+    seed: 'fiction-short-month',
     implemented: true,
   },
   ViveMajSolde: {
@@ -155,13 +138,6 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
       },
     },
   },
-  // Three days after the previous balance (15 Nov): the form shows the "recent" message.
-  ViveMajSoldeRecent: {
-    screen: 'Checkpoint',
-    path: '/checkpoint?amount=118450&date=2026-11-18',
-    seed: 'fiction',
-    implemented: true,
-  },
   ViveConfirmer: {
     screen: 'ConfirmBalance',
     path: '/checkpoint/confirm?amount=1184000&date=2026-11-28',
@@ -174,34 +150,22 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
     seed: 'fiction',
     implemented: true,
   },
-  // With the fiction data 300 € is "yes", 600 € is "tight" and 700 € is "no" (tests/unit/screens/home-checkpoint-simulate).
+  // With the fiction data 2,590 € are left until 28 Dec: 300 € is "yes" and 3,000 € is "no" (tests/unit/screens/home-checkpoint-simulate).
   ViveSimulerOui: {
     screen: 'Simulate',
-    path: '/simulate?amount=30000&date=2026-11-20',
-    seed: 'fiction',
-    implemented: true,
-  },
-  ViveSimulerJuste: {
-    screen: 'Simulate',
-    path: '/simulate?amount=60000&date=2026-11-20',
+    path: '/simulate?amount=30000&date=2026-11-28',
     seed: 'fiction',
     implemented: true,
   },
   ViveSimulerNon: {
     screen: 'Simulate',
-    path: '/simulate?amount=70000&date=2026-11-20',
+    path: '/simulate?amount=300000&date=2026-11-28',
     seed: 'fiction',
-    implemented: true,
-  },
-  ViveSimulerSansProvision: {
-    screen: 'Simulate',
-    path: '/simulate?amount=60000&date=2026-11-20',
-    seed: 'fiction-no-provision',
     implemented: true,
   },
   ViveSimulerEtaler: {
     screen: 'SimulateSpread',
-    path: '/simulate/spread?amount=79100&date=2026-11-20',
+    path: '/simulate/spread?amount=300000&date=2026-11-28',
     seed: 'fiction',
     implemented: true,
   },
@@ -211,17 +175,13 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   ViveNouveauPoste: {
     ...built('NewItem', '/items/new'),
     edgeOverrides: {
-      'Annuler→ViveSimulerNon': { path: '/items/new?from=simulate&amount=70000&date=2026-11-20' },
+      'Annuler→ViveSimulerNon': { path: '/items/new?from=simulate&amount=300000&date=2026-11-28' },
     },
   },
   ViveFichePoste: built('ItemForm', '/items/rent', 'items-form'),
   ViveFichePonctuel: built(
     'ItemForm',
     '/items/new/one-off?label=Réparation voiture&category=Transport&amount=45000&date=2026-12-12',
-  ),
-  ViveFicheVariable: built(
-    'ItemForm',
-    '/items/new/variable?label=Courses&category=Alimentation&amount=25000&date=2026-12-01',
   ),
   ViveFicheEpargne: built(
     'ItemForm',

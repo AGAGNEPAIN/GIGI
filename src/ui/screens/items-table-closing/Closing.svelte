@@ -49,8 +49,8 @@
     if (view?.closed && !leaving) router.replace(`/closing/${month}/done`);
   });
 
-  const signed = (units: number, kind: string) =>
-    formatAmount(units, currency, locale, { signed: kind === 'income' });
+  const signed = (units: number, key: string) =>
+    formatAmount(units, currency, locale, { signed: key === 'income' });
 
   async function confirm() {
     const target = month;
@@ -98,15 +98,17 @@
         </thead>
         <tbody>
           {#each view.rows as row (row.key)}
-            <tr class:final={row.kind === 'final'}>
+            <tr class:final={row.key === 'living'}>
               <th scope="row" class="first">{rowLabel(row.key)}</th>
-              <td class="num">{signed(row.planned, row.kind)}</td>
+              <td class="num">
+                {row.planned === undefined ? '' : signed(row.planned, row.key)}
+              </td>
               <td
                 class="num"
-                class:changed={row.actual !== row.planned}
-                class:long={row.kind === 'final' && signed(row.actual, row.kind).length > 7}
+                class:changed={row.planned !== undefined && row.actual !== row.planned}
+                class:long={row.key === 'living' && signed(row.actual, row.key).length > 7}
               >
-                {signed(row.actual, row.kind)}
+                {signed(row.actual, row.key)}
               </td>
             </tr>
           {/each}
@@ -114,12 +116,7 @@
       </table>
     </div>
 
-    {#if view.untrackedPerDay > 0}
-      <div class="perday">
-        <span class="big">{formatAmount(view.untrackedPerDay, currency, locale)}</span>
-        <span>{mt('closing.perDay')}</span>
-      </div>
-    {/if}
+    {#if view.daily === undefined}<div class="unknown">{mt('closing.unknown')}</div>{/if}
     <div class="warning">{mt('closing.warning')}</div>
     {#if blockText}<div class="error" role="status">{blockText}</div>{/if}
     {#if failed}<div class="error" role="alert">{mt('closing.error')}</div>{/if}
@@ -277,7 +274,7 @@
     font-size: 1.375rem;
     font-weight: 700;
   }
-  /* A long final balance ("2 810,05 €") would overflow its 92 px column at 22 px: it shrinks instead, to 16 px so that
+  /* A long amount ("2 810,05 €") would overflow its 92 px column at 22 px: it shrinks instead, to 16 px so that
      it keeps about 10 px from the planned amount (17 px left 4 px). */
   tr.final td.num.long:last-child {
     font-size: 1rem;
@@ -293,22 +290,14 @@
     font-size: 0.8125rem;
     font-weight: 600;
   }
-  .perday {
+  .unknown {
     background: var(--card);
     border: var(--border);
     border-radius: 1rem;
     padding: 0.625rem 0.875rem;
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
     font-size: 0.875rem;
     font-weight: 500;
     line-height: 1.35;
-  }
-  .big {
-    font-size: 1.375rem;
-    font-weight: 700;
-    white-space: nowrap;
   }
   .warning {
     background: var(--card);

@@ -8,7 +8,7 @@ import {
 } from '../../../../src/ui/screens/transfer-settings/demo-files';
 import { guessMapping } from '../../../../src/ui/screens/transfer-settings/import/import-model';
 import { dayText } from '../../../../src/ui/screens/transfer-settings/ui/day-text';
-import { formLowPoint } from '../../../../src/ui/screens/transfer-settings/scenarios/scenario-model';
+import { formLiving } from '../../../../src/ui/screens/transfer-settings/scenarios/scenario-model';
 import {
   transferSettingsEventFormSeed,
   transferSettingsMenuSeed,
@@ -68,12 +68,14 @@ describe('seeds of the screens that list only some items', () => {
     expect(validateBudgetData(data)).toEqual([]);
   });
 
-  it('the new-scenario seed lists car insurance, fuel and subscriptions and gives 410 without the car', () => {
-    const { data } = transferSettingsScenarioFormSeed();
-    expect(data.items.map((i) => i.id)).toEqual(['car', 'fuel', 'subs']);
+  it('the new-scenario seed lists car insurance, internet and subscriptions, and shows what the car costs a month', () => {
+    const { data, today } = transferSettingsScenarioFormSeed();
+    expect(data.items.map((i) => i.id)).toEqual(['car', 'internet', 'subs']);
     expect(validateBudgetData(data)).toEqual([]);
-    const low = formLowPoint(data, { name: 'Sans voiture', remove: ['car', 'fuel'], changes: [] });
-    expect(low).toBe(41000);
+    const living = (remove: string[]) =>
+      formLiving(data, { name: 'x', remove, changes: [] }, today);
+    expect(living([])).toBe(230500);
+    expect(living(['car'])).toBe(234500);
   });
 
   it('the settings menu seed has one income, three events (two on), three scenarios and an old backup', () => {

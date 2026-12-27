@@ -4,15 +4,16 @@
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import { Button, Card, Icon, Sheet } from '../../components';
-  import ProgressBar from '../../components/ProgressBar.svelte';
   import Amount from '../../components/Amount.svelte';
-  import { amountForScreenReader, formatAmount } from '../../format';
+  import { formatAmount } from '../../format';
   import { formatDay, formatDayWithYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import { burst, cue, pop } from '../../feedback';
   import ActionIcon from './ActionIcon.svelte';
   import { deleteCheckpoint } from './checkpoint-actions';
-  import { historyRows, savedModel } from './checkpoint-model';
+  import { historyRows, savedCheckpoint } from './checkpoint-model';
+  import { livingView } from './living-model';
+  import LivingHero from './LivingHero.svelte';
   import { spokenDay } from './text';
 
   const app = getApp();
@@ -21,13 +22,14 @@
   const negativeWord = $derived(t('common.negativeWord'));
   // The balance just saved comes from the query (`id`); without it, the latest one.
   const savedId = untrack(() => router.query.id);
-  const model = $derived(data ? savedModel(data, savedId) : undefined);
+  const saved = $derived(data ? savedCheckpoint(data, savedId) : undefined);
+  const living = $derived(data ? livingView(data, app.today) : undefined);
   const rows = $derived(data ? historyRows(data) : []);
   const onlyOne = $derived(rows.length <= 1);
 
   // The balance just saved was deleted (here or elsewhere): there is nothing left to describe, go back home.
   $effect(() => {
-    if (data && !model) router.replace('/home');
+    if (data && !saved) router.replace('/home');
   });
 
   let checkEl: HTMLElement | undefined = $state();
@@ -49,10 +51,10 @@
   }
 </script>
 
-<ScreenFrame screen="CheckpointSaved" state={model?.feedback.kind ?? 'empty'} gap={1} top={2.5}>
+<ScreenFrame screen="CheckpointSaved" state={saved ? 'saved' : 'empty'} gap={1} top={2.5}>
   {#snippet footer()}
     <div class="actions">
-      <Button size="lg" onclick={() => router.go('/home')}>{t('hcs.saved.forecast')}</Button>
+      <Button size="lg" onclick={() => router.go('/home')}>{t('hcs.saved.home')}</Button>
     </div>
   {/snippet}
   <div class="head">
@@ -60,95 +62,25 @@
       <Icon name="check" size={30} stroke={3} />
     </span>
     <h1>{t('hcs.saved.title')}</h1>
-    {#if model}
+    {#if saved}
       <p class="summary">
         {t('hcs.saved.summary', {
-          amount: formatAmount(model.saved.amount, currency, 'fr-FR', { decimals: false }),
-          date: formatDay(model.saved.date),
+          amount: formatAmount(saved.amount, currency, 'fr-FR', { decimals: false }),
+          date: formatDay(saved.date),
         })}
       </p>
     {/if}
   </div>
 
-  {#if model}
-    <Card tone="yellow" radius={26} shadow={5} padding="1rem 1.25rem" element="section">
-      <div class="learned">
-        <h2>{t('hcs.saved.learned')}</h2>
-        {#if model.feedback.kind === 'envelope'}
-          {@const s = model.feedback.status}
-          {@const over = s.remaining < 0}
-          <span class="sr">
-            {t('hcs.saved.envelopeSpoken', {
-              spent: amountForScreenReader(s.spent, currency, negativeWord),
-              budget: amountForScreenReader(s.budget, currency, negativeWord),
-              state: over ? t('hcs.saved.envelopeOver') : t('hcs.saved.envelopeLeft'),
-              left: amountForScreenReader(Math.abs(s.remaining), currency, negativeWord),
-            })}
-          </span>
-          <div aria-hidden="true" class="envelope" class:over>
-            <p class="strong">
-              {t('hcs.saved.envelopeSpent', {
-                spent: formatAmount(s.spent, currency, 'fr-FR', { decimals: false }),
-                budget: formatAmount(s.budget, currency, 'fr-FR', { decimals: false }),
-              })}
-            </p>
-            <ProgressBar label={t('hcs.saved.envelopeBar')} value={s.spent} max={s.budget} />
-            <div class="rate">
-              <span class="unit">
-                {over ? t('hcs.saved.envelopeOver') : t('hcs.saved.envelopeLeft')}
-              </span>
-              <span class="big">
-                <Amount units={Math.abs(s.remaining)} {currency} {negativeWord} />
-              </span>
-            </div>
-            {#if !over && s.daysLeft > 0}
-              <p>
-                {s.daysLeft === 1
-                  ? t('hcs.saved.envelopeDay')
-                  : t('hcs.saved.envelopeDays', { count: s.daysLeft })}
-                · {t('hcs.saved.envelopePerDay', {
-                  amount: formatAmount(
-                    Math.round(s.perDay / 10 ** currency.exponent) * 10 ** currency.exponent,
-                    currency,
-                    'fr-FR',
-                    {
-                      decimals: false,
-                    },
-                  ),
-                })}
-              </p>
-            {/if}
-            <p>{t('hcs.saved.envelopeNote')}</p>
-          </div>
-        {:else if model.feedback.kind === 'rate'}
-          <span class="sr">
-            {t('hcs.saved.spoken', {
-              amount: amountForScreenReader(model.feedback.perDay, currency, negativeWord),
-            })}
-          </span>
-          <div class="rate" aria-hidden="true">
-            <span class="big">
-              <Amount units={model.feedback.perDay} {currency} {negativeWord} />
-            </span>
-            <span class="unit">{t('hcs.perDay')}</span>
-          </div>
-          <p aria-hidden="true">{t('hcs.saved.explain')}</p>
-        {:else if model.feedback.kind === 'recent'}
-          <p class="strong">{t('hcs.saved.recentTitle')}</p>
-          <p>{t('hcs.saved.recentBody')}</p>
-        {:else if model.feedback.kind === 'disabled'}
-          <p>{t('hcs.saved.disabled')}</p>
-        {:else}
-          <p>{t('hcs.saved.notEstimated')}</p>
-        {/if}
-        {#if model.exceptional !== undefined}
-          <p>
-            {t('hcs.saved.exceptional', {
-              amount: formatAmount(model.exceptional, currency, 'fr-FR', { decimals: false }),
-            })}
-          </p>
-        {/if}
-      </div>
+  {#if living}
+    <Card
+      tone={living.left < 0 ? 'coral' : 'yellow'}
+      radius={26}
+      shadow={5}
+      padding="1rem 1.25rem"
+      element="section"
+    >
+      <LivingHero {living} {currency} />
     </Card>
   {/if}
 
@@ -239,52 +171,6 @@
     font-weight: 500;
     color: var(--text-secondary);
   }
-  .learned {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .learned h2 {
-    margin: 0;
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-  .learned p {
-    margin: 0;
-    font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.4;
-  }
-  .learned p.strong {
-    font-size: 1.0625rem;
-    font-weight: 700;
-  }
-  .rate {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-  .big {
-    font-size: 3.25rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-  }
-  .unit {
-    font-size: 1.0625rem;
-    font-weight: 600;
-  }
-  .envelope {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .envelope.over :global(.fill) {
-    background: var(--coral);
-  }
-  .envelope .big {
-    font-size: 2.5rem;
-  }
   .history {
     display: flex;
     flex-direction: column;
@@ -358,13 +244,5 @@
     margin: 0;
     font-size: 0.9375rem;
     font-weight: 500;
-  }
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 </style>

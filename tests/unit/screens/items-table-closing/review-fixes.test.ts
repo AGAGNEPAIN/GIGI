@@ -20,8 +20,6 @@ import {
 import {
   closeMonthOf,
   closingBlock,
-  closingView,
-  estimatedDays,
   reopenBlock,
   reopenMonthOf,
 } from '../../../../src/ui/screens/items-table-closing/closing-model';
@@ -248,7 +246,7 @@ describe('table rows', () => {
     expect(view.unlisted.map((i) => i.id)).toEqual(['past', 'old']);
     expect(buildTableView(base, TODAY).unlisted).toEqual([]);
   });
-  it('resolves a row by its block: items only for the fixed and variable blocks', () => {
+  it('resolves a row by its block: items only for the charges', () => {
     // The engine itself cannot keep an item and an income with the same id apart (its lines are keyed by id), so
     // new ids avoid collisions (see newItemId); the table still never reads an income line as an item.
     const view = buildTableView(base, TODAY, 2);
@@ -258,7 +256,7 @@ describe('table rows', () => {
     const fixed = view.blocks.find((b) => b.id === 'fixed')!.rows[0]!;
     expect(fixed.target!('2026-11')).toBe('/items/rent?month=2026-11');
   });
-  it('gives savings their own block, outside the total of the expenses', () => {
+  it('gives savings their own block, outside the charges', () => {
     const data: BudgetData = {
       ...base,
       items: [
@@ -276,16 +274,11 @@ describe('table rows', () => {
       ],
     };
     const view = buildTableView(data, TODAY, 3);
-    expect(view.blocks.map((b) => b.id)).toEqual(['fixed', 'savings', 'variable', 'income']);
+    expect(view.blocks.map((b) => b.id)).toEqual(['fixed', 'savings', 'income']);
     expect(view.blocks[1]!.rows.map((r) => r.label)).toEqual(['Voyage']);
     expect(view.blocks[0]!.rows.map((r) => r.label)).not.toContain('Voyage');
-    // The total is exactly what the fixed and variable blocks show (plus the untracked estimate).
-    const visible = (i: number) =>
-      view.blocks
-        .filter((b) => b.id === 'fixed' || b.id === 'variable')
-        .flatMap((b) => b.rows)
-        .reduce((s, r) => s + (r.values[i] ?? 0), 0);
-    for (let i = 0; i < 3; i++) expect(view.totals[i]).toBe(visible(i));
+    expect(view.charges).toEqual([98500, 98500, 98500]);
+    expect(view.savings).toEqual([10000, 10000, 10000]);
   });
 });
 
@@ -317,36 +310,5 @@ describe('closing guards', () => {
     expect(reopenBlock(data, '2026-10')).toBeUndefined();
     expect(reopenMonthOf(data, '2026-09')).toBe(data);
     expect(reopenMonthOf(data, '2026-10').closedMonths.map((m) => m.month)).toEqual(['2026-09']);
-  });
-});
-
-describe('closed month per-day figure', () => {
-  const later = (closed: BudgetData): BudgetData => ({
-    ...closed,
-    checkpoints: [
-      ...closed.checkpoints,
-      { id: 'cp-late', date: '2026-10-28', amount: 90000 },
-      { id: 'cp-dec', date: '2026-12-05', amount: 80000 },
-    ],
-  });
-  it('closing records the days that carried the estimate, and the view reads them', () => {
-    const open = fictionalBudget();
-    const days = estimatedDays(open, '2026-10');
-    const closed = closeMonthOf(open, '2026-10');
-    expect(closed.closedMonths[0]!.closedDays).toBe(days);
-    const before = closingView(closed, '2026-10');
-    expect(before.untrackedPerDay).toBe(3300);
-    // Checkpoints added later do not move the figure of a closed month.
-    expect(closingView(later(closed), '2026-10').untrackedPerDay).toBe(before.untrackedPerDay);
-  });
-  it('a month closed without the field falls back to the live estimate', () => {
-    const closed = closeMonth(fictionalBudget(), '2026-10');
-    expect(closed.closedMonths[0]!.closedDays).toBeUndefined();
-    const before = closingView(closed, '2026-10');
-    expect(closingView(later(closed), '2026-10').untrackedPerDay).not.toBe(before.untrackedPerDay);
-  });
-  it('is zero when no day carried an estimate', () => {
-    const closed = closeMonth(fictionalBudget(), '2026-10', 0);
-    expect(closingView(closed, '2026-10').untrackedPerDay).toBe(0);
   });
 });

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyScenario,
-  compareScenarios,
+  balanceAt,
+  livingNow,
+  monthsAhead,
   occurrencesBetween,
   type BudgetData,
 } from '../../../src/engine';
@@ -51,28 +53,17 @@ describe('scenarios (v1)', () => {
     );
     expect(o.map((x) => x.amount)).toEqual([cents(800), cents(950)]);
   });
-  it('a scenario does not change the measured past rate, only the future', () => {
+  it('a scenario changes the months to come, not the past', () => {
     const d = datasetA();
-    const r = compareScenarios(d, [
-      { id: 'ref', name: 'Current budget', remove: [], changes: [] },
-      { id: 'nocar', name: 'No car', remove: ['car', 'fuel'], changes: [] },
-    ]);
-    expect(r.find((x) => x.id === 'nocar')!.lowPoint!.balance).toBeGreaterThan(
-      r.find((x) => x.id === 'ref')!.lowPoint!.balance,
-    );
-  });
-  it('compares scenarios by their low point', () => {
-    const r = compareScenarios(datasetA(), [
-      { id: 'ref', name: 'Current budget', remove: [], changes: [] },
-      {
-        id: 'rent',
-        name: 'Rent at 1,200',
-        remove: [],
-        changes: [{ itemId: 'rent', amount: cents(1200), effectiveFrom: '2026-12-01' }],
-      },
-    ]);
-    const low = Object.fromEntries(r.map((x) => [x.id, x.lowPoint!.balance]));
-    expect(low.rent!).toBeLessThan(low.ref!);
+    const rent = applyScenario(d, {
+      id: 'rent',
+      name: 'Rent at 1,200',
+      remove: [],
+      changes: [{ itemId: 'rent', amount: cents(1200), effectiveFrom: '2026-12-01' }],
+    });
+    const left = (x: BudgetData) => monthsAhead(x, livingNow(x, '2026-11-28')!).map((m) => m.left);
+    expect(left(d)[0]! - left(rent)[0]!).toBe(cents(400));
+    expect(balanceAt(rent, '2026-11-01')).toBe(balanceAt(d, '2026-11-01'));
   });
 });
 

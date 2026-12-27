@@ -20,31 +20,21 @@ registerSeed('fiction-closed', () => ({
 }));
 
 /**
- * The fiction data set with a living envelope of 1 500 EUR a month, more than what was spent in October (528 EUR since
- * the balance of 15 Oct): closing October freezes "528 EUR spent on 774,15 EUR". With `fiction-envelope-over` (400 EUR)
- * the same 528 EUR is over the envelope.
- */
-registerSeed('fiction-closing-envelope', () => ({
-  data: { ...fictionalBudget(), budget: { ...fictionalBudget().budget, untrackedMonthly: 150000 } },
-  today: '2026-11-28',
-}));
-
-/**
  * The fiction data set seen from February 2027, with October, November, December 2026 and January 2027 closed
- * (real groceries amounts, so the frozen figures differ from the plan): closed months across a year boundary.
+ * (real power bills, so the frozen figures differ from the plan): closed months across a year boundary.
  */
 registerSeed('table-closed-years', () => {
   let data: BudgetData = fictionalBudget();
-  const groceries = { '2026-10': 26800, '2026-11': 24100, '2026-12': 31900, '2027-01': 27250 };
+  const bills = { '2026-10': 8800, '2026-11': 9400, '2026-12': 11900, '2027-01': 12250 };
   data = {
     ...data,
-    actuals: Object.entries(groceries).map(([month, amount]) => ({
-      itemId: 'groceries',
+    actuals: Object.entries(bills).map(([month, amount]) => ({
+      itemId: 'power',
       month,
       amount,
     })),
   };
-  for (const month of Object.keys(groceries)) data = closeMonth(data, month);
+  for (const month of Object.keys(bills)) data = closeMonth(data, month);
   return { data, today: '2027-02-10' };
 });
 
@@ -99,7 +89,6 @@ const patterns: RouteDef[] = [
   { path: '/items/new', screen: 'NewItem', component: NewItem },
   { path: '/items/new/recurring', screen: 'ItemForm', component: ItemForm },
   { path: '/items/new/one-off', screen: 'ItemForm', component: ItemForm },
-  { path: '/items/new/variable', screen: 'ItemForm', component: ItemForm },
   { path: '/items/new/savings', screen: 'ItemForm', component: ItemForm },
   { path: '/items/:id', screen: 'ItemForm', component: ItemForm },
   { path: '/closing/:month', screen: 'Closing', component: Closing },
@@ -122,7 +111,6 @@ const OWNED = [
   'ViveNouveauPoste',
   'ViveFichePoste',
   'ViveFichePonctuel',
-  'ViveFicheVariable',
   'ViveFicheEpargne',
   'ViveCloture',
   'ViveClotureConfirmee',

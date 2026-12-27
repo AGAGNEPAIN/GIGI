@@ -59,7 +59,7 @@ describe('coherence checks', () => {
     const big = { ...d, items: [...d.items, item('car', 'Transport', 300000)] };
     const c = checkBudget(big).find((x) => x.code === 'charges-exceed-income')!;
     expect(c.income).toBe(240000);
-    expect(c.charges).toBe(98500 + 31000 + 300000);
+    expect(c.charges).toBe(98500 + 300000);
   });
   it('does not count one-off or spread items in a typical month', () => {
     const d = fictionalBudget();
@@ -105,21 +105,26 @@ describe('coherence checks', () => {
       'amount-outlier',
     );
   });
-  it('shows a negative projection as information with the lowest day', () => {
+  it('reports the months whose income does not cover the charges and the savings', () => {
     const d = fictionalBudget();
-    const poor = { ...d, checkpoints: [{ id: 'a', date: '2026-11-15', amount: 5000 }] };
-    const c = checkBudget(poor).find((x) => x.code === 'negative-projection')!;
-    expect(c.balance).toBeLessThan(0);
-    expect(c.date! >= '2026-11-15').toBe(true);
-    expect(c.months).toBeGreaterThanOrEqual(1);
+    const tax = item('tax', 'Taxes', 150000, { periodicity: 'yearly', start: '2027-03-05' });
+    const c = checkBudget({ ...d, items: [...d.items, tax] }).find((x) => x.code === 'month-short');
+    expect(c).toMatchObject({ month: '2027-03', missing: 8500, months: 1 });
+  });
+  it('reports money missing before the next pay first, without a month', () => {
+    const d = fictionalBudget();
+    const poor = { ...d, checkpoints: [{ id: 'a', date: '2026-11-15', amount: 1000 }] };
+    const c = checkBudget(poor).find((x) => x.code === 'month-short')!;
+    expect(c).toMatchObject({ missing: 1500, months: 1 });
+    expect(c.month).toBeUndefined();
   });
   it('uses the safety threshold of the budget', () => {
     const d = fictionalBudget();
     const tight = { ...d, budget: { ...d.budget, minBalance: 10_000_000 } };
-    expect(codes(tight)).toContain('negative-projection');
+    expect(codes(tight)).toContain('month-short');
   });
-  it('skips the projection without a checkpoint', () => {
+  it('looks at no month without a checkpoint', () => {
     const d = { ...fictionalBudget(), checkpoints: [] };
-    expect(codes(d)).not.toContain('negative-projection');
+    expect(codes(d)).not.toContain('month-short');
   });
 });

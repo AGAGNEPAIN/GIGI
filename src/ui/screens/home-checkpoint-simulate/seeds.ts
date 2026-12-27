@@ -1,32 +1,26 @@
-import { expectedBalance, type BudgetData } from '../../../engine';
-import { fictionalBudget, fictionalBudgetWithoutProvision } from '../../../demo/fiction';
+import type { BudgetData, Day, Item } from '../../../engine';
+import { fictionalBudget } from '../../../demo/fiction';
 import { registerSeed } from '../../app/seeds';
 
-/** Day used by the overdraft seed: five days after the last balance, before the end of the month. */
+/** Day used by the "money is missing" seed: five days after the last balance, before the pay. */
 export const OVERDRAFT_TODAY = '2026-11-20';
 
 /**
- * The fictional budget with a low balance (100 € on 15 Nov) and the salary (3,000 €) on the 1st, so the
- * projected balance at the end of the month is below zero ("Découvert prévu avant le salaire du 1er déc.") and
- * only November is at risk. The earlier balance is tuned like in the fiction data, so the untracked-spending rate
- * stays 33 € per day. Nothing here is a result: the screens compute every figure with the engine.
+ * The fictional budget with 10 € on 15 Nov and the salary (3,000 €) on the 1st: the subscriptions of 20 Nov (25 €) do
+ * not fit before the pay ("Il vous manque 15 €").
  */
 export function overdraftBudget(): BudgetData {
   const base = fictionalBudget();
-  const incomes = base.incomes.map((i) =>
-    i.id === 'salary'
-      ? { ...i, dayOfMonth: 1, versions: [{ effectiveFrom: '2026-01-01', amount: 300000 }] }
-      : i,
-  );
-  const bare: BudgetData = { ...base, incomes, checkpoints: [] };
-  const lowBalance = 10000;
-  const base0 = expectedBalance(bare, '2026-10-15', 0, '2026-11-15');
-  const earlier = lowBalance + 3300 * 31 - base0;
   return {
-    ...bare,
+    ...base,
+    incomes: base.incomes.map((i) =>
+      i.id === 'salary'
+        ? { ...i, dayOfMonth: 1, versions: [{ effectiveFrom: '2026-01-01', amount: 300000 }] }
+        : i,
+    ),
     checkpoints: [
-      { id: 'cp-oct', date: '2026-10-15', amount: earlier },
-      { id: 'cp-nov', date: '2026-11-15', amount: lowBalance },
+      { id: 'cp-oct', date: '2026-10-15', amount: 120000 },
+      { id: 'cp-nov', date: '2026-11-15', amount: 1000 },
     ],
   };
 }
@@ -40,20 +34,12 @@ registerSeed('fiction-overdraft', () => ({ data: overdraftBudget(), today: OVERD
 
 /**
  * The fictional budget whose last balance (1,200 EUR on 18 Oct) is 41 days old on 28 Nov, with the last backup 34 days
- * old (25 Oct): the home screen shows both reminder banners while still being in November. The earlier balance is
- * tuned so the untracked-spending rate stays 33 EUR per day.
+ * old (25 Oct): the home screen shows both reminder banners.
  */
 export function staleBannersBudget(): BudgetData {
-  const base = fictionalBudget();
-  const bare: BudgetData = { ...base, checkpoints: [] };
-  const base0 = expectedBalance(bare, '2026-09-18', 0, '2026-10-18');
-  const earlier = 120000 + 3300 * 30 - base0;
   return {
-    ...bare,
-    checkpoints: [
-      { id: 'cp-sep', date: '2026-09-18', amount: earlier },
-      { id: 'cp-oct', date: '2026-10-18', amount: 120000 },
-    ],
+    ...fictionalBudget(),
+    checkpoints: [{ id: 'cp-oct', date: '2026-10-18', amount: 120000 }],
   };
 }
 
@@ -63,28 +49,46 @@ registerSeed('fiction-banners', () => ({
   settings: { lastBackupDay: '2026-10-25' },
 }));
 
-/** The fictional budget with a salary of 2,150 from December on: a little less is left each month, then overdrafts. */
-export function fallingBudget(): BudgetData {
+/** The fictional budget with savings (400 a month) and two yearly expenses: a tighter March and an October at risk. */
+export function shortMonthBudget(): BudgetData {
   const base = fictionalBudget();
+  const rent = base.items[0]!;
+  const yearly = (id: string, label: string, start: Day, amount: number): Item => ({
+    ...rent,
+    id,
+    label,
+    periodicity: 'yearly',
+    dayOfMonth: Number(start.slice(8)),
+    start,
+    versions: [{ effectiveFrom: start, amount }],
+  });
   return {
     ...base,
-    incomes: base.incomes.map((i) =>
-      i.id === 'salary'
-        ? { ...i, versions: [...i.versions, { effectiveFrom: '2026-12-01', amount: 215000 }] }
-        : i,
-    ),
+    items: [
+      ...base.items,
+      {
+        ...rent,
+        id: 'savings',
+        label: 'Épargne',
+        category: 'Épargne',
+        type: 'savings',
+        dayOfMonth: 2,
+        versions: [{ effectiveFrom: '2026-01-01', amount: 40000 }],
+      },
+      yearly('car-check', 'Révision voiture', '2027-03-15', 30000),
+      yearly('property-tax', 'Taxe foncière', '2027-10-15', 120000),
+    ],
   };
 }
 
-registerSeed('fiction-falling', () => ({ data: fallingBudget(), today: '2026-11-28' }));
+registerSeed('fiction-short-month', () => ({ data: shortMonthBudget(), today: '2026-11-28' }));
 
 /**
  * A salary of 2,700 on the 31st with the month starting on the 31st, and 200 on 29 Nov 2026, the last day before the
- * November salary (paid on the 30th in a 30-day month). The balance at the end of the budget period is the one just
- * before the salary: 200, not 2,900.
+ * November salary (paid on the 30th in a 30-day month).
  */
 export function salaryOn31Budget(): BudgetData {
-  const base = fictionalBudgetWithoutProvision();
+  const base = fictionalBudget();
   return {
     ...base,
     budget: { ...base.budget, periodStartDay: 31 },

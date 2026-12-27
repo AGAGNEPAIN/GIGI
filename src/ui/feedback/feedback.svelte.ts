@@ -45,7 +45,6 @@ const HAPTICS: Partial<Record<CueName, number | number[]>> = {
   delete: 24,
   error: [30, 50, 30],
   verdictYes: [10, 30, 14],
-  verdictTight: [14, 40, 14],
   verdictNo: [40, 40, 40],
   unlock: [10, 30, 14],
 };
@@ -69,7 +68,6 @@ const PRIORITY: Record<CueName, number> = {
   delete: 3,
   error: 3,
   verdictYes: 3,
-  verdictTight: 3,
   verdictNo: 3,
   unlock: 3,
   fanfare: 4,

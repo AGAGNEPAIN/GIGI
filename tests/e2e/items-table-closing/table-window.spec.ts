@@ -50,9 +50,7 @@ test('going back reveals the closed months with their badge and the years at the
   await expect(closed.first()).toContainText('Oct.');
   await expect(closed.last()).toContainText('Janv.');
   await expect(page.getByRole('columnheader', { name: /^Août 2026/ })).toContainText('Réel');
-  await expect(
-    page.getByRole('button', { name: /Courses, Décembre 2026 : 319\s€, Clôturé$/ }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /Loyer.*Décembre 2026.*Clôturé$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Loyer.*Janvier 2027.*Clôturé$/ })).toBeVisible();
   await expect(page.getByTestId('table-range')).toContainText('août 2026');
 });

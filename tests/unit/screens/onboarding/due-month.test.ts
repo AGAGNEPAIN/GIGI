@@ -1,7 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
-  dailyRate,
   monthIndex,
   monthOf,
   occurrencesBetween,
@@ -171,29 +170,6 @@ describe('due month of quarterly and yearly entries', () => {
     const data = buildBudget(s, TODAY);
     expect(data.items.find((i) => i.id === 'ins')).toBeUndefined();
     expect(validateBudgetData(data)).toEqual([]);
-  });
-
-  describe('provision estimate', () => {
-    const earlierState = (s: OnboardingState): OnboardingState => ({
-      ...s,
-      earlier: { amount: 100000, date: '2026-10-20' },
-    });
-    it('is not lowered by a yearly charge due in March (window in November)', () => {
-      const without = dailyRate(buildBudget(earlierState(baseState()), TODAY));
-      const withMarch = dailyRate(
-        buildBudget(earlierState(withCharge(baseState(), 'yearly', 3, 15)), TODAY),
-      );
-      expect(withMarch.active).toBe(true);
-      expect(withMarch.rate).toBe(without.rate);
-    });
-    it('counts a yearly charge due inside the window', () => {
-      const without = dailyRate(buildBudget(earlierState(baseState()), TODAY));
-      const inWindow = dailyRate(
-        buildBudget(earlierState(withCharge(baseState(), 'yearly', 11, 15)), TODAY),
-      );
-      // The 600 euros paid on 15 November are expected, so less spending is left unexplained.
-      expect(inWindow.rate).toBeLessThan(without.rate);
-    });
   });
 
   describe('existing budget', () => {

@@ -16,9 +16,6 @@
     /** Whether the minus key may produce a negative amount (the minimum balance can be below zero). */
     allowNegative?: boolean;
     onsave: (units: number) => void;
-    /** When given, a secondary button removes the amount. */
-    removeLabel?: string;
-    onremove?: () => void;
     onclose: () => void;
   }
   let {
@@ -29,8 +26,6 @@
     currency,
     allowNegative = false,
     onsave,
-    removeLabel,
-    onremove,
     onclose,
   }: Props = $props();
 
@@ -62,9 +57,6 @@
     onpress={(key) => (text = applyKey(text, key, currency.exponent))}
   />
   <Button disabled={!valid} onclick={() => valid && onsave(units!)}>{m('common.save')}</Button>
-  {#if onremove && removeLabel}
-    <Button variant="secondary" onclick={onremove}>{removeLabel}</Button>
-  {/if}
 </Sheet>
 
 <style>

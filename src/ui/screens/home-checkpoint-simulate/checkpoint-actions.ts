@@ -23,14 +23,13 @@ export async function saveCheckpoint(app: App, entry: BalanceEntry): Promise<str
  * a confirmation. Returns the path of the next screen.
  */
 export async function submitBalance(app: App, entry: BalanceEntry): Promise<string> {
-  const { id, date, amount, exceptional, pending } = entry;
+  const { id, date, amount, pending } = entry;
   if (!app.data) throw new Error('No budget to update');
-  if (assessEntry(app.data, date, amount, id, exceptional, pending).state === 'unusual')
+  if (assessEntry(app.data, date, amount, id, pending).state === 'unusual')
     return withQuery('/checkpoint/confirm', {
       amount,
       date,
       edit: id,
-      exceptional,
       pending: pendingToQuery(awaitedOperations(app.data, date, id), pending),
     });
   const saved = await saveCheckpoint(app, entry);

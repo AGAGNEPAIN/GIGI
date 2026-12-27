@@ -86,11 +86,10 @@ describe('recurrence (F2)', () => {
     expect(o[0]!.month).toBe('2026-03');
     expect(o[9]!.month).toBe('2026-12');
   });
-  it('variable: one envelope per month, no date', () => {
+  it('variable items of older budgets stay in the data and are not counted', () => {
     const d = empty({ items: [item('groceries', 'Groceries', 'variable', cents(250))] });
-    const o = of(d, 'groceries', '2026-03-31');
-    expect(o).toHaveLength(3);
-    expect(o.every((x) => x.date === undefined && x.amount === cents(250))).toBe(true);
+    expect(of(d, 'groceries', '2026-03-31')).toEqual([]);
+    expect(flowBetween(d, '2026-01-01', '2026-12-31').expenses).toBe(0);
   });
   it('sharing: expected reimbursement, prudent rounding, bounded by the sharing dates', () => {
     const d = empty({
@@ -122,26 +121,5 @@ describe('recurrence (F2)', () => {
     });
     expect(flowBetween(d, '2026-06-09', '2026-06-28').income).toBe(cents(2900));
     expect(flowBetween(d, '2026-06-10', '2026-06-28').income).toBe(cents(2400));
-  });
-  it('variable: only the share of the remaining days counts', () => {
-    const d = empty({ items: [item('fuel', 'Fuel', 'variable', cents(60))] });
-    // 15 days (16 to 30 Nov) out of 30: 60 / 30 = 2 per day
-    expect(flowBetween(d, '2026-11-15', '2026-11-30').expenses).toBe(cents(30));
-  });
-});
-
-describe('variable items active for part of a month', () => {
-  it('an item ending mid-month only counts for its active days', () => {
-    const d = empty({
-      items: [item('fuel', 'Fuel', 'variable', cents(60), { end: '2026-11-15' })],
-    });
-    expect(flowBetween(d, '2026-10-31', '2026-11-30').expenses).toBe(cents(30));
-    expect(flowBetween(d, '2026-11-15', '2026-11-30').expenses).toBe(0);
-  });
-  it('an item starting mid-month only counts from its start day', () => {
-    const d = empty({
-      items: [item('fuel', 'Fuel', 'variable', cents(60), { start: '2026-11-16' })],
-    });
-    expect(flowBetween(d, '2026-10-31', '2026-11-30').expenses).toBe(cents(30));
   });
 });

@@ -12,17 +12,14 @@
     cleanEntry,
     entryAmount,
     entryProblem,
-    exceptionalAmount,
     groupEntry,
     parseQuerySigned,
     pressKey,
-    recentGap,
     sameDayConflict,
     type EntryProblem,
   } from './checkpoint-model';
   import FlowHeader from './FlowHeader.svelte';
   import { withQuery } from './query';
-  import { agoText } from './text';
   import { parseQueryDay } from './simulate-model';
 
   const app = getApp();
@@ -38,20 +35,13 @@
   const startAmount = parseQuerySigned(query.amount) ?? editing?.amount;
   let text = $state(startAmount === undefined ? '' : amountToEntry(startAmount));
   let date = $state<Day>(parseQueryDay(query.date) ?? editing?.date ?? app.today);
-  const startExceptional = parseQuerySigned(query.exceptional) ?? editing?.exceptional;
-  let exceptionalOpen = $state(startExceptional !== undefined && startExceptional > 0);
-  let exceptionalText = $state(
-    startExceptional !== undefined && startExceptional > 0 ? amountToEntry(startExceptional) : '',
-  );
   let sheetOpen = $state(false);
   let problem = $state<EntryProblem | undefined>(undefined);
   let saving = $state(false);
 
   const amount = $derived(entryAmount(text));
-  const exceptional = $derived(exceptionalOpen ? exceptionalAmount(exceptionalText) : undefined);
-  const gap = $derived(data ? recentGap(data, date, editing?.id) : undefined);
   const sameDay = $derived(data ? sameDayConflict(data, date, editing?.id) : false);
-  const stateName = $derived(gap !== undefined ? 'recent' : editing ? 'edit' : 'new');
+  const stateName = $derived(editing ? 'edit' : 'new');
   const dateText = $derived(
     date === app.today
       ? t('hcs.checkpoint.today', { date: formatDay(date) })
@@ -75,7 +65,6 @@
           amount,
           date,
           edit: editing?.id,
-          exceptional,
           // The answers already given only make sense for the same day.
           pending: date === query.date ? query.pending : undefined,
         }),
@@ -84,7 +73,7 @@
     }
     saving = true;
     try {
-      router.go(await submitBalance(app, { id: editing?.id, date, amount, exceptional }));
+      router.go(await submitBalance(app, { id: editing?.id, date, amount }));
     } finally {
       saving = false;
     }
@@ -133,35 +122,7 @@
     </button>
   </div>
 
-  {#if gap !== undefined}
-    <p class="recent">{t('hcs.checkpoint.recent', { ago: agoText(gap) })}</p>
-  {:else}
-    <p class="hint">{t('hcs.checkpoint.negativeHint')}</p>
-  {/if}
-
-  {#if exceptionalOpen}
-    <MoneyField
-      variant="compact"
-      label={t('hcs.checkpoint.exceptionalField')}
-      currencySymbol={symbol}
-      bind:value={() => groupEntry(exceptionalText), (v) => (exceptionalText = cleanEntry(v))}
-    />
-    <p class="hint">{t('hcs.checkpoint.exceptionalHint')}</p>
-    <button
-      type="button"
-      class="link"
-      onclick={() => {
-        exceptionalOpen = false;
-        exceptionalText = '';
-      }}
-    >
-      {t('hcs.checkpoint.exceptionalRemove')}
-    </button>
-  {:else}
-    <button type="button" class="link" onclick={() => (exceptionalOpen = true)}>
-      {t('hcs.checkpoint.exceptionalAdd')}
-    </button>
-  {/if}
+  <p class="hint">{t('hcs.checkpoint.negativeHint')}</p>
 
   {#if sameDay}
     <p class="recent" role="status">{t('hcs.checkpoint.sameDay')}</p>
@@ -226,19 +187,6 @@
     font-weight: 700;
     padding: 0 0.5rem;
     cursor: pointer;
-  }
-  .link {
-    align-self: flex-start;
-    min-height: var(--min-target);
-    border: 0;
-    background: transparent;
-    color: var(--violet-text);
-    font-family: inherit;
-    font-size: 0.875rem;
-    font-weight: 700;
-    padding: 0 2px;
-    cursor: pointer;
-    text-decoration: underline;
   }
   .hint {
     margin: 0;

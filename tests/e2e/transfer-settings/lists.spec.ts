@@ -233,9 +233,9 @@ test.describe('events', () => {
     await page.getByRole('button', { name: /^Date/ }).click();
     await sheet(page).getByRole('button', { name: '1', exact: true }).click();
     await page.getByLabel(/Assurance/).check();
-    await page.getByLabel(/Carburant/).check();
+    await page.getByRole('checkbox', { name: /^Internet/ }).check();
     await expect(page.getByTestId('event-sentences')).toContainText(
-      's’arrêtent : Assurance, Carburant',
+      's’arrêtent : Assurance, Internet',
     );
     await page.getByRole('button', { name: 'Créer l’événement' }).click();
     await expect(screen(page, 'Events')).toBeVisible();
@@ -248,7 +248,7 @@ test.describe('events', () => {
       name: 'Voiture en panne',
       date: '2026-11-01',
       activates: [],
-      stops: ['car', 'fuel'],
+      stops: ['car', 'internet'],
     });
   });
 
@@ -314,7 +314,7 @@ test.describe('events', () => {
 });
 
 test.describe('scenarios', () => {
-  test('the list starts with the current budget and shows each low point, computed by the engine', async ({
+  test('the list starts with the current budget and shows what each leaves to live on, computed by the engine', async ({
     page,
   }) => {
     await open(page, '/settings/scenarios');
@@ -325,16 +325,17 @@ test.describe('scenarios', () => {
     await expect(cards.nth(0)).toContainText('Budget actuel');
     await expect(cards.nth(0)).toContainText('Votre budget de référence');
     await expect(cards.nth(1)).toContainText('Sans voiture');
-    await expect(cards.nth(1)).toContainText('Sans assurance ni carburant');
+    await expect(cards.nth(1)).toContainText('Sans assurance');
     await expect(cards.nth(2)).toContainText('Nouvel appartement');
     await expect(cards.nth(2)).toContainText('Loyer à 950 € dès mars');
-    const low = async (id: string) =>
-      (
-        await page.getByTestId(`low-point-${id}`).locator('[aria-hidden="true"]').innerText()
-      ).replace(/\s/g, ' ');
-    const current = await low('current');
+    const living = async (id: string) =>
+      (await page.getByTestId(`living-${id}`).locator('[aria-hidden="true"]').innerText()).replace(
+        /\s/g,
+        ' ',
+      );
+    const current = await living('current');
     expect(current).toMatch(/€$/);
-    // Removing the car costs less than keeping it: its low point is higher than the current budget's.
+    // Removing the car costs less than keeping it: it leaves more to live on.
     const num = (s: string) =>
       Number(
         s
@@ -342,41 +343,27 @@ test.describe('scenarios', () => {
           .replace('−', '-')
           .replace(',', '.'),
       );
-    expect(num(await low('no-car'))).toBeGreaterThan(num(current));
-    await expect(
-      page.getByRole('img', { name: /Courbe du solde : budget actuel et scénario Sans voiture/ }),
-    ).toBeVisible();
+    expect(num(await living('no-car'))).toBeGreaterThan(num(current));
   });
 
-  test('a scenario card selects that scenario on the chart', async ({ page }) => {
+  test('a scenario card opens the scenario', async ({ page }) => {
     await open(page, '/settings/scenarios');
     await page.locator('[data-scenario="no-car"]').click();
-    await expect(page).toHaveURL(/#\/settings\/scenarios$/);
-    await expect(
-      page.getByRole('img', { name: /Courbe du solde : budget actuel et scénario Sans voiture/ }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Modifier le scénario' })).toBeVisible();
+    await expect(page.getByLabel('Nom du scénario')).toHaveValue('Sans voiture');
   });
 
-  test('another scenario can be shown on the chart', async ({ page }) => {
-    await open(page, '/settings/scenarios');
-    await page.locator('[data-scenario="new-flat"]').click();
-    await expect(page.getByRole('img', { name: /scénario Nouvel appartement/ })).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Modifier « Nouvel appartement »' }),
-    ).toBeVisible();
-  });
-
-  test('a new scenario removes items and shows its low point live, then is saved', async ({
+  test('a new scenario removes items and shows what it leaves live, then is saved', async ({
     page,
   }) => {
     await open(page, '/settings/scenarios/new');
     await expect(page.getByRole('button', { name: 'Créer le scénario' })).toBeDisabled();
     await expect(page.getByText('Copie de votre budget actuel')).toBeVisible();
-    const lowBefore = await page.getByTestId('form-low-point').innerText();
+    const before = await page.getByTestId('form-living').innerText();
     await page.getByLabel('Nom du scénario').fill('Sans abonnements');
     await page.getByLabel(/Retirer « Abonnements »/).check();
     await expect(page.getByRole('button', { name: 'Créer le scénario' })).toBeEnabled();
-    expect(await page.getByTestId('form-low-point').innerText()).not.toBe(lowBefore);
+    expect(await page.getByTestId('form-living').innerText()).not.toBe(before);
     await page.getByRole('button', { name: 'Créer le scénario' }).click();
     await expect(screen(page, 'Scenarios')).toBeVisible();
     await expect(page.locator('[data-scenario]')).toHaveCount(4);
@@ -419,17 +406,17 @@ test.describe('scenarios', () => {
   test('the form opens pre-filled from the address, and a scenario can be edited and deleted', async ({
     page,
   }) => {
-    await open(page, '/settings/scenarios/new?name=Sans%20voiture&remove=car,fuel');
+    await open(page, '/settings/scenarios/new?name=Sans%20voiture&remove=car,internet');
     await expect(page.getByLabel('Nom du scénario')).toHaveValue('Sans voiture');
     await expect(page.getByLabel(/Retirer « Assurance »/)).toBeChecked();
-    await expect(page.getByLabel(/Retirer « Carburant »/)).toBeChecked();
+    await expect(page.getByLabel(/Retirer « Internet »/)).toBeChecked();
     await expect(page.getByLabel(/Retirer « Abonnements »/)).not.toBeChecked();
     await open(page, '/settings/scenarios/no-car');
     await expect(page.getByRole('heading', { name: 'Modifier le scénario' })).toBeVisible();
-    await page.getByLabel(/Retirer « Carburant »/).uncheck();
+    await page.getByLabel(/Retirer « Internet »/).check();
     await page.getByRole('button', { name: 'Enregistrer' }).click();
-    expect((await stored(page, 'budget')).data.scenarios[0].remove).toEqual(['car']);
-    await page.getByRole('button', { name: 'Modifier « Sans voiture »' }).click();
+    expect((await stored(page, 'budget')).data.scenarios[0].remove).toEqual(['car', 'internet']);
+    await page.locator('[data-scenario="no-car"]').click();
     await page.getByRole('button', { name: 'Supprimer ce scénario' }).click();
     await sheet(page).getByRole('button', { name: 'Supprimer', exact: true }).click();
     await expect(screen(page, 'Scenarios')).toBeVisible();

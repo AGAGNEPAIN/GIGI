@@ -6,11 +6,9 @@ import {
   assessBalance,
   awaitedOperations,
   balanceAt,
-  measures,
   monthSummary,
   occurrencesBetween,
-  project,
-  todayView,
+  livingNow,
   validateBudgetData,
   type BudgetData,
   type Checkpoint,
@@ -32,6 +30,9 @@ const rentDates = (d: BudgetData) =>
   occurrencesBetween(d, '2026-12-01', '2026-12-31')
     .filter((o) => o.itemId === 'rent')
     .map((o) => o.date);
+
+const operation = (d: BudgetData, day: string, itemId: string) =>
+  livingNow(d, day)!.operations.find((o) => o.itemId === itemId);
 
 describe('awaitedOperations', () => {
   const ids = (d: BudgetData, day: string, editing?: string) =>
@@ -75,21 +76,18 @@ describe('an operation missing from a balance', () => {
 
   it('applies the day after the balance', () => {
     expect(rentDates(late)).toEqual(['2026-12-07']);
-    expect(project(late, '2026-12-06').at(-1)!.balance).toBe(150000);
-    const gap = (day: string) =>
-      project(done, day).at(-1)!.balance - project(late, day).at(-1)!.balance;
-    // The rent, plus the pace of spending measured without it.
-    expect(gap('2026-12-07')).toBeGreaterThan(80000);
-    expect(todayView(late, '2026-12-06')!.upcoming[0]).toMatchObject({
-      itemId: 'rent',
+    expect(balanceAt(late, '2026-12-06')).toBe(150000);
+    expect(balanceAt(done, '2026-12-07') - balanceAt(late, '2026-12-07')).toBe(80000);
+    expect(operation(late, '2026-12-06', 'rent')).toMatchObject({
       date: '2026-12-07',
       amount: -80000,
     });
   });
 
-  it('is not mistaken for spending: the measure is the same as if both had happened', () => {
+  it('leaves the same money to live on as if both had happened', () => {
     const paid = withCheckpoints(cp('c', '2026-12-06', 70000));
-    expect(measures(late).at(-1)!.untracked).toBe(measures(paid).at(-1)!.untracked);
+    const left = (d: BudgetData) => livingNow(d, '2026-12-06')!.left;
+    expect(left(late)).toBe(left(paid));
   });
 
   it('moves on while the next balances miss it too, and stops at the first one that has it', () => {
@@ -111,16 +109,16 @@ describe('an operation missing from a balance', () => {
     const d = withCheckpoints(
       cp('c', '2026-11-28', 50000, [{ itemId: 'salary', date: '2026-11-28' }]),
     );
-    expect(todayView(d, '2026-11-28')!.nextIncome).toBe('2026-11-29');
+    expect(livingNow(d, '2026-11-28')!.nextIncome).toBe('2026-11-29');
   });
 
   it('is expected neither in the balance being entered', () => {
     const d = fictionalBudget();
     const plain = assessBalance(d, '2026-12-06', 100000).expected!;
-    expect(assessBalance(d, '2026-12-06', 100000, 0, [RENT]).expected).toBe(plain + 80000);
+    expect(assessBalance(d, '2026-12-06', 100000, [RENT]).expected).toBe(plain + 80000);
   });
 
-  it('a late adjustable deposit keeps its amount', () => {
+  it('a late deposit keeps its amount', () => {
     const d = fictionalBudget();
     const savings: Item = {
       ...d.items[0]!,
@@ -138,8 +136,7 @@ describe('an operation missing from a balance', () => {
         cp('c', '2026-12-06', 200000, [{ itemId: 'save', date: '2026-12-05' }]),
       ],
     };
-    expect(todayView(data, '2026-12-06')!.upcoming[0]).toMatchObject({
-      itemId: 'save',
+    expect(operation(data, '2026-12-06', 'save')).toMatchObject({
       date: '2026-12-07',
       amount: -30000,
     });
@@ -167,11 +164,9 @@ describe('an operation missing from a balance', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 3 }), fc.integer({ min: 1, max: 60 }), (wait, n) => {
         const base = fictionalBudget();
-        // No provision: only the dated operations are compared.
         const day = addDays('2026-12-05', wait);
         const make = (amount: number, pending?: Checkpoint['pending']): BudgetData => ({
           ...base,
-          budget: { ...base.budget, provisionEnabled: false },
           checkpoints: [cp('c', day, amount, pending)],
         });
         const t = addDays(day, n);

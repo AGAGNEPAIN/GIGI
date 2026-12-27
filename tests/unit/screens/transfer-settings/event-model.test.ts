@@ -200,10 +200,10 @@ describe('form', () => {
 });
 
 describe('item choices', () => {
-  it('shows the amount in force and the day, none for a variable item', () => {
+  it('shows the amount in force and the day, and leaves the variable items out', () => {
     const c = itemChoices(fictionalBudget().items, TODAY);
     expect(c.find((x) => x.id === 'rent')).toMatchObject({ amount: 80000, day: 5 });
-    expect(c.find((x) => x.id === 'groceries')).toMatchObject({ amount: 25000, day: undefined });
+    expect(c.find((x) => x.id === 'groceries')).toBeUndefined();
   });
   it('names items in the order of the ids and skips unknown ones', () => {
     expect(namesOf(['power', 'zzz', 'rent'], fictionalBudget().items)).toEqual([
