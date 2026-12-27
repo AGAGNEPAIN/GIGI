@@ -11,9 +11,8 @@
 </script>
 
 <!--
-  The table rows are 40 px tall, like the mockup's, but the touch target must be 44 px: the button is taken out of the
-  flow and fills its cell plus 2 px above and below (the cell is `position: relative`), so neighbouring targets touch
-  without leaving a gap.
+  The button is taken out of the flow and fills its cell (which is `position: relative`), so the touch target is the
+  whole cell. The label of the row is drawn over the top of the cells: `--label-space` keeps the amount under it.
 -->
 <button type="button" class="cell {status}" aria-label={label} {onclick}>
   <span class="amount">{@render children()}</span>
@@ -23,17 +22,18 @@
 <style>
   .cell {
     position: absolute;
-    inset: -2px 0;
+    inset: 0;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     justify-content: flex-start;
-    padding: 9px 10px 0 0;
+    padding: var(--label-space, 0) 0.625rem 0 0;
     background: transparent;
     color: var(--ink);
     font-family: inherit;
     font-variant-numeric: tabular-nums;
-    font-size: 0.9375rem;
+    font-size: 1rem;
+    line-height: 1.25rem;
     font-weight: 500;
     border: 0;
     cursor: pointer;
@@ -48,7 +48,7 @@
     display: block;
     width: 26px;
     height: 0;
-    margin: 3px 0 0 auto;
+    margin: 2px 0 0 auto;
     border-top: 3px solid var(--violet);
   }
   .planned .bar {
@@ -57,8 +57,5 @@
   .closed {
     font-weight: 700;
     background: var(--surface-2);
-    border: 2px solid var(--border-color);
-    border-radius: 0.625rem;
-    padding: 7px 8px 0 0;
   }
 </style>

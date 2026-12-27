@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fictionalBudget } from '../../../../src/demo/fiction';
-import { closeMonth, monthSummary, type BudgetData } from '../../../../src/engine';
+import { balanceAt, closeMonth, monthSummary, type BudgetData } from '../../../../src/engine';
 import {
   closeMonthOf,
   closingView,
@@ -20,6 +20,8 @@ import {
   monthYearShort,
 } from '../../../../src/ui/screens/items-table-closing/names';
 import { buildTableView } from '../../../../src/ui/screens/items-table-closing/table-model';
+import { openingAmount } from '../../../../src/ui/screens/items-table-closing/opening-model';
+import { applyCheckpoint } from '../../../../src/ui/screens/home-checkpoint-simulate/checkpoint-model';
 import { upsertItem } from '../../../../src/ui/screens/items-table-closing/item-form-model';
 
 const TODAY = '2026-11-28';
@@ -74,10 +76,122 @@ describe('monthly table', () => {
       expect(total).toBe(rows.reduce((sum, r) => sum + r.values[i]!, 0));
     });
   });
-  it('rest to live of the month is opening + income − spending − savings (engine leftToLive)', () => {
-    view.rests.forEach((rest, i) => {
-      expect(rest).toBe(monthSummary(d, view.columns[i]!.month).actual.leftToLive);
+  const expectColumnsToAddUp = (v: ReturnType<typeof buildTableView>) =>
+    v.closings.forEach((closing, i) => {
+      expect(v.openings[i]!.value + v.incomes[i]! - v.totals[i]! - v.savings[i]!).toBe(closing);
     });
+  it('every column adds up: opening + income − spending − savings = closing', () => {
+    expectColumnsToAddUp(view);
+    const savings = upsertItem(d, {
+      ...d.items[0]!,
+      id: 'trip',
+      label: 'Voyage',
+      type: 'savings',
+      dayOfMonth: 20,
+    });
+    const v = buildTableView(savings, TODAY, 4);
+    expect(v.savings.some((x) => x > 0)).toBe(true);
+    expectColumnsToAddUp(v);
+    expectColumnsToAddUp(buildTableView(closeMonth(d, '2026-11'), TODAY, 4));
+    expectColumnsToAddUp(
+      buildTableView(upsertItem(d, d.items[0]!, { month: '2026-11', amount: 81000 }), TODAY, 4),
+    );
+  });
+  it('a month starts with the balance the month before ended with', () => {
+    for (let i = 1; i < view.columns.length; i++)
+      expect(view.openings[i]!.value).toBe(view.closings[i - 1]);
+  });
+  it('real amounts keep the months chained: known balances stay, later months follow', () => {
+    const rent = d.items.find((i) => i.id === 'rent')!;
+    const groceries = d.items.find((i) => i.id === 'groceries')!;
+    const chosen: BudgetData = { ...d, budget: { ...d.budget, untrackedMonthly: 90000 } };
+    const before = buildTableView(chosen, TODAY, 4);
+    const chained = (v: typeof before) => {
+      expectColumnsToAddUp(v);
+      for (let i = 1; i < v.columns.length; i++)
+        expect(v.openings[i]!.value).toBe(v.closings[i - 1]);
+    };
+    // To come: December ends 100 lower, and so does every month after it.
+    for (const [item, amount] of [
+      [rent, 90000],
+      [groceries, 35000],
+    ] as const) {
+      const v = buildTableView(upsertItem(chosen, item, { month: '2026-12', amount }), TODAY, 4);
+      chained(v);
+      expect(v.closings.map((c, i) => c - before.closings[i]!)).toEqual([
+        0, -10000, -10000, -10000,
+      ]);
+    }
+    // Paid on 5 November, before the balance of the 15th: that balance already contains it.
+    const past = buildTableView(
+      upsertItem(chosen, rent, { month: '2026-11', amount: 81000 }),
+      TODAY,
+      4,
+    );
+    chained(past);
+    expect(past.totals[0]).toBe(before.totals[0]);
+    expect(balanceAt(upsertItem(d, rent, { month: '2026-11', amount: 81000 }), '2026-11-15')).toBe(
+      120000,
+    );
+  });
+  it('a real amount on an adjustable deposit is kept, and the later deposits make up for it', () => {
+    const poor: BudgetData = {
+      ...d,
+      incomes: d.incomes.map((i) => ({ ...i, start: '2027-01-01' })),
+    };
+    const trip: BudgetData['items'][number] = {
+      ...d.items[0]!,
+      id: 'trip',
+      label: 'Voyage',
+      type: 'savings',
+      dayOfMonth: 1,
+      versions: [{ effectiveFrom: '2026-01-01', amount: 50000 }],
+    };
+    const lowered = buildTableView(upsertItem(poor, trip), TODAY, 3);
+    expect(lowered.savings[1]).toBeLessThan(50000);
+    const typed = buildTableView(
+      upsertItem(poor, trip, { month: '2026-12', amount: 50000 }),
+      TODAY,
+      3,
+    );
+    expect(typed.savings[1]).toBe(50000);
+    expect(typed.openings[2]!.value).toBe(typed.closings[1]);
+    expectColumnsToAddUp(typed);
+    const row = typed.blocks.find((b) => b.id === 'savings')!.rows[0]!;
+    expect(row.statuses.slice(1)).toEqual(['actual', 'planned']);
+  });
+  it('an opening can be typed once its day has come: estimated, then entered', () => {
+    expect(view.openings.map((o) => [o.date, o.state, o.editable])).toEqual([
+      ['2026-10-31', 'estimated', true],
+      ['2026-11-30', 'computed', false],
+      ['2026-12-31', 'computed', false],
+      ['2027-01-31', 'computed', false],
+    ]);
+    const { data } = applyCheckpoint(d, { date: '2026-10-31', amount: 123456 });
+    const v = buildTableView(data, TODAY, 4);
+    expect(v.openings[0]).toMatchObject({ value: 123456, state: 'entered', editable: true });
+    expect(v.openings[0]!.checkpoint?.date).toBe('2026-10-31');
+    expectColumnsToAddUp(v);
+    // The month before ends with it, and the forecast still starts from the latest balance.
+    expect(buildTableView(data, TODAY, 1, '2026-10').closings[0]).toBe(123456);
+    expect(balanceAt(data, '2026-11-15')).toBe(120000);
+  });
+  it('the opening of a closed month is frozen', () => {
+    const o = buildTableView(closeMonth(d, '2026-11'), TODAY, 1).openings[0]!;
+    expect(o).toMatchObject({ state: 'computed', editable: false });
+  });
+  it('the opening day follows the start day of the budget month', () => {
+    const shifted: BudgetData = { ...d, budget: { ...d.budget, periodStartDay: 28 } };
+    const o = buildTableView(shifted, TODAY, 1).openings[0]!;
+    expect(o).toMatchObject({ date: '2026-11-27', editable: true });
+  });
+  it('reads a typed balance, negative with the switch or a minus sign', () => {
+    expect(openingAmount('1 892,45', false)).toBe(189245);
+    expect(openingAmount('50', true)).toBe(-5000);
+    expect(openingAmount('-50', false)).toBe(-5000);
+    expect(openingAmount('-50', true)).toBe(-5000);
+    expect(openingAmount('0', true)).toBe(0);
+    expect(openingAmount('', false)).toBeUndefined();
   });
   it('cells are planned after the last checkpoint month and actual before it', () => {
     expect(view.columns.map((c) => c.cellStatus)).toEqual([
@@ -113,14 +227,19 @@ describe('monthly table', () => {
     const row = buildTableView(next, TODAY, 3).blocks[1]!.rows[0]!;
     expect(row.values).toEqual([25000, 38000, 25000]);
   });
-  it('without provision there is no untracked row', () => {
+  it('without provision the untracked row shows only what the balances reveal', () => {
     const none: BudgetData = { ...d, budget: { ...d.budget, provisionEnabled: false } };
-    const rows = buildTableView(none, TODAY, 2).blocks.flatMap((b) => b.rows);
-    expect(rows.some((r) => r.special === 'untracked')).toBe(false);
+    const v = buildTableView(none, TODAY, 2);
+    expectColumnsToAddUp(v);
+    const row = v.blocks.flatMap((b) => b.rows).find((r) => r.special === 'untracked');
+    expect(row!.values[0]).not.toBe(0);
+    expect(row!.values[1]).toBe(0);
+    const later = buildTableView(none, TODAY, 2, '2026-12').blocks.flatMap((b) => b.rows);
+    expect(later.some((r) => r.special === 'untracked')).toBe(false);
   });
   it('leads a cell to the item form of that month, an income to its own form', () => {
     expect(view.blocks[0]!.rows[0]!.target!('2026-12')).toBe('/items/rent?month=2026-12');
-    expect(view.blocks[2]!.rows[0]!.target!('2026-12')).toBe('/settings/incomes/salary');
+    expect(view.blocks[2]!.rows[0]!.target!('2026-12')).toBe('/settings/incomes/salary?back=table');
   });
   it('shows the reimbursement of a shared item in the income block', () => {
     const shared = upsertItem(d, {
@@ -133,10 +252,10 @@ describe('monthly table', () => {
     expect(r.values[0]).toBe(40000);
     expect(r.target!('2026-11')).toBe('/items/rent');
   });
-  it('shows a negative rest with the sign kept in the data', () => {
+  it('shows a negative closing with the sign kept in the data', () => {
     const poor: BudgetData = { ...d, incomes: [] };
     const v = buildTableView(poor, TODAY, 3);
-    expect(v.rests.some((r) => r < 0)).toBe(true);
+    expect(v.closings.some((r) => r < 0)).toBe(true);
   });
   it('is stable for an empty budget', () => {
     const empty: BudgetData = { ...d, items: [], incomes: [], checkpoints: [] };
@@ -289,13 +408,15 @@ describe('living envelope of a closed month', () => {
     expect(closingView(later, '2026-10').living).toEqual({ budget: 77415, spent: 52800, over: 0 });
   });
 
-  it('the table shows the frozen amount spent in the untracked row of a closed month, and the total follows', () => {
+  it('the table shows the frozen untracked amount of a closed month, so that its column adds up', () => {
     const closed = closeMonthOf(withEnvelope(150000), '2026-10');
     const view = buildTableView(closed, TODAY, 3, '2026-10');
     const row = view.blocks.flatMap((b) => b.rows).find((r) => r.special === 'untracked')!;
-    expect(row.values[0]).toBe(52800);
     const summary = monthSummary(closed, '2026-10').actual;
-    expect(view.totals[0]).toBe(summary.fixedCharges + summary.variableSpending + 52800);
+    expect(row.values[0]).toBe(summary.untracked);
+    expect(view.openings[0]!.value + view.incomes[0]! - view.totals[0]! - view.savings[0]!).toBe(
+      view.closings[0],
+    );
     // Open months keep the estimate.
     expect(row.values[1]).toBe(monthSummary(closed, '2026-11').actual.untracked);
   });

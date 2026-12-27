@@ -254,7 +254,7 @@ describe('table rows', () => {
     const view = buildTableView(base, TODAY, 2);
     const income = view.blocks.find((b) => b.id === 'income')!.rows[0]!;
     expect(income.label).toBe('Salaire');
-    expect(income.target!('2026-11')).toBe('/settings/incomes/salary');
+    expect(income.target!('2026-11')).toBe('/settings/incomes/salary?back=table');
     const fixed = view.blocks.find((b) => b.id === 'fixed')!.rows[0]!;
     expect(fixed.target!('2026-11')).toBe('/items/rent?month=2026-11');
   });

@@ -6,6 +6,7 @@ import {
   lowPoint,
   periodOf,
   riskyMonths,
+  savingsDeposits,
   type BudgetData,
   type Checkpoint,
   type CurvePoint,
@@ -18,6 +19,26 @@ import { horizonCurve, todayViewOrHorizon } from './horizon';
 import { incomeOn, type IncomeInfo } from './income';
 import { isReminderDue } from './reminder';
 import { staleDays } from './text';
+
+export interface NextSavings {
+  date: Day;
+  /** The usual (default) amount. */
+  planned: number;
+  /** What can be put aside without the balance getting too low. */
+  amount: number;
+}
+
+function nextSavings(d: BudgetData, today: Day, until: Day): NextSavings | undefined {
+  const coming = savingsDeposits(d, until).filter((x) => x.date > today && x.planned > 0);
+  const date = coming[0]?.date;
+  if (date === undefined) return undefined;
+  const same = coming.filter((x) => x.date === date);
+  return {
+    date,
+    planned: same.reduce((sum, x) => sum + x.planned, 0),
+    amount: same.reduce((sum, x) => sum + x.amount, 0),
+  };
+}
 
 export interface HomeView {
   /** The budget period shown in the chip (label of the period that contains today: "Novembre 2026"). */
@@ -37,6 +58,8 @@ export interface HomeView {
   estimate: boolean;
   /** Where the chosen envelope of the period stands; absent without an envelope. */
   living?: EnvelopeStatus;
+  /** The next adjustable deposit(s) to come, on one date; absent without adjustable savings. */
+  savings?: NextSavings;
   /** No envelope is chosen yet while the provision is on: the screen invites to set one. */
   inviteEnvelope: boolean;
   /** The monthly reminder applies: the balance of this month is still to be entered. Replaces the stale-balance banner. */
@@ -77,6 +100,7 @@ export function homeView(
     estimate:
       !rate.active && (rate.reason === 'no-checkpoint' || rate.reason === 'insufficient-history'),
     living: envelopeStatus(d, today),
+    savings: nextSavings(d, today, points.at(-1)!.date),
     inviteEnvelope: d.budget.provisionEnabled && chosenEnvelope(d) === undefined,
     reminderDue,
     // The reminder already asks for a balance: showing "last balance too old" as well would be redundant.

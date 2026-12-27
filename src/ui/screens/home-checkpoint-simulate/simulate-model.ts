@@ -92,6 +92,8 @@ export interface SimulateView {
   /** Index of the low point inside the window. */
   lowIndex: number;
   suggestedDate?: Day;
+  /** Adjustable savings given up over the forecast to make room for the purchase (minor units). */
+  savingsCut: number;
   effectiveDate: Day;
   /** The purchase was dated on or before the last balance, so it is counted on `effectiveDate` instead. */
   moved: boolean;
@@ -165,6 +167,7 @@ export function simulateOutcome(d: BudgetData, input: SimulateInput): SimulateOu
       withoutPurchase,
       lowIndex,
       suggestedDate: sim.suggestedDate,
+      savingsCut: sim.savingsCut,
       effectiveDate: sim.effectiveDate,
       moved: sim.effectiveDate !== input.date,
       horizonEnd: last,

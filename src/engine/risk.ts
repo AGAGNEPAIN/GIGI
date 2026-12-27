@@ -3,6 +3,7 @@ import { periodEnd, periodOf } from './periods';
 import { chosenEnvelope, projectionRate, untrackedBetween } from './envelope';
 import { balanceAt, curve, latestCheckpoint, lowPoint, type CurvePoint } from './projection';
 import { occurrencesBetween } from './recurrence';
+import { withAdjustedSavings } from './savings';
 import type { BudgetData, Scenario } from './types';
 import { applyScenario, effectiveItems } from './variants';
 
@@ -34,7 +35,7 @@ export function todayView(d: BudgetData, requested: Day, count = 5): TodayView |
   const c = curve(d, 13).filter((p) => p.date >= date);
   if (c.length === 0) return undefined;
   const horizon = c.at(-1)!.date;
-  const occ = occurrencesBetween(d, addDays(date, 1), horizon);
+  const occ = occurrencesBetween(withAdjustedSavings(d, horizon), addDays(date, 1), horizon);
   const nextIncome = occ
     .filter((o) => o.nature === 'income' && o.date !== undefined)
     .map((o) => o.date!)
@@ -45,6 +46,8 @@ export function todayView(d: BudgetData, requested: Day, count = 5): TodayView |
   const labels = new Map(effectiveItems(d).map((p) => [p.id, p.label]));
   const upcoming = occ
     .filter((o) => (o.nature === 'expense' || o.nature === 'savings') && o.date !== undefined)
+    // Nothing to set aside that month: not a payment to come.
+    .filter((o) => o.nature !== 'savings' || o.amount > 0)
     .sort((a, b) => (a.date! < b.date! ? -1 : 1))
     .slice(0, count)
     .map((o) => ({

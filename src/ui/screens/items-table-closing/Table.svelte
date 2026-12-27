@@ -4,11 +4,12 @@
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { Icon } from '../../components';
-  import { formatAmount } from '../../format';
+  import { amountForScreenReader, formatAmount } from '../../format';
   import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import { defaultClosingMonth } from './closing-model';
   import ItemCell from './ItemCell.svelte';
+  import OpeningSheet from './OpeningSheet.svelte';
   import TableAmount from './TableAmount.svelte';
   import { columnLabel, monthYearShort } from './names';
   import {
@@ -19,6 +20,7 @@
     windowBounds,
     windowStart,
     yearBands,
+    type OpeningCell,
     type RowSub,
     type TableRow,
   } from './table-model';
@@ -55,6 +57,23 @@
     }),
   );
   let scroller = $state<HTMLElement>();
+  let head = $state<HTMLElement>();
+  /** The header has scrolled out of the screen: a bar repeats the months at the top. */
+  let headGone = $state(false);
+  let scrollX = $state(0);
+  $effect(() => {
+    if (!head) return;
+    const seen = new IntersectionObserver(([entry]) => {
+      headGone =
+        entry !== undefined &&
+        !entry.isIntersecting &&
+        entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0);
+    });
+    seen.observe(head);
+    return () => seen.disconnect();
+  });
+  /** The opening balance being edited. */
+  let editing = $state<OpeningCell>();
 
   /** Moves the window; the address keeps it (`?from=`) so that it can be linked. A limit button does nothing. */
   async function goTo(target: string | undefined) {
@@ -75,21 +94,26 @@
    * (a large or negative amount would otherwise run into the neighbouring column).
    */
   const MIN_COL_REM = 5.5;
-  const CHAR_REM = 0.62;
-  const PADDING_REM = 0.75;
+  const CHAR_REM = 0.63;
+  const PADDING_REM = 1;
+  /** The labels are drawn over their row: their column is only a margin. */
+  const LABEL_COL_REM = 0.25;
   const colWidths = $derived.by(() => {
     if (!view || !currency) return [];
     return view.columns.map((_, i) => {
       const amounts = [
         ...view.blocks.flatMap((b) => b.rows.map((r) => r.values[i] ?? 0)),
         view.totals[i] ?? 0,
-        view.rests[i] ?? 0,
+        view.openings[i]?.value ?? 0,
+        view.incomes[i] ?? 0,
+        view.savings[i] ?? 0,
+        view.closings[i] ?? 0,
       ];
       const longest = Math.max(...amounts.map((v) => formatAmount(v, currency, locale).length));
       return Math.max(MIN_COL_REM, longest * CHAR_REM + PADDING_REM);
     });
   });
-  const tableWidth = $derived(7.75 + colWidths.reduce((sum, w) => sum + w, 0));
+  const tableWidth = $derived(LABEL_COL_REM + colWidths.reduce((sum, w) => sum + w, 0));
 
   function subText(sub: RowSub): string | undefined {
     switch (sub.kind) {
@@ -129,6 +153,15 @@
     });
 </script>
 
+{#snippet sums(key: 'plusIncome' | 'minusTotal' | 'minusSavings', values: number[])}
+  <tr class="total">
+    <th scope="row" class="stick"><span class="label">{mt(`table.${key}`)}</span></th>
+    {#each values as value, i (view!.columns[i]!.month)}
+      <td class="num"><TableAmount units={value} currency={currency!} {negativeWord} /></td>
+    {/each}
+  </tr>
+{/snippet}
+
 <ScreenFrame screen="Table" tab="table">
   <div class="top">
     <h1>{mt('table.title')}</h1>
@@ -152,7 +185,20 @@
 
   {#if view && currency}
     <div class="card">
-      <div class="scroller" bind:this={scroller}>
+      <div class="months" class:shown={headGone} aria-hidden="true">
+        <div class="track" style:transform="translateX({-scrollX}px)">
+          {#each view.columns as col, i (col.month)}
+            <span class:now={col.isToday} style:width="{colWidths[i]}rem">
+              {columnLabel(col.month, locale)}
+            </span>
+          {/each}
+        </div>
+      </div>
+      <div
+        class="scroller"
+        bind:this={scroller}
+        onscroll={(e) => (scrollX = e.currentTarget.scrollLeft)}
+      >
         <table style:width="{tableWidth}rem">
           <caption class="sr">{mt('table.caption')}</caption>
           <colgroup>
@@ -171,8 +217,8 @@
                 </td>
               {/each}
             </tr>
-            <tr>
-              <th scope="col" class="stick head corner">{mt('table.colItem')}</th>
+            <tr bind:this={head}>
+              <th scope="col" class="stick head"><span class="sr">{mt('table.colItem')}</span></th>
               {#each view.columns as col (col.month)}
                 <th
                   scope="col"
@@ -206,16 +252,18 @@
             <tbody>
               <tr class="block">
                 <th scope="rowgroup" class="stick blocklabel">
-                  <span>{mt(`table.block.${block.id}`)}</span>
+                  <span class="label">{mt(`table.block.${block.id}`)}</span>
                 </th>
                 <td colspan={colCount}></td>
               </tr>
               {#each block.rows as row (row.key)}
                 {@const sub = subText(row.sub)}
-                <tr>
+                <tr class="item">
                   <th scope="row" class="stick rowlabel">
-                    <span class="name" title={rowLabel(row)}>{rowLabel(row)}</span>
-                    {#if sub}<span class="sub">{sub}</span>{/if}
+                    <span class="label">
+                      <span class="name" title={rowLabel(row)}>{rowLabel(row)}</span>
+                      {#if sub}<span class="sub">{sub}</span>{/if}
+                    </span>
                   </th>
                   {#each view.columns as col, i (col.month)}
                     {@const value = row.values[i] ?? 0}
@@ -248,15 +296,43 @@
             </tbody>
           {/each}
           <tfoot>
-            <tr class="total">
-              <th scope="row" class="stick">{mt('table.total')}</th>
-              {#each view.totals as total, i (view.columns[i]!.month)}
-                <td class="num"><TableAmount units={total} {currency} {negativeWord} /></td>
+            <tr class="opening">
+              <th scope="row" class="stick"><span class="label">{mt('table.opening')}</span></th>
+              {#each view.openings as opening, i (view.columns[i]!.month)}
+                <td class="num">
+                  {#if opening.editable}
+                    <button
+                      type="button"
+                      class="edit"
+                      aria-label={mt('table.openingCell', {
+                        month: formatMonthYear(view.columns[i]!.month, locale),
+                        amount: amountForScreenReader(
+                          opening.value,
+                          currency,
+                          negativeWord,
+                          locale,
+                        ),
+                        state: mt(`table.opening.${opening.state}`),
+                      })}
+                      onclick={() => (editing = opening)}
+                    >
+                      <TableAmount units={opening.value} {currency} {negativeWord} />
+                      <span class="sub">{mt(`table.opening.${opening.state}`)}</span>
+                    </button>
+                  {:else}
+                    <TableAmount units={opening.value} {currency} {negativeWord} />
+                  {/if}
+                </td>
               {/each}
             </tr>
+            {@render sums('plusIncome', view.incomes)}
+            {@render sums('minusTotal', view.totals)}
+            {#if view.savings.some((v) => v !== 0)}
+              {@render sums('minusSavings', view.savings)}
+            {/if}
             <tr class="rest">
-              <th scope="row" class="stick">{mt('table.rest')}</th>
-              {#each view.rests as rest, i (view.columns[i]!.month)}
+              <th scope="row" class="stick"><span class="label">{mt('table.closing')}</span></th>
+              {#each view.closings as rest, i (view.columns[i]!.month)}
                 <td class="num" class:neg={rest < 0}>
                   <span class="restvalue">
                     {#if rest < 0}<Icon name="warning" size={15} stroke={2.8} />{/if}
@@ -318,6 +394,7 @@
       <li><Icon name="lock" size={14} stroke={2.2} />{mt('table.legend.closed')}</li>
       {#if view.blocks.some((b) => b.id === 'savings')}
         <li>{mt('table.savingsNote')}</li>
+        {#if view.savingsLowered}<li>{mt('table.savingsLowered')}</li>{/if}
       {/if}
     </ul>
 
@@ -340,6 +417,7 @@
         </ul>
       </section>
     {/if}
+    <OpeningSheet cell={editing} onclose={() => (editing = undefined)} />
   {/if}
 </ScreenFrame>
 
@@ -400,10 +478,46 @@
     border: var(--border);
     border-radius: 1.375rem;
     box-shadow: var(--shadow-5);
-    overflow: hidden;
+    /* Not `hidden`: the bar of the months sticks to the top of the page, not to the card. */
+    overflow: clip;
+  }
+  /* The months, repeated at the top of the screen once the header has scrolled away. It takes no room. */
+  .months {
+    position: sticky;
+    /* Up to the very top: the page keeps its own padding (1.375rem) above what sticks. */
+    top: -1.375rem;
+    z-index: 3;
+    height: 0;
+    visibility: hidden;
+  }
+  .months.shown {
+    visibility: visible;
+  }
+  .track {
+    display: flex;
+    box-sizing: border-box;
+    width: max-content;
+    height: 2.25rem;
+    padding-left: 0.25rem;
+    background: var(--card);
+    border-bottom: 2px solid var(--border-color);
+  }
+  .track span {
+    flex: none;
+    box-sizing: border-box;
+    padding-right: 0.625rem;
+    line-height: 2.125rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    text-align: right;
+    color: var(--text-secondary);
+  }
+  .track .now {
+    color: var(--ink);
   }
   .scroller {
     position: relative;
+    container-type: inline-size;
     overflow-x: auto;
   }
   table {
@@ -412,7 +526,7 @@
     table-layout: fixed;
   }
   col.firstcol {
-    width: 7.75rem;
+    width: 0.25rem;
   }
   col.monthcol {
     width: 5.5rem;
@@ -431,14 +545,27 @@
     font-weight: inherit;
     text-align: left;
   }
-  /* The first column: 122 px of content and a 2 px rule, as in the mockup. */
+  /*
+   * The label of a row is written on a line of its own, over the top of the cells, and stays in place while the months
+   * scroll under it: a long name is readable and the amounts get the whole width. The label lets taps through.
+   */
   .stick {
     position: sticky;
     left: 0;
     z-index: 1;
-    background: var(--card);
-    border-right: 2px solid var(--border-color);
     box-sizing: border-box;
+    pointer-events: none;
+  }
+  .label {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.75rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    width: calc(100cqi - 1.5rem);
+    line-height: 1.25rem;
+    white-space: nowrap;
   }
   .head {
     height: 3.625rem;
@@ -500,13 +627,10 @@
     border: 0;
     line-height: 0;
   }
-  .yearcorner {
-    background: var(--card);
-  }
   .yearlabel {
     display: block;
     position: sticky;
-    left: 8.25rem;
+    left: 0.25rem;
     z-index: 2;
     width: max-content;
     height: 0;
@@ -520,13 +644,6 @@
   }
   .closedhead {
     background: var(--surface-2);
-  }
-  .corner {
-    padding-bottom: 0.625rem;
-    padding-left: 0.75rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--text-secondary);
   }
   .month {
     padding-right: 0.625rem;
@@ -572,58 +689,45 @@
     height: 2rem;
     background: var(--band);
   }
-  /* The block title sits on the bottom edge of its 32 px band; a long one makes the band taller, never overlaps a row. */
   .blocklabel {
-    vertical-align: bottom;
-    padding: 0 0.375rem 4px 0.75rem;
-    background: var(--band);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
     color: var(--violet-text);
   }
-  .blocklabel span {
-    display: block;
-    line-height: 0.9375rem;
-  }
-  .rowlabel {
-    box-sizing: border-box;
-    height: 2.5rem;
-    padding: 0 0.375rem 0 0.75rem;
-    border-bottom: 1px solid var(--separator);
+  .blocklabel .label {
+    top: 0.375rem;
   }
   .name {
-    margin-right: -0.375rem;
-    font-size: 0.875rem;
-    line-height: 1.0625rem;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-    /* A long label shows on two lines at most, so that rows stay of a similar height; the full text is the tooltip. */
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
+    min-width: 0;
     overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.9375rem;
+    font-weight: 600;
   }
   .sub {
-    display: block;
-    font-size: 0.6875rem;
-    line-height: 0.875rem;
+    flex: none;
+    font-size: 0.75rem;
     font-weight: 500;
     color: var(--text-secondary);
   }
   td.num {
+    --label-space: 1.875rem;
     position: relative;
     vertical-align: top;
     box-sizing: border-box;
-    height: 2.5rem;
+    height: 3.875rem;
     text-align: right;
+  }
+  .item th,
+  .item td {
     border-bottom: 1px solid var(--separator);
   }
   .plain {
-    padding: 7px 10px 0 0;
-    font-size: 0.9375rem;
+    padding: var(--label-space) 0.625rem 0 0;
+    font-size: 1rem;
+    line-height: 1.25rem;
     font-weight: 500;
   }
   .plain.actual,
@@ -634,40 +738,65 @@
     display: block;
     width: 26px;
     height: 0;
-    margin: 3px 0 0 auto;
+    margin: 2px 0 0 auto;
     border-top: 3px solid var(--violet);
   }
   .plain.planned .bar {
     border-top: 3px dotted var(--text-secondary);
   }
-  tfoot th,
-  tfoot td,
   tfoot td.num {
-    vertical-align: middle;
-    border-top: 2px solid var(--border-color);
+    padding: var(--label-space) 0.625rem 0 0;
+    line-height: 1.25rem;
+    font-size: 1rem;
     font-weight: 700;
   }
-  .total th {
-    padding: 0 0.375rem 0 0.75rem;
-    height: 2.75rem;
-    font-size: 0.875rem;
-  }
-  .total td {
-    padding-right: 0.625rem;
+  tfoot .label {
     font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  /* A thick rule opens the calculation and another one its result; the lines between them are thin. */
+  .opening th,
+  .opening td,
+  .rest th,
+  .rest td {
+    border-top: 2px solid var(--border-color);
+  }
+  .opening td.num {
+    --label-space: 2.375rem;
+    height: 5rem;
+  }
+  .total th,
+  .total td {
+    border-top: 1px solid var(--separator);
+  }
+  /* The box shows that the amount can be typed. */
+  .edit {
+    position: absolute;
+    inset: 1.875rem 3px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 calc(0.625rem - 5px) 0 0;
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 2px solid var(--border-color);
+    border-radius: 0.625rem;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.125rem;
+    cursor: pointer;
   }
   .rest th,
   .rest td {
     background: var(--yellow);
     color: var(--on-accent);
   }
-  .rest th {
-    padding: 0 0.375rem 0 0.75rem;
-    height: 3.25rem;
-    font-size: 0.875rem;
+  .rest .label {
+    font-weight: 700;
   }
-  .rest td {
-    padding-right: 0.625rem;
+  .rest td.num {
+    height: 4.25rem;
     font-size: 1.0625rem;
   }
   .rest td.neg {

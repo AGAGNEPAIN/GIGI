@@ -35,10 +35,12 @@
   // The last segment, not `router.params`: the flow map's concrete path is listed as an exact route (see index.ts).
   const incomeId = $derived(router.path.split('/').at(-1));
   const existing = $derived(isNew ? undefined : app.data?.incomes.find((r) => r.id === incomeId));
+  // Opened from the monthly table (`?back=table`), the form leads back to it; otherwise to the list of incomes.
+  const returnTo = untrack(() => (router.query.back === 'table' ? '/table' : '/settings/incomes'));
   $effect(() => {
     if (app.status !== 'ready') return;
     if (!app.data) router.replace('/start');
-    else if (!isNew && !existing) router.replace('/settings/incomes');
+    else if (!isNew && !existing) router.replace(returnTo);
   });
 
   const currency = $derived(app.data?.budget.currency ?? EUR);
@@ -100,7 +102,7 @@
             : [...d.incomes, built],
         };
       });
-      router.go('/settings/incomes');
+      router.go(returnTo);
     } catch {
       failed = true;
     }
@@ -110,14 +112,14 @@
     if (!existing) return;
     await app.update((d) => ({ ...d, incomes: d.incomes.filter((r) => r.id !== existing.id) }));
     close();
-    router.go('/settings/incomes');
+    router.go(returnTo);
   }
 </script>
 
 <ScreenFrame screen="IncomeForm" state={isNew ? 'new' : 'edit'} top={0.75} gap={0.75}>
   <FormHeader
     backLabel={m('common.cancel')}
-    onback={() => router.go('/settings/incomes')}
+    onback={() => router.go(returnTo)}
     title={isNew ? m('incomes.form.new') : m('incomes.form.edit')}
   />
 

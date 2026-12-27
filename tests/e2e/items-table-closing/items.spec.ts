@@ -366,14 +366,16 @@ test.describe('types', () => {
   }) => {
     await openScreen(page, '/table');
     const totalBefore = await page.getByRole('row', { name: /Total des dépenses/ }).innerText();
-    const restBefore = await page.getByRole('row', { name: /Reste à vivre/ }).innerText();
+    const restBefore = await page.getByRole('row', { name: /Solde en fin de mois/ }).innerText();
     await go(page, '/items/new/savings?label=Voyage&category=Épargne&amount=10000&date=2026-11-28');
     await page.getByRole('button', { name: 'Ajouter ce poste' }).click();
     await expect(page.getByRole('rowheader', { name: /Voyage/ })).toBeVisible();
     expect(await page.getByRole('row', { name: /Total des dépenses/ }).innerText()).toBe(
       totalBefore,
     );
-    expect(await page.getByRole('row', { name: /Reste à vivre/ }).innerText()).not.toBe(restBefore);
+    expect(await page.getByRole('row', { name: /Solde en fin de mois/ }).innerText()).not.toBe(
+      restBefore,
+    );
   });
 });
 

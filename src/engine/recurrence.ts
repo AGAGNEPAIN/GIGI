@@ -11,7 +11,8 @@ import {
   type Month,
 } from './dates';
 import { Money } from './money';
-import type { AmountVersion, BudgetData, Nature, Occurrence, Schedule } from './types';
+import { periodEnd, periodOf, periodStart } from './periods';
+import type { AmountVersion, BudgetData, Item, Nature, Occurrence, Schedule } from './types';
 import { effectiveItems } from './variants';
 
 const STEP: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
@@ -117,21 +118,71 @@ function raw({ schedule, spread, variable }: Source, from: Day, to: Day): Raw[] 
   return out;
 }
 
-/** All occurrences (items, incomes, reimbursements) within [from, to]. Variable items yield one occurrence per calendar month touched by the window (whole month amounts). */
+const sourceOf = (p: Item): Source => ({
+  schedule: p,
+  spread: p.spread,
+  variable: p.type === 'variable',
+});
+
+/** Real amount entered for an item and a budget period, if any. */
+function actualOf(d: BudgetData, itemId: string, period: Month): number | undefined {
+  return d.actuals.find((a) => a.itemId === itemId && a.month === period)?.amount;
+}
+
+/**
+ * Real amount of the occurrence of `p` dated `date`: the amount entered for its budget period, shared between the
+ * occurrences of that period in the rare case where it holds several.
+ */
+function actualOn(d: BudgetData, p: Item, date: Day): number | undefined {
+  if (d.actuals.length === 0) return undefined;
+  const startDay = d.budget.periodStartDay;
+  const period = periodOf(date, startDay);
+  const actual = actualOf(d, p.id, period);
+  if (actual === undefined) return undefined;
+  const dates = raw(sourceOf(p), periodStart(period, startDay), periodEnd(period, startDay)).map(
+    (o) => o.date,
+  );
+  return dates.length <= 1 ? actual : split(actual, dates.length)[dates.indexOf(date)];
+}
+
+/** Real amount entered for a variable item and a budget period, spread evenly over the days it is active in it. */
+function actualDays(d: BudgetData, p: Item, period: Month): Map<Day, number> | undefined {
+  const actual = actualOf(d, p.id, period);
+  if (actual === undefined) return undefined;
+  const from = periodStart(period, d.budget.periodStartDay);
+  const to = periodEnd(period, d.budget.periodStartDay);
+  const days: Day[] = [];
+  for (const o of raw(sourceOf(p), from, to)) {
+    const last = o.toDay ?? dayOfMonthOf(endOfMonth(o.month));
+    for (let k = o.fromDay ?? 1; k <= last; k++) {
+      const day = clampedDay(o.month, k);
+      if (day >= from && day <= to) days.push(day);
+    }
+  }
+  if (days.length === 0) return undefined;
+  const parts = split(actual, days.length);
+  return new Map(days.map((day, i) => [day, parts[i]!]));
+}
+
+/**
+ * All occurrences (items, incomes, reimbursements) within [from, to]. Variable items yield one occurrence per calendar month touched by the window (whole month amounts).
+ * A real amount entered for a budget period replaces the planned one of a dated item; `dailyFlows` does it for a
+ * variable item. The expected reimbursement stays the planned one.
+ */
 export function occurrencesBetween(d: BudgetData, from: Day, to: Day): Occurrence[] {
   const out: Occurrence[] = [];
   for (const p of effectiveItems(d)) {
     const nature: Nature = p.type === 'savings' ? 'savings' : 'expense';
-    for (const o of raw(
-      { schedule: p, spread: p.spread, variable: p.type === 'variable' },
-      from,
-      to,
-    )) {
+    const adjusted = new Map(
+      nature === 'savings' ? p.adjustments?.map((a) => [a.date, a.amount]) : [],
+    );
+    for (const o of raw(sourceOf(p), from, to)) {
+      if (o.date !== undefined) o.amount = adjusted.get(o.date) ?? o.amount;
       out.push({
         itemId: p.id,
         month: o.month,
         date: o.date,
-        amount: o.amount,
+        amount: (o.date === undefined ? undefined : actualOn(d, p, o.date)) ?? o.amount,
         nature,
         envelope: o.envelope,
         fromDay: o.fromDay,
@@ -211,6 +262,18 @@ export function dailyFlows(d: BudgetData, after: Day, until: Day): DailyFlow[] {
   const from = addDays(after, 1);
   if (from > until) return [];
   const out: DailyFlow[] = [];
+  const withActual = new Map(
+    effectiveItems(d)
+      .filter((p) => p.type === 'variable' && d.actuals.some((a) => a.itemId === p.id))
+      .map((p) => [p.id, { item: p, periods: new Map<Month, Map<Day, number> | undefined>() }]),
+  );
+  const actualPart = (itemId: string, day: Day): number | undefined => {
+    const own = withActual.get(itemId);
+    if (!own) return undefined;
+    const period = periodOf(day, d.budget.periodStartDay);
+    if (!own.periods.has(period)) own.periods.set(period, actualDays(d, own.item, period));
+    return own.periods.get(period)?.get(day);
+  };
   for (const o of occurrencesBetween(d, from, until)) {
     if (o.date !== undefined) {
       out.push({ date: o.date, amount: sign(o.nature) * o.amount, nature: o.nature });
@@ -221,12 +284,11 @@ export function dailyFlows(d: BudgetData, after: Day, until: Day): DailyFlow[] {
     const parts = split(o.envelope ?? o.amount, n);
     const first = Math.max(from > startOfMonth(o.month) ? dayOfMonthOf(from) : 1, o.fromDay ?? 1);
     const lastDay = Math.min(until < last ? dayOfMonthOf(until) : n, o.toDay ?? n);
-    for (let day = first; day <= lastDay; day++)
-      out.push({
-        date: clampedDay(o.month, day),
-        amount: sign(o.nature) * parts[day - 1]!,
-        nature: o.nature,
-      });
+    for (let k = first; k <= lastDay; k++) {
+      const date = clampedDay(o.month, k);
+      const actual = o.nature === 'expense' ? actualPart(o.itemId, date) : undefined;
+      out.push({ date, amount: sign(o.nature) * (actual ?? parts[k - 1]!), nature: o.nature });
+    }
   }
   return out;
 }

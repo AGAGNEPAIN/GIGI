@@ -27,3 +27,13 @@ test('the component catalogue still opens', async ({ page }) => {
   await page.goto('/#/catalog');
   await expect(page.getByRole('heading', { name: 'Catalogue des composants' })).toBeVisible();
 });
+
+test('without a seed, data survives a reload even in a test build', async ({ page }) => {
+  // Store a budget on the device, then come back without any hook.
+  await page.goto('/?seed=fiction&storage=local#/home');
+  await expect(page.locator('[data-screen="Home"]')).toBeVisible();
+  await page.goto('/');
+  await expect(page.locator('[data-screen="Home"]')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('[data-screen="Home"]')).toBeVisible();
+});

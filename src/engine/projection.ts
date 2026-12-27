@@ -1,68 +1,26 @@
-import { addDays, addMonths, diffDays, type Day, type Month } from './dates';
+import { addMonths, type Day, type Month } from './dates';
 import { periodEnd, periodOf } from './periods';
-import { dailyRate, sortCheckpoints } from './untracked';
-import { chosenEnvelope, envelopeDaily, untrackedBetween } from './envelope';
-import { dailyFlows, flowBetween } from './recurrence';
-import type { BudgetData, Checkpoint } from './types';
+import { sortCheckpoints } from './untracked';
+import { untrackedBetween } from './envelope';
+import { flowBetween } from './recurrence';
+import { latestCheckpoint, rawCurve, type Addition, type CurvePoint } from './raw-curve';
+import { withAdjustedSavings } from './savings';
+import type { BudgetData } from './types';
 
-export interface CurvePoint {
-  date: Day;
-  balance: number;
-}
+export { latestCheckpoint, type Addition, type CurvePoint } from './raw-curve';
 
-export interface Addition {
-  date: Day;
-  /** Signed. */
-  amount: number;
-}
-
-/** Latest checkpoint overall, or the latest one on or before `day`. */
-export function latestCheckpoint(d: BudgetData, day?: Day): Checkpoint | undefined {
-  const cps = sortCheckpoints(d.checkpoints);
-  return (day === undefined ? cps : cps.filter((p) => p.date <= day)).at(-1);
-}
-
-/** Day-by-day curve from the latest checkpoint to `until` (§7.3 to §7.5). */
+/** Day-by-day curve from the latest checkpoint to `until` (§7.3 to §7.5); adjustable savings are lowered when needed. */
 export function project(
   d: BudgetData,
   until: Day,
   opts: { withoutProvision?: boolean; additions?: Addition[] } = {},
 ): CurvePoint[] {
-  const anchor = latestCheckpoint(d);
-  if (!anchor || until < anchor.date) return [];
-  const chosen = !opts.withoutProvision && chosenEnvelope(d) !== undefined;
-  const rate = opts.withoutProvision || chosen ? 0 : dailyRate(d).rate;
-  const byDay = new Map<Day, number>();
-  for (const f of dailyFlows(d, anchor.date, until))
-    byDay.set(f.date, (byDay.get(f.date) ?? 0) + f.amount);
-  if (chosen)
-    for (const e of envelopeDaily(d, anchor.date, until))
-      byDay.set(e.date, (byDay.get(e.date) ?? 0) - e.amount);
-  for (const a of opts.additions ?? [])
-    if (a.date > anchor.date && a.date <= until)
-      byDay.set(a.date, (byDay.get(a.date) ?? 0) + a.amount);
-  // A closed month after the anchor re-bases the curve on its frozen closing balance (§7.9).
-  const p = d.budget.periodStartDay;
-  const frozen = new Map(
-    d.closedMonths.map((m) => [periodEnd(m.month, p), m.actual.closingBalance]),
-  );
-  const n = diffDays(anchor.date, until);
-  const out: CurvePoint[] = [{ date: anchor.date, balance: anchor.amount }];
-  let cumulative = 0;
-  let offset = 0;
-  for (let k = 1; k <= n; k++) {
-    const date = addDays(anchor.date, k);
-    cumulative += byDay.get(date) ?? 0;
-    const rawBalance = anchor.amount + cumulative - Math.round(rate * k);
-    const fixed = frozen.get(date);
-    if (fixed !== undefined) offset = fixed - rawBalance;
-    out.push({ date, balance: rawBalance + offset });
-  }
-  return out;
+  return rawCurve(withAdjustedSavings(d, until), until, opts);
 }
 
 /** Balance at day t: projection from the latest checkpoint <= t (re-based on a closed month when one lies between), or backward reconstruction before the first checkpoint. */
-export function balanceAt(d: BudgetData, t: Day): number {
+export function balanceAt(data: BudgetData, t: Day): number {
+  const d = withAdjustedSavings(data, t);
   const anchor = latestCheckpoint(d, t);
   if (anchor) {
     const raw = (x: Day) =>

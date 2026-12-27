@@ -118,7 +118,9 @@ describe('closed months propagate (§7.9)', () => {
     expect(curve(closed).find((p) => p.date === '2026-11-30')!.balance).toBe(frozen);
     const dec = monthSummary(closed, '2026-12').planned;
     expect(dec.opening).toBe(frozen);
-    expect(dec.untracked).toBe(3300 * 31);
+    // The extra groceries of the measured interval are no longer counted as untracked spending.
+    expect(dailyRate(closed).rate).toBeLessThan(3300);
+    expect(dec.untracked).toBe(Math.round(dailyRate(closed).rate * 31));
   });
   it('closing a second month leaves the first untouched', () => {
     const one = closeMonth(datasetA(), '2026-11');

@@ -88,7 +88,10 @@
 
   // Real amount of one month (optional): only when the form is opened from a cell of the table.
   const plannedMonth = original && month && data ? plannedForMonth(data, original.id, month) : 0;
-  const showActual = original !== undefined && month !== undefined && plannedMonth > 0;
+  const showActual =
+    original !== undefined &&
+    month !== undefined &&
+    (plannedMonth > 0 || original.type === 'savings');
   const monthClosed = month !== undefined && data ? isMonthClosed(data, month) : false;
   const storedActual = original && month && data ? actualFor(data, original.id, month) : undefined;
   let actualText = $state(storedActual !== undefined ? amountToText(storedActual) : '');
@@ -316,7 +319,11 @@
 
       <div class="pair">
         <AmountBox
-          label={v.type === 'variable' ? mt('form.budget') : mt('form.amount')}
+          label={v.type === 'variable'
+            ? mt('form.budget')
+            : v.type === 'savings' && v.adjustable
+              ? mt('form.amountDefault')
+              : mt('form.amount')}
           currencySymbol={symbol}
           bind:value={v.amountText}
         />
@@ -433,6 +440,12 @@
         {:else}
           <div class="note mint">{mt('form.savingsNote')}</div>
         {/if}
+        <div class="card">
+          <Toggle label={mt('form.adjustable')} bind:checked={v.adjustable} />
+        </div>
+        <div class="hint">
+          {mt(v.adjustable ? 'form.adjustableOn' : 'form.adjustableOff')}
+        </div>
       {/if}
 
       {#if v.type !== 'savings' && sharedInline}

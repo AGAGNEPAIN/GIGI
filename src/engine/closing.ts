@@ -3,6 +3,7 @@ import { periodEnd, periodOf, periodStart } from './periods';
 import { periodLiving } from './envelope';
 import { balanceAt, latestCheckpoint } from './projection';
 import { occurrencesIn } from './recurrence';
+import { withAdjustedSavings } from './savings';
 import type { BudgetData, MonthLine, MonthSummary, Occurrence } from './types';
 import { effectiveItems } from './variants';
 
@@ -64,48 +65,57 @@ function totals(occ: Occurrence[], types: Map<string, string>) {
   return { income, fixedCharges, variableSpending, savings };
 }
 
-function planned(d: BudgetData, month: Month): MonthSummary {
+/** Summary of a month; the real amounts of `d` count, except in `variableSpending` (see `variableDelta`). */
+function summaryOf(d: BudgetData, month: Month, variableDelta = 0): MonthSummary {
   const types = new Map(effectiveItems(d).map((p) => [p.id, p.type as string]));
   const t = totals(occurrencesIn(d, ...window(d, month)), types);
+  t.variableSpending += variableDelta;
   const opening = balanceAt(d, periodEnd(addMonths(month, -1), d.budget.periodStartDay));
   const closingBalance = balanceAt(d, periodEnd(month, d.budget.periodStartDay));
-  const untracked =
-    opening + t.income - t.fixedCharges - t.variableSpending - t.savings - closingBalance;
+  const leftToLive = opening + t.income - t.fixedCharges - t.variableSpending - t.savings;
   return {
     month,
     opening,
     ...t,
-    untracked,
+    untracked: leftToLive - closingBalance,
     closingBalance,
-    leftToLive: opening + t.income - t.fixedCharges - t.variableSpending - t.savings,
+    leftToLive,
   };
 }
 
-/** Planned and actual summary of a month. Actual = planned unless real amounts were entered on items. A closed month returns its frozen values. */
+/** How much more the real amounts of the variable items of a month are than their budgets. */
+function variableDelta(d: BudgetData, month: Month): number {
+  const variable = new Set(
+    effectiveItems(d)
+      .filter((p) => p.type === 'variable')
+      .map((p) => p.id),
+  );
+  const plannedByItem = new Map<string, number>();
+  for (const o of occurrencesIn(d, ...window(d, month)))
+    if (o.nature === 'expense' && variable.has(o.itemId))
+      plannedByItem.set(o.itemId, (plannedByItem.get(o.itemId) ?? 0) + o.amount);
+  return d.actuals
+    .filter((x) => x.month === month && plannedByItem.has(x.itemId))
+    .reduce((sum, x) => sum + x.amount - plannedByItem.get(x.itemId)!, 0);
+}
+
+/**
+ * Planned and actual summary of a month. Actual = planned unless real amounts were entered on items. The balances take
+ * the real amounts into account, so a month always starts with what the month before ended with; a real amount dated
+ * before a known balance changes the untracked spending, not that balance. A closed month returns its frozen values.
+ */
 export function monthSummary(
-  d: BudgetData,
+  data: BudgetData,
   month: Month,
 ): { planned: MonthSummary; actual: MonthSummary } {
+  const end = window(data, month)[1];
+  const d = withAdjustedSavings(data, end);
   const closed = d.closedMonths.find((m) => m.month === month);
   if (closed) return { planned: closed.planned, actual: closed.actual };
-  const p = planned(d, month);
-  const types = new Map(effectiveItems(d).map((x) => [x.id, x.type as string]));
-  const plannedByItem = new Map<string, number>();
-  for (const o of occurrencesIn(d, ...window(d, month))) {
-    if (o.nature === 'expense' || o.nature === 'savings')
-      plannedByItem.set(o.itemId, (plannedByItem.get(o.itemId) ?? 0) + o.amount);
-  }
-  const actual: MonthSummary = { ...p };
-  for (const o of d.actuals.filter((x) => x.month === month && plannedByItem.has(x.itemId))) {
-    const delta = o.amount - plannedByItem.get(o.itemId)!;
-    const t = types.get(o.itemId);
-    if (t === 'variable') actual.variableSpending += delta;
-    else if (t === 'savings') actual.savings += delta;
-    else actual.fixedCharges += delta;
-    actual.closingBalance -= delta;
-    actual.leftToLive -= delta;
-  }
-  return { planned: p, actual };
+  const actual = summaryOf(d, month, variableDelta(d, month));
+  if (!d.actuals.some((x) => x.month === month)) return { planned: actual, actual };
+  const without = { ...data, actuals: data.actuals.filter((x) => x.month !== month) };
+  return { planned: summaryOf(withAdjustedSavings(without, end), month), actual };
 }
 
 /**
@@ -125,7 +135,7 @@ export function closeMonth(d: BudgetData, month: Month, closedDays?: number): Bu
         month,
         planned: s.planned,
         actual: s.actual,
-        lines: actualLines(d, month),
+        lines: actualLines(withAdjustedSavings(d, window(d, month)[1]), month),
         ...(closedDays === undefined ? {} : { closedDays }),
         ...(living === undefined ? {} : { living }),
       },
@@ -150,7 +160,9 @@ export interface MonthlyTable {
 }
 
 /** Monthly table: items as rows, months as columns; status planned / current / actual / closed. */
-export function monthlyTable(d: BudgetData, from: Month, count: number): MonthlyTable {
+export function monthlyTable(data: BudgetData, from: Month, count: number): MonthlyTable {
+  // Adjusted once for the whole window: the summaries below then find nothing left to adjust.
+  const d = withAdjustedSavings(data, window(data, addMonths(from, count - 1))[1]);
   const anchor = latestCheckpoint(d);
   const anchorMonth = anchor ? periodOf(anchor.date, d.budget.periodStartDay) : undefined;
   const months: MonthlyTable['months'] = [];

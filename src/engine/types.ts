@@ -39,6 +39,19 @@ export interface Item extends Schedule {
   spread?: { installments: number };
   /** Savings target, in minor units (only for a savings item). */
   goal?: number;
+  /**
+   * Savings only. By default the amount of a savings item is adjustable: the projection lowers it (never raises it)
+   * when the balance would otherwise fall too low. `true` = always the full amount.
+   */
+  fixedAmount?: boolean;
+  /** Savings only: amounts really assumed on given dates instead of the default one (kept when a balance is entered). */
+  adjustments?: SavingsAdjustment[];
+}
+
+export interface SavingsAdjustment {
+  date: Day;
+  /** Minor units, >= 0. */
+  amount: number;
 }
 
 export interface Income extends Schedule {

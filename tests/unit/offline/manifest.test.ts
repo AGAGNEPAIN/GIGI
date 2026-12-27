@@ -91,7 +91,9 @@ describe('web app manifest', () => {
 
 describe('index.html', () => {
   it('links the manifest, the Apple touch icon (180) and the favicon, and the files exist', () => {
-    expect(html).toContain('rel="manifest" href="./manifest.webmanifest"');
+    expect(html).toContain(
+      'rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials"',
+    );
     expect(html).toContain('rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"');
     const touch = PNG.sync.read(read('apple-touch-icon.png'));
     expect([touch.width, touch.height]).toEqual([180, 180]);

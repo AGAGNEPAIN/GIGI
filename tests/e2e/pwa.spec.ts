@@ -95,6 +95,104 @@ test.describe('installability (Chromium)', () => {
   });
 });
 
+/** The browser says that the app can be installed; its dialog answers `outcome`. */
+async function offerInstall(page: Page, outcome: 'accepted' | 'dismissed') {
+  await page.evaluate((answer) => {
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    Object.assign(event, {
+      prompt: () => {
+        document.documentElement.dataset.prompted = 'yes';
+        return Promise.resolve();
+      },
+      userChoice: Promise.resolve({ outcome: answer }),
+    });
+    window.dispatchEvent(event);
+  }, outcome);
+}
+
+test.describe('invitation to install', () => {
+  const HOME = '/?seed=fiction&today=2026-11-28&storage=local#/home';
+
+  for (const [screen, url] of [
+    ['the welcome screen', '/#/start'],
+    ['the home screen', HOME],
+    ['the table', HOME.replace('home', 'table')],
+  ] as const)
+    test(`${screen} invites as soon as the browser can install the app`, async ({ page }) => {
+      await page.goto(url);
+      await expect(page.locator('[data-screen]')).toBeVisible();
+      const invite = page.getByTestId('install-invite');
+      await expect(invite).toHaveCount(0);
+      await offerInstall(page, 'accepted');
+      await expect(invite).toBeVisible();
+      await expectNoAxeViolation(page);
+      await invite.getByRole('button', { name: 'Installer' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-prompted', 'yes');
+      await expect(invite).toHaveCount(0);
+    });
+
+  for (const [name, userAgent, hint, text] of [
+    [
+      'an Android phone',
+      'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36',
+      'generic',
+      'Ouvrez le menu',
+    ],
+    [
+      'an iPhone',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
+      'ios',
+      'Touchez Partager',
+    ],
+  ] as const)
+    test(`${name} whose browser makes no offer is told how to install`, async ({ browser }) => {
+      const context = await browser.newContext({
+        userAgent,
+        viewport: { width: 390, height: 844 },
+      });
+      const page = await context.newPage();
+      await page.goto('/#/start');
+      const invite = page.getByTestId('install-invite');
+      await expect(invite).toHaveAttribute('data-hint', hint);
+      await expect(invite).toContainText(text);
+      await expect(invite.getByRole('button', { name: 'Installer' })).toHaveCount(0);
+      await expectNoAxeViolation(page);
+      // An offer that comes later turns the instructions into the button.
+      await offerInstall(page, 'accepted');
+      await expect(invite.getByRole('button', { name: 'Installer' })).toBeVisible();
+      await invite.getByRole('button', { name: 'Plus tard' }).click();
+      await expect(invite).toHaveCount(0);
+      await context.close();
+    });
+
+  test('a refusal is remembered after a reload, and the settings keep the button', async ({
+    page,
+  }) => {
+    await page.goto(HOME);
+    await expect(page.locator('[data-screen="Home"]')).toBeVisible();
+    await offerInstall(page, 'accepted');
+    const invite = page.getByTestId('install-invite');
+    await invite.getByRole('button', { name: 'Plus tard' }).click();
+    await expect(invite).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('[data-screen="Home"]')).toBeVisible();
+    await offerInstall(page, 'accepted');
+    await expect(invite).toHaveCount(0);
+    await page.evaluate(() => (location.hash = '/settings'));
+    await expect(page.getByTestId('install-help')).toHaveAttribute('data-hint', 'prompt');
+  });
+
+  test('refusing in the dialog of the browser counts as a refusal', async ({ page }) => {
+    await page.goto(HOME);
+    await expect(page.locator('[data-screen="Home"]')).toBeVisible();
+    await offerInstall(page, 'dismissed');
+    const invite = page.getByTestId('install-invite');
+    await invite.getByRole('button', { name: 'Installer' }).click();
+    await offerInstall(page, 'dismissed');
+    await expect(invite).toHaveCount(0);
+  });
+});
+
 test.describe('install help in the settings', () => {
   test('a desktop browser without an install offer shows nothing', async ({ page }) => {
     await page.goto(SETTINGS);

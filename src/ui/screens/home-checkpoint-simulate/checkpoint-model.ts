@@ -6,6 +6,7 @@ import {
   median,
   envelopeStatus,
   effectiveCheckpoints,
+  keepAdjustedSavings,
   type BalanceAssessment,
   type EnvelopeStatus,
   type BudgetData,
@@ -106,7 +107,7 @@ export function assessEntry(
   editingId?: string,
   exceptional = 0,
 ): BalanceAssessment {
-  return assessBalance(kept(d, editingId), date, amount, exceptional);
+  return assessBalance(kept(keepAdjustedSavings(d, date), editingId), date, amount, exceptional);
 }
 
 /** Days between the last kept balance and `date` when it is less than 7 days, else undefined. */
@@ -129,7 +130,7 @@ export function nextCheckpointId(d: BudgetData): string {
 
 /**
  * Adds a checkpoint, or replaces the one with the same id (editing). A balance on a day that already has one
- * replaces it: one balance per day.
+ * replaces it: one balance per day. The savings lowered since the last balance are kept as such.
  */
 export function applyCheckpoint(
   d: BudgetData,
@@ -139,7 +140,7 @@ export function applyCheckpoint(
   const kept = d.checkpoints.filter((c) => c.id !== id && c.date !== cp.date);
   return {
     data: {
-      ...d,
+      ...keepAdjustedSavings(d, cp.date),
       checkpoints: [
         ...kept,
         {

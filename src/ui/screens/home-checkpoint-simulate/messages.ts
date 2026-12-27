@@ -45,6 +45,10 @@ export const homeCheckpointSimulateFr = {
   'hcs.home.living.leftOne': 'Il reste {amount} pour 1 jour',
   'hcs.home.living.over': 'Dépassé de {amount}',
   'hcs.home.living.bar': 'Enveloppe de vie courante dépensée',
+  'hcs.home.savings.title': 'Épargne possible',
+  'hcs.home.savings.next': '{amount} le {date}',
+  'hcs.home.savings.usual': 'Votre montant habituel passe sans problème.',
+  'hcs.home.savings.lowered': 'Au lieu de {amount}, pour garder une marge avant la prochaine paie.',
   'hcs.home.invite.title': 'Fixez une enveloppe de vie courante',
   'hcs.home.invite.action': 'Fixer',
   'hcs.home.invite.dismiss': 'Fermer',
@@ -237,6 +241,7 @@ export const homeCheckpointSimulateFr = {
   'hcs.advice.later': 'Acheter le {date}', // added
   'hcs.advice.laterSub': 'Même achat, plus tard', // added
   'hcs.advice.tightNote': 'Oui, mais juste', // added
+  'hcs.sim.savingsCut': 'Compte tenu de {amount} d’épargne en moins sur la période.',
   'hcs.sim.basisChosen':
     'Calcul basé sur le reste de votre enveloppe de vie courante : {amount} par jour de dépenses non suivies.',
   'hcs.sim.basis': 'Calcul basé sur {amount} par jour de dépenses non suivies.',

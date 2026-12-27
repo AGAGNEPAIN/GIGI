@@ -10,6 +10,7 @@ import {
   type CurvePoint,
 } from './projection';
 import type { Purchase, Simulation, Verdict } from './simulation';
+import { savingsPlanner } from './savings';
 import type { BudgetData } from './types';
 
 /** Last day of the curve that `simulate` works on (the end of the `months`-th budget period from the last balance). */
@@ -101,7 +102,12 @@ export function simulateFromPurchase(
   const last = without.at(-1)!.date;
   const effectiveDate = effectivePurchaseDate(d, purchase.date)!;
   if (effectiveDate > last) throw new RangeError('simulate: purchase after the last day');
-  const withPurchase = apply(without, additionsFor(purchase, effectiveDate, last));
+  const planner = savingsPlanner(d, last);
+  const curveFor = (day: Day) => {
+    const additions = additionsFor(purchase, day, last);
+    return planner?.curve(additions) ?? apply(without, additions);
+  };
+  const withPurchase = curveFor(effectiveDate);
   const r = projectionRate(d, effectiveDate);
   const rate = Math.round(r.rate);
   const { verdict, low } = judge(d, withPurchase, effectiveDate);
@@ -111,7 +117,7 @@ export function simulateFromPurchase(
   let suggestedDate: Day | undefined;
   if (verdict === 'no') {
     for (let day = addDays(effectiveDate, 1); day <= last; day = addDays(day, 1)) {
-      const candidate = from(apply(without, additionsFor(purchase, day, last)), day);
+      const candidate = from(curveFor(day), day);
       if (lowPoint(candidate).balance >= minBalance) {
         suggestedDate = day;
         break;
@@ -128,5 +134,6 @@ export function simulateFromPurchase(
     provisionMissing: !r.active,
     effectiveDate,
     suggestedDate,
+    savingsCut: planner?.cut(additionsFor(purchase, effectiveDate, last)) ?? 0,
   };
 }

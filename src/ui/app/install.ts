@@ -51,8 +51,8 @@ export interface InstallPromptEvent extends Event {
 }
 
 /**
- * Listens for the install offer. The browser's own mini-infobar is cancelled so the offer can be used later, from
- * the settings row. `onInstalled` is called when the app gets installed (by this offer or by the browser menu).
+ * Listens for the install offer. The browser's own mini-infobar is cancelled: the app shows its own invitation on the
+ * main screens (`InstallInvite`) and keeps a button in the settings. `onInstalled` is called when the app gets installed (by this offer or by the browser menu).
  * Returns the function that stops listening.
  */
 export function listenForInstallPrompt(

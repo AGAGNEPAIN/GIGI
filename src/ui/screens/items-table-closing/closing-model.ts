@@ -41,7 +41,10 @@ export interface ClosingView {
   untrackedPerDay: number;
   planned: MonthSummary;
   actual: MonthSummary;
-  /** Closing balance of the actual column minus the planned one. */
+  /**
+   * What the real amounts of the items change compared with the plan (negative: more was spent). Not the difference
+   * between the final balances: a balance entered during the month already contains a part of it.
+   */
   gap: number;
   /** The living envelope frozen when the month was closed with an envelope chosen; `over` when more was spent. */
   living?: { budget: number; spent: number; over: number };
@@ -65,6 +68,9 @@ export function untrackedPerDay(data: BudgetData, month: Month, untracked: numbe
   const days = estimatedDays(data, month);
   return days === 0 ? 0 : Math.round(untracked / days);
 }
+
+const itemsNet = (s: MonthSummary): number =>
+  s.income - s.fixedCharges - s.variableSpending - s.savings;
 
 /** Planned versus actual figures of a month, from the engine's month summary (frozen when the month is closed). */
 export function closingView(data: BudgetData, month: Month): ClosingView {
@@ -113,7 +119,7 @@ export function closingView(data: BudgetData, month: Month): ClosingView {
         : untrackedPerDay(data, month, actual.untracked),
     planned,
     actual,
-    gap: actual.closingBalance - planned.closingBalance,
+    gap: itemsNet(actual) - itemsNet(planned),
     ...(frozen ? { living: { ...frozen, over: Math.max(0, frozen.spent - frozen.budget) } } : {}),
   };
 }

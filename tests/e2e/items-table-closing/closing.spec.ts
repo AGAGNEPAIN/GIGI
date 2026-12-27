@@ -239,12 +239,13 @@ test.describe('closing a month', () => {
     const living = page.getByTestId('closing-living');
     await expect(living).toContainText(/Vie courante : 528\s€ dépensés sur 774,15\s€/);
     await expect(living).not.toContainText('Dépassé');
-    // The figure is the one stored with the month, and the table's untracked cell shows it.
+    // The figure is the one stored with the month. The table shows the frozen estimate instead: its column must add up
+    // to the frozen closing balance.
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('gigi:data:budget')!));
     expect(stored.data.closedMonths[0].living).toEqual({ budget: 77415, spent: 52800 });
     await go(page, '/table?from=2026-10');
     await expect(row(page, 'Non suivies').first()).toContainText(
-      /Non suivies\s*estimation\s*528\s€/,
+      /Non suivies\s*estimation\s*774,15\s€/,
     );
   });
 

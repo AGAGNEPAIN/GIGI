@@ -16,9 +16,9 @@ for (const scheme of ['light', 'dark'] as Scheme[]) {
       await openScreen(page, '/table', { scheme });
       await expect(page.getByRole('heading', { level: 1, name: 'Tableau' })).toBeVisible();
       for (const name of ['Prélèvements', 'Dépenses courantes', 'Revenus'])
-        await expect(page.getByRole('rowheader', { name })).toBeVisible();
+        await expect(page.getByRole('rowheader', { name, exact: true })).toBeVisible();
       await expect(page.getByRole('rowheader', { name: /Total des dépenses/ })).toBeVisible();
-      await expect(page.getByRole('rowheader', { name: /Reste à vivre/ })).toBeVisible();
+      await expect(page.getByRole('rowheader', { name: /Solde en fin de mois/ })).toBeVisible();
       await expect(page.getByRole('rowheader', { name: /Non suivies/ })).toContainText(
         'estimation',
       );
@@ -75,6 +75,36 @@ test('planned, actual and closed cells are told apart by text and not only by co
   await expect(page.getByRole('button', { name: /:\s800\s€, Clôturé$/ }).first()).toBeVisible();
 });
 
+test('names are written in full, stay in place while the months scroll, and the months follow the page', async ({
+  page,
+}) => {
+  await openScreen(page, '/table');
+  const cut = await page
+    .locator('th.rowlabel .name')
+    .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).length);
+  expect(cut).toBe(0);
+  const name = page.locator('th.rowlabel .name').first();
+  const before = await name.boundingBox();
+  const amount = page.locator('td.num .amount').first();
+  expect((await amount.boundingBox())!.y).toBeGreaterThanOrEqual(before!.y + before!.height);
+
+  const bar = page.locator('.months .track');
+  await expect(bar).toBeHidden();
+  await page.locator('.scroller').evaluate((el) => (el.scrollLeft = 200));
+  expect(Math.round((await name.boundingBox())!.x)).toBe(Math.round(before!.x));
+  await page.locator('.content').evaluate((el) => (el.scrollTop = 400));
+  await expect(bar).toBeVisible();
+  // Each month of the bar is above its column.
+  const right = async (selector: string) => {
+    const box = (await page.locator(selector).nth(3).boundingBox())!;
+    return Math.round(box.x + box.width);
+  };
+  await expect
+    .poll(async () => Math.abs((await right('.track span')) - (await right('th.month'))))
+    .toBeLessThanOrEqual(1);
+  await expectNoAxeViolation(page);
+});
+
 test('horizontal scroll keeps the first column in place (sticky)', async ({ page }) => {
   await openScreen(page, '/table');
   const header = page.getByRole('columnheader', { name: 'Poste' });
@@ -122,7 +152,7 @@ test('a negative month shows a minus sign and a warning mark, not only a colour'
   );
   await page.getByRole('button', { name: 'Ajouter ce poste' }).click();
   await expect(page.locator('[data-screen="Table"]')).toBeVisible();
-  const rest = page.getByRole('row', { name: /Reste à vivre/ });
+  const rest = page.getByRole('row', { name: /Solde en fin de mois/ });
   await expect(rest.locator('td.neg')).toHaveCount(await rest.locator('td.neg').count());
   expect(await rest.locator('td.neg').count()).toBeGreaterThan(0);
   const cell = rest.locator('td.neg').first();
@@ -138,10 +168,47 @@ test('a negative amount is read as "moins" by screen readers', async ({ page }) 
   );
   await page.getByRole('button', { name: 'Ajouter ce poste' }).click();
   const cell = page
-    .getByRole('row', { name: /Reste à vivre/ })
+    .getByRole('row', { name: /Solde en fin de mois/ })
     .locator('td.neg')
     .first();
   await expect(cell.locator('.sr')).toContainText('moins');
+});
+
+test('the opening balance of the current month can be typed, changed and removed', async ({
+  page,
+}) => {
+  await openScreen(page, '/table');
+  const row = page.getByRole('row', { name: /Solde au début du mois/ });
+  // Only the current month has started: the next openings are computed.
+  await expect(row.getByRole('button')).toHaveCount(1);
+  const cell = row.getByRole('button');
+  await expect(cell).toContainText('estimé');
+  await cell.click();
+  const sheet = page.getByRole('dialog', { name: 'Solde au début du mois' });
+  const field = sheet.getByLabel('Solde du compte le 31 octobre au soir');
+  await expect(field).not.toHaveValue('');
+  await expectNoAxeViolation(page);
+  await expectTargetsBigEnough(page);
+  await field.fill('');
+  await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(sheet.getByRole('alert')).toContainText('Saisissez le solde');
+  await field.fill('1892,45');
+  await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(cell).toContainText(/1\s892,45\s€/);
+  await expect(cell).toContainText('saisi');
+  await expectNoAxeViolation(page);
+
+  // Negative, with the switch.
+  await cell.click();
+  await field.fill('50');
+  await sheet.getByRole('switch', { name: 'Compte à découvert' }).click();
+  await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(cell).toContainText(/−\s?50\s€/);
+
+  await cell.click();
+  await sheet.getByRole('button', { name: /Revenir à l.estimation/ }).click();
+  await expect(cell).toContainText('estimé');
 });
 
 test('no sideways overflow: 390 px, pseudo-locale, 125 % text', async ({ page }) => {
@@ -234,4 +301,27 @@ test('long labels and large amounts: no amount runs out of its column, a label s
   expect(measured).toEqual({ overflowing: 0, tall: 0 });
   // The cut label keeps its full text for the pointer and for screen readers.
   await expect(page.locator('th.rowlabel .name[title*="copropriété"]')).toHaveCount(1);
+});
+
+test('an income opened from the table leads back to the table: save, cancel and delete', async ({
+  page,
+}) => {
+  await openScreen(page, '/table');
+  const table = page.locator('[data-screen="Table"]');
+  const form = page.locator('[data-screen="IncomeForm"]');
+  const salary = page.getByRole('row', { name: /Salaire/ });
+  for (const name of ['Enregistrer', 'Annuler']) {
+    await salary.getByRole('button').first().click();
+    await expect(form).toBeVisible();
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(table).toBeVisible();
+  }
+  await salary.getByRole('button').first().click();
+  await page.getByRole('button', { name: /Supprimer/ }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Supprimer/ })
+    .click();
+  await expect(table).toBeVisible();
+  await expect(salary).toHaveCount(0);
 });

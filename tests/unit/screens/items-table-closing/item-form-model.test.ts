@@ -459,6 +459,8 @@ describe('changes to the budget', () => {
   it('planned amount of a month: the engine occurrences of the item', () => {
     expect(plannedForMonth(d, 'rent', '2026-12')).toBe(80000);
     expect(plannedForMonth(d, 'groceries', '2026-12')).toBe(25000);
+    const typed = { ...d, actuals: [{ itemId: 'rent', month: '2026-12', amount: 1 }] };
+    expect(plannedForMonth(typed, 'rent', '2026-12')).toBe(80000);
     expect(plannedForMonth(d, 'rent', '2025-06')).toBe(0);
     expect(plannedForMonth(d, 'salary', '2026-12')).toBe(0);
   });

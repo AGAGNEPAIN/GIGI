@@ -13,6 +13,7 @@ import {
   shiftMonths,
   startOfMonth,
   validateBudgetData,
+  withAdjustedSavings,
   type AmountVersion,
   type BudgetData,
   type Day,
@@ -47,6 +48,8 @@ export interface ItemFormValues {
   /** The user's own share, in percent ("50"). */
   myShareText: string;
   goalText: string;
+  /** Savings: the amount is a default that the projection may lower. */
+  adjustable: boolean;
   /** Amount history of an existing item; empty for a new one. */
   versions: AmountVersion[];
 }
@@ -271,6 +274,7 @@ export function newValues(
     person: '',
     myShareText: '50',
     goalText: prefill.goal !== undefined && type === 'savings' ? amountToText(prefill.goal) : '',
+    adjustable: true,
     versions: [],
   };
   if (prefill.date && (type === 'recurring' || type === 'savings'))
@@ -302,6 +306,7 @@ export function valuesFromItem(item: StoredItem): ItemFormValues {
     person: item.sharing?.person ?? '',
     myShareText: amountToText(rate === undefined ? 5000 : 10000 - rate),
     goalText: item.goal !== undefined ? amountToText(item.goal) : '',
+    adjustable: item.fixedAmount !== true,
     versions: sortAsc(item.versions),
   };
 }
@@ -426,6 +431,10 @@ export function buildItem(
     };
   }
   if (v.type === 'savings' && v.goalText.trim() !== '') item.goal = parseMoney(v.goalText);
+  if (v.type === 'savings') {
+    if (!v.adjustable) item.fixedAmount = true;
+    if (options.original?.adjustments) item.adjustments = options.original.adjustments;
+  }
   return item;
 }
 
@@ -500,7 +509,9 @@ export function deleteItem(data: BudgetData, id: string): BudgetData {
 /** Planned amount of an item in a budget period (what the engine expects before any real amount). */
 export function plannedForMonth(data: BudgetData, itemId: string, month: Month): number {
   const p = data.budget.periodStartDay;
-  return occurrencesIn(data, periodStart(month, p), periodEnd(month, p))
+  const end = periodEnd(month, p);
+  const planned = { ...data, actuals: data.actuals.filter((a) => a.month !== month) };
+  return occurrencesIn(withAdjustedSavings(planned, end), periodStart(month, p), end)
     .filter((o) => o.itemId === itemId && (o.nature === 'expense' || o.nature === 'savings'))
     .reduce((sum, o) => sum + o.amount, 0);
 }

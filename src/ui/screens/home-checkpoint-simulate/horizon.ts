@@ -12,6 +12,7 @@ import {
   periodOf,
   project,
   todayView,
+  withAdjustedSavings,
   type BudgetData,
   type CurvePoint,
   type Day,
@@ -48,7 +49,7 @@ export function todayViewOrHorizon(d: BudgetData, today: Day, count = 5): TodayV
   const c = horizonCurve(d, today, 12);
   if (c.length === 0) return undefined;
   const horizon = c.at(-1)!.date;
-  const occ = occurrencesBetween(d, addDays(date, 1), horizon);
+  const occ = occurrencesBetween(withAdjustedSavings(d, horizon), addDays(date, 1), horizon);
   const nextIncome = occ
     .filter((o) => o.nature === 'income' && o.date !== undefined)
     .map((o) => o.date!)
@@ -59,6 +60,7 @@ export function todayViewOrHorizon(d: BudgetData, today: Day, count = 5): TodayV
   const labels = new Map(effectiveItems(d).map((p) => [p.id, p.label]));
   const upcoming = occ
     .filter((o) => (o.nature === 'expense' || o.nature === 'savings') && o.date !== undefined)
+    .filter((o) => o.nature !== 'savings' || o.amount > 0)
     .sort((a, b) => (a.date! < b.date! ? -1 : 1))
     .slice(0, count)
     .map((o) => ({

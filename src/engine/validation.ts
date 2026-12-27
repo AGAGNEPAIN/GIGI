@@ -91,6 +91,18 @@ export function validateBudgetData(x: unknown): string[] {
         issues.push(`${path}.spread.installments: integer 1..120 expected`);
       if (p.goal !== undefined && !(isInt(p.goal) && p.goal > 0))
         issues.push(`${path}.goal: integer > 0 expected`);
+      if (p.fixedAmount !== undefined && typeof p.fixedAmount !== 'boolean')
+        issues.push(`${path}.fixedAmount: boolean expected`);
+      if (
+        p.adjustments !== undefined &&
+        !(
+          Array.isArray(p.adjustments) &&
+          p.adjustments.every(
+            (a: unknown) => isObj(a) && isDay(a.date) && isInt(a.amount) && a.amount >= 0,
+          )
+        )
+      )
+        issues.push(`${path}.adjustments: [{ date, amount >= 0 }] expected`);
       if (p.sharing !== undefined) {
         const s = p.sharing;
         if (

@@ -11,6 +11,7 @@ import {
   periodEnd,
   periodOf,
   project,
+  withAdjustedSavings,
   type BudgetData,
   type CurvePoint,
   type Day,
@@ -69,7 +70,7 @@ export function riskyMonthModel(
   const low = lowPoint(points);
 
   const rate = projectionRate(d, low.date);
-  const flow = flowBetween(d, anchor.date, low.date);
+  const flow = flowBetween(withAdjustedSavings(d, low.date), anchor.date, low.date);
   const days = diffDays(anchor.date, low.date);
   const untracked = untrackedBetween(d, anchor.date, low.date);
   const incomeOccurrences = occurrencesBetween(d, addDays(anchor.date, 1), low.date).filter(

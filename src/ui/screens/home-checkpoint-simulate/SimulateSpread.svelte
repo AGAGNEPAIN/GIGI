@@ -154,6 +154,11 @@
 
     <Suggestions {suggestions} {currency} />
 
+    {#if view.savingsCut > 0}
+      <p class="basis">
+        {t('hcs.sim.savingsCut', { amount: formatAmount(view.savingsCut, currency) })}
+      </p>
+    {/if}
     {#if view.provision !== 'active'}
       <p class="basis">
         <b>{t('hcs.sim.unreliable.title')}</b>

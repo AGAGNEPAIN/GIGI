@@ -84,7 +84,7 @@ Un tunnel donne une adresse HTTPS publique valide, sans installer d'autorité : 
 
 ## 4. Installer l'appli
 
-**Android (Chrome)** : ouvrez l'adresse HTTPS. Chrome propose l'installation après quelques secondes, ou via le menu ⋮ > **Installer l'application**. Dans l'appli, **Réglages > Installer l'appli** déclenche la même fenêtre. L'icône apparaît dans le tiroir d'applications ; un appui long sur l'icône propose les raccourcis **Tableau** et **Simuler**.
+**Android (Chrome)** : ouvrez l'adresse HTTPS. Chrome propose l'installation après quelques secondes, ou via le menu ⋮ > **Installer l'application**. Dans l'appli, une invitation « Installez GIGI » s'affiche sur l'accueil, le tableau, Simuler et l'écran de bienvenue dès que Chrome juge l'appli installable ; sur un téléphone dont le navigateur ne propose rien, elle explique après 3 s comment faire à la main (un refus est retenu 30 jours) ; **Réglages > Installer l'appli** déclenche la même fenêtre. L'icône apparaît dans le tiroir d'applications ; un appui long sur l'icône propose les raccourcis **Tableau** et **Simuler**.
 
 **iOS (Safari)** : ouvrez l'adresse HTTPS dans Safari (depuis iOS 16.4, les autres navigateurs proposent aussi Partager > Sur l'écran d'accueil). Touchez **Partager** (le carré avec une flèche), puis **Sur l'écran d'accueil**, puis **Ajouter**. Il n'y a pas d'invite automatique sur iOS : la carte « Installer l'appli » des Réglages affiche ces étapes.
 

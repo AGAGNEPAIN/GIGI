@@ -8,6 +8,7 @@ import {
   type InstallPromptEvent,
   type Platform,
 } from './install';
+import { inviteRefused, refuseInvite } from './install-invite';
 import { activateWaitingWorker, subscribeToUpdates, type WorkerLike } from './offline';
 import {
   readOutcome,
@@ -24,6 +25,26 @@ class PwaState {
   offer = $state<InstallPromptEvent | undefined>(undefined);
   persistence = $state<PersistOutcome | undefined>(undefined);
   waitingWorker = $state<WorkerLike | undefined>(undefined);
+  /** The invitation to install was refused not long ago. */
+  inviteDismissed = $state(false);
+
+  /** The browser had time to make its offer (see `OFFER_WAIT_MS`). */
+  offerAwaited = $state(false);
+
+  /**
+   * What the main screens show to invite to install the app, unless someone said no lately: a button as soon as the
+   * browser makes an offer. A phone that makes none (Chrome decides when, Safari never does) gets the way to do it by
+   * hand, after a short wait.
+   */
+  get invite(): InstallHint {
+    if (this.inviteDismissed) return 'none';
+    return this.hint === 'prompt' || this.offerAwaited ? this.hint : 'none';
+  }
+
+  dismissInvite(): void {
+    this.inviteDismissed = true;
+    refuseInvite(safeLocalStorage(), Date.now());
+  }
 
   get hint(): InstallHint {
     return installHint({
@@ -42,7 +63,8 @@ class PwaState {
     const offer = this.offer;
     if (!offer) return;
     this.offer = undefined;
-    await triggerInstall(offer);
+    // The browser makes a new offer after a refusal: do not turn it into another invitation right away.
+    if ((await triggerInstall(offer)) === 'dismissed') this.dismissInvite();
   }
 
   /** Asks the browser to keep the data safe, once: later runs only re-read the answer. */
@@ -71,6 +93,9 @@ function safeLocalStorage(): Storage | undefined {
 
 export const pwa = new PwaState();
 
+/** Chrome usually makes its offer within this time: no instructions that a button would replace at once. */
+const OFFER_WAIT_MS = 3000;
+
 let started = false;
 
 /** Starts listening (install offer, display mode, new versions). Called once, at start-up. */
@@ -86,6 +111,8 @@ export function startPwa(): void {
     });
   };
   refresh();
+  setTimeout(() => (pwa.offerAwaited = true), OFFER_WAIT_MS);
+  pwa.inviteDismissed = inviteRefused(safeLocalStorage(), Date.now());
   media?.addEventListener?.('change', refresh);
   listenForInstallPrompt(
     window,

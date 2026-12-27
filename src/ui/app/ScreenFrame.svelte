@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import { TabBar } from '../components';
   import { t } from '../i18n/index.svelte';
+  import InstallInvite from './InstallInvite.svelte';
   import { router } from './router.svelte';
   import { SCREEN_TABS, TAB_PATHS, type TabId } from './paths';
 
@@ -22,6 +23,8 @@
   }
   let { screen, tab, state, gap = 0.75, top = 1.375, children, footer }: Props = $props();
 
+  /** The screens where nobody is in the middle of something: they may invite to install the app. */
+  const INVITING = ['Welcome', 'Home', 'Table', 'Simulate'];
   const currentTab = $derived(SCREEN_TABS[screen] ?? tab);
   const tabs = $derived([
     { id: 'home' as const, label: t('nav.home'), icon: 'home' as const },
@@ -34,6 +37,7 @@
 <div class="frame" data-screen={screen} data-state={state}>
   <main>
     <div class="content" style:gap="{gap}rem" style:padding-top="{top}rem">
+      {#if INVITING.includes(screen)}<InstallInvite spaced={gap === 0} />{/if}
       {@render children()}
     </div>
     {#if footer}<div class="footer">{@render footer()}</div>{/if}

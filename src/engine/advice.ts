@@ -9,6 +9,7 @@ import {
   judge,
   simulationEnd,
 } from './simulation-from';
+import { savingsPlanner } from './savings';
 import type { BudgetData } from './types';
 
 /** Most monthly installments an advice proposes. */
@@ -51,8 +52,11 @@ export function purchaseAdvice(d: BudgetData, purchase: Purchase, horizonMonths 
   if (last === undefined || effective === undefined || effective > last) return [];
   if (lastPayment(purchase, effective) > last) return [];
   const without = curve(d, horizonMonths);
-  const judgeOf = (p: Purchase, date: Day): Verdict =>
-    judge(d, apply(without, additionsFor(p, date, last)), date).verdict;
+  const planner = savingsPlanner(d, last);
+  const judgeOf = (p: Purchase, date: Day): Verdict => {
+    const additions = additionsFor(p, date, last);
+    return judge(d, planner?.curve(additions) ?? apply(without, additions), date).verdict;
+  };
 
   const current = judgeOf(purchase, effective);
   if (current === 'yes') return [];
@@ -108,5 +112,21 @@ export function maxAffordableAmount(
   if (from.length === 0) return undefined;
   const margin = 3 * Math.round(projectionRate(d, effective).nominal);
   const room = lowPoint(from).balance - d.budget.minBalance - margin;
-  return room > 0 ? room : undefined;
+  if (room <= 0) return undefined;
+  const planner = savingsPlanner(d, last);
+  if (!planner) return room;
+  // Adjustable savings give way to a purchase: look for the largest amount that still passes.
+  const passes = (amount: number) =>
+    lowPoint(
+      planner.curve([{ date: effective, amount: -amount }]).filter((p) => p.date >= effective),
+    ).balance >=
+    d.budget.minBalance + margin;
+  let lo = room;
+  let hi = room + planner.total + 1;
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (passes(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
 }

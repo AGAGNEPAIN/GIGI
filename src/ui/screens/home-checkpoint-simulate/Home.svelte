@@ -305,6 +305,28 @@
       </Card>
     {/if}
 
+    {#if view.savings && !view.estimate}
+      {@const s = view.savings}
+      <Card radius={20} padding="0.625rem 0.875rem" element="section">
+        <div class="living" data-savings={s.amount < s.planned ? 'lowered' : 'usual'}>
+          <div class="living-head">
+            <h2>{t('hcs.home.savings.title')}</h2>
+            <span>
+              {t('hcs.home.savings.next', {
+                amount: formatAmount(s.amount, currency, 'fr-FR', { decimals: false }),
+                date: formatDay(s.date),
+              })}
+            </span>
+          </div>
+          <p>
+            {t(s.amount < s.planned ? 'hcs.home.savings.lowered' : 'hcs.home.savings.usual', {
+              amount: formatAmount(s.planned, currency, 'fr-FR', { decimals: false }),
+            })}
+          </p>
+        </div>
+      </Card>
+    {/if}
+
     {#if view.estimate}
       <Card tone="mint" radius={20} shadow={0} padding="0.75rem 1rem" element="section">
         <div class="ask">

@@ -2,6 +2,7 @@ import { addDays, addMonths, clampedDay, dayOfMonthOf, monthOf, type Day } from 
 import { Money } from './money';
 import { projectionRate } from './envelope';
 import { curve, latestCheckpoint, lowPoint, type Addition, type CurvePoint } from './projection';
+import { savingsPlanner } from './savings';
 import type { BudgetData } from './types';
 
 export interface Purchase {
@@ -28,6 +29,8 @@ export interface Simulation {
   effectiveDate: Day;
   /** If "no": first date from which the purchase fits without dropping below the safety minimum. */
   suggestedDate?: Day;
+  /** How much less the adjustable savings would put aside over the forecast because of the purchase (>= 0). */
+  savingsCut: number;
 }
 
 function additionsFor(p: Purchase, date: Day, last: Day): Addition[] {
@@ -79,7 +82,12 @@ export function simulate(d: BudgetData, purchase: Purchase, horizonMonths = 12):
   const without = curve(d, horizonMonths);
   const last = without.at(-1)!.date;
   const effectiveDate = purchase.date <= anchor.date ? addDays(anchor.date, 1) : purchase.date;
-  const withPurchase = apply(without, additionsFor(purchase, effectiveDate, last));
+  const planner = savingsPlanner(d, last);
+  const curveFor = (day: Day) => {
+    const additions = additionsFor(purchase, day, last);
+    return planner?.curve(additions) ?? apply(without, additions);
+  };
+  const withPurchase = curveFor(effectiveDate);
   const r = projectionRate(d, effectiveDate);
   const rate = Math.round(r.rate);
   const { minBalance, overdraft } = d.budget;
@@ -95,7 +103,7 @@ export function simulate(d: BudgetData, purchase: Purchase, horizonMonths = 12):
   let suggestedDate: Day | undefined;
   if (verdict === 'no') {
     for (let day = addDays(effectiveDate, 1); day <= last; day = addDays(day, 1)) {
-      if (lowPoint(apply(without, additionsFor(purchase, day, last))).balance >= minBalance) {
+      if (lowPoint(curveFor(day)).balance >= minBalance) {
         suggestedDate = day;
         break;
       }
@@ -111,5 +119,6 @@ export function simulate(d: BudgetData, purchase: Purchase, horizonMonths = 12):
     provisionMissing: !r.active,
     effectiveDate,
     suggestedDate,
+    savingsCut: planner?.cut(additionsFor(purchase, effectiveDate, last)) ?? 0,
   };
 }

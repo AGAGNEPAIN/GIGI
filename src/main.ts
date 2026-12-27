@@ -23,11 +23,13 @@ async function start(): Promise<void> {
     return;
   }
   // Test hooks (built in only when VITE_TEST_HOOKS=1): fixed seed, fixed day, in-memory storage, pseudo-locale.
+  // Only a seeded page may use memory: without a seed the data is the user's own and must survive a reload.
   const hooks =
     import.meta.env.VITE_TEST_HOOKS === '1' ? new URLSearchParams(location.search) : undefined;
   if (hooks?.get('lang')) setLocale(hooks.get('lang')!);
+  const inMemory = !!hooks?.get('seed') && hooks.get('storage') !== 'local';
   const app = new App({
-    storage: hooks && hooks.get('storage') !== 'local' ? new MemoryStorage() : new BrowserStorage(),
+    storage: inMemory ? new MemoryStorage() : new BrowserStorage(),
     seed: hooks?.get('seed') ?? undefined,
     today: hooks?.get('today') ?? undefined,
   });

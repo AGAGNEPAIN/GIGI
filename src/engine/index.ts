@@ -46,6 +46,13 @@ export {
   type Addition,
 } from './projection';
 export {
+  isAdjustableSavings,
+  keepAdjustedSavings,
+  savingsDeposits,
+  withAdjustedSavings,
+  type SavingsDeposit,
+} from './savings';
+export {
   purchaseAdvice,
   maxAffordableAmount,
   MAX_ADVICE_INSTALLMENTS,
