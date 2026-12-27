@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FLOW_MAP } from '../../../src/ui/app/flow-map';
+import { FLOWS } from '../../fixtures/flows';
 import { parseLocation } from '../../../src/ui/app/paths';
 import {
   formatDay,
@@ -12,14 +12,11 @@ import {
 import { fictionalBudget, fictionalBudgetWithoutProvision } from '../../../src/demo/fiction';
 import { balanceAt, dailyRate, validateBudgetData } from '../../../src/engine';
 
-/** The node ids of flows.html, read from the mockup file itself. */
-function flowNodeIds(): string[] {
-  const html = readFileSync('_maquettes/gigi-maquettes/flows.html', 'utf8');
-  return [...new Set([...html.matchAll(/N\('([A-Za-z0-9]+)'/g)].map((m) => m[1]!))];
-}
+/** The ids of the screens listed in the flows. */
+const flowNodeIds = (): string[] => [...new Set(FLOWS.flatMap((f) => f.nodes.map((n) => n.id)))];
 
 describe('flow map', () => {
-  it('has exactly one entry for each of the 51 screens of flows.html', () => {
+  it('has exactly one entry for each of the 51 screens of the flows', () => {
     const ids = flowNodeIds();
     expect(ids).toHaveLength(51);
     expect(Object.keys(FLOW_MAP).sort()).toEqual([...ids].sort());

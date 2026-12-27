@@ -1,5 +1,5 @@
 /**
- * Maps every screen of the mockup flow map (flows.html) to what the app shows.
+ * Maps every screen of the user flows to what the app shows.
  * The navigation test reads this table: for each declared button it opens `path` with `seed`, clicks the button
  * and checks that the destination screen is on display (`data-screen` equals the destination's `screen`).
  *
@@ -41,7 +41,7 @@ const built = (screen: string, path: string, seed = 'fiction'): FlowScreen => ({
   implemented: true,
 });
 
-/** One entry per node id of flows.html. A screen group replaces its entries with `implemented: true` ones. */
+/** One entry per node id of the flows. A screen group replaces its entries with `implemented: true` ones. */
 export const FLOW_MAP: Record<string, FlowScreen> = {
   // Group 1 — first launch / onboarding (src/ui/screens/onboarding): the funnel is welcome, balance, income, fixed charges,
   // living envelope, review; language, lock, loans, annuals, sharing and reminder are annexes opened from the review.

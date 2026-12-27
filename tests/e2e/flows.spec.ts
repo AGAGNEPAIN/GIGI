@@ -1,40 +1,13 @@
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
 import { expect, test, type Page } from '@playwright/test';
 import { FLOW_MAP } from '../../src/ui/app/flow-map';
+import { FLOWS } from '../fixtures/flows';
 
 /**
- * Navigation test: one test per button of flows.html. It opens the screen the button is on (in the state of the
- * mockup), clicks the button for real, and checks that the destination screen is on display. A drift between the
- * app and the FLOWS table of the mockups fails here. Screens not built yet (`implemented: false`) are skipped and
+ * Navigation test: one test per button of `FLOWS`. It opens the screen the button is on (in the state
+ * given by `FLOW_MAP`), clicks the button for real, and checks that the destination screen is on display. A drift between the
+ * app and the `FLOWS` table fails here. Screens not built yet (`implemented: false`) are skipped and
  * listed by the "coverage" test.
  */
-interface Edge {
-  l: string;
-  to: string;
-  k: string;
-  m?: string | false;
-}
-interface Node {
-  id: string;
-  out: Edge[];
-}
-interface Flow {
-  id: string;
-  title: string;
-  nodes: Node[];
-}
-
-function loadFlows(): Flow[] {
-  const html = readFileSync('_maquettes/gigi-maquettes/flows.html', 'utf8');
-  const block = /const N=[\s\S]*?const FLOWS = (\[[\s\S]*?\n\]);/.exec(html);
-  if (!block) throw new Error('FLOWS not found in flows.html');
-  const helpers = "const N=(id,out=[])=>({id,out}); const o=(l,to,k='next',m)=>({l,to,k,m});";
-  return vm.runInNewContext(`${helpers}; (${block[1]})`) as Flow[];
-}
-
-const FLOWS = loadFlows();
-
 const norm = (s: string) =>
   s
     .replace(/\u00a0/g, ' ')
@@ -77,12 +50,12 @@ async function clickLabel(page: Page, label: string): Promise<void> {
   await el.click();
 }
 
-test('coverage: every screen of flows.html is mapped; unbuilt ones are listed', () => {
+test('coverage: every screen of FLOWS is mapped; unbuilt ones are listed', () => {
   const ids = new Set(FLOWS.flatMap((f) => f.nodes.map((n) => n.id)));
   for (const f of FLOWS)
     for (const n of f.nodes) for (const e of n.out) if (e.k !== 'missing') ids.add(e.to);
   const unmapped = [...ids].filter((id) => !FLOW_MAP[id]);
-  expect(unmapped, 'screens of flows.html missing from flow-map.ts').toEqual([]);
+  expect(unmapped, 'screens of FLOWS missing from flow-map.ts').toEqual([]);
   const todo = Object.entries(FLOW_MAP)
     .filter(([, e]) => !e.implemented)
     .map(([id]) => id);

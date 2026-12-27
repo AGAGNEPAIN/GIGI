@@ -6,7 +6,7 @@ import { FLOW_MAP } from '../../src/ui/app/flow-map';
 test.use({ locale: 'fr-FR' });
 
 /**
- * Every screen of the flow map (flows.html), light and dark: axe (contrast, accessible names, landmarks...), every
+ * Every screen of the flow map, light and dark: axe (contrast, accessible names, landmarks...), every
  * interactive element at least 44x44 px, exactly one h1 and one main landmark.
  *
  * Known violations are marked with `FIXME` below (id -> what is wrong); each is a real defect to fix in src/, never a

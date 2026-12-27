@@ -22,8 +22,8 @@ Exigences communes :
 
 ### GitHub Pages
 
-1. Dans le dépôt GitHub : **Settings > Pages**, source **GitHub Actions** (ou une branche `gh-pages`).
-2. Avec GitHub Actions, un workflow minimal (`.github/workflows/pages.yml`) : `actions/checkout`, `actions/setup-node` (Node 22), `npm ci`, `npm run build`, `actions/upload-pages-artifact` avec `path: dist`, puis `actions/deploy-pages`.
+1. Dans le dépôt GitHub : **Settings > Pages**, source **GitHub Actions**.
+2. Le workflow `.github/workflows/pages.yml` vérifie le code, construit `dist/` et le publie à chaque mise à jour de `main`.
 3. L'adresse est `https://<utilisateur>.github.io/<depot>/`. GitHub ajoute la barre finale tout seul si vous tapez `.../<depot>`. Gardez-la dans vos signets.
 4. Sans domaine personnalisé, l'appli est dans un **sous-dossier** : c'est le cas géré (chemins relatifs).
 

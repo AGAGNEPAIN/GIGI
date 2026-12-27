@@ -5,14 +5,7 @@ import globals from 'globals';
 
 export default ts.config(
   {
-    ignores: [
-      'dist',
-      'node_modules',
-      '_maquettes',
-      '_product_description',
-      'test-results',
-      'playwright-report',
-    ],
+    ignores: ['dist', 'node_modules', 'test-results', 'playwright-report'],
   },
   js.configs.recommended,
   ...ts.configs.recommended,

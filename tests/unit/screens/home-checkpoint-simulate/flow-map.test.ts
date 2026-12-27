@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { assessBalance, validateBudgetData } from '../../../../src/engine';
 import { fictionalBudget } from '../../../../src/demo/fiction';
 import { FLOW_MAP } from '../../../../src/ui/app/flow-map';
+import { FLOWS } from '../../../fixtures/flows';
 import { getSeed } from '../../../../src/ui/app/seeds';
 import { commonFr } from '../../../../src/ui/i18n/common';
 import { parseLocation } from '../../../../src/ui/app/paths';
@@ -20,7 +20,7 @@ import {
 import { recentGap } from '../../../../src/ui/screens/home-checkpoint-simulate/checkpoint-model';
 import { overdraftBudget } from '../../../../src/ui/screens/home-checkpoint-simulate/seeds';
 
-/** The 16 screens of flows.html that this group builds. */
+/** The 16 screens of the flows that this group builds. */
 const OWNED = [
   'PisteVive',
   'ViveAccueilRisque',
@@ -187,23 +187,13 @@ describe('each checkpoint state is produced by real inputs', () => {
   });
 });
 
-/** Same extraction as the navigation test: the FLOWS table of flows.html. */
-function loadFlows(): {
-  nodes: { id: string; out: { l: string; to: string; k: string; m?: string | false }[] }[];
-}[] {
-  const html = readFileSync('_maquettes/gigi-maquettes/flows.html', 'utf8');
-  const block = /const N=[\s\S]*?const FLOWS = (\[[\s\S]*?\n\]);/.exec(html)!;
-  const helpers = "const N=(id,out=[])=>({id,out}); const o=(l,to,k='next',m)=>({l,to,k,m});";
-  return vm.runInNewContext(`${helpers}; (${block[1]})`);
-}
-
 describe('messages', () => {
   const catalogue: Record<string, string> = { ...commonFr, ...homeCheckpointSimulateFr };
   const texts = Object.values(catalogue).map((v) => v.replace(/\s+/g, ' '));
 
-  it('every button of flows.html on these screens has its label in the messages', () => {
+  it('every button of the flows on these screens has its label in the messages', () => {
     const labels = new Set<string>();
-    for (const flow of loadFlows())
+    for (const flow of FLOWS)
       for (const n of flow.nodes)
         if ((OWNED as readonly string[]).includes(n.id))
           for (const e of n.out) {

@@ -17,6 +17,8 @@ GIGI est une appli de budget personnel qui projette votre trésorerie mois aprè
 
 ---
 
+**Essayer l'appli : <https://agagnepain.github.io/GIGI/>**
+
 ## Pourquoi GIGI
 
 La plupart des applis de budget vous disent ce que vous avez dépensé. GIGI vous dit ce qui _va_ se passer : une facture qui tombe le 5, un salaire le 28, vos dépenses courantes estimées sur le dernier mois, et le solde qui en résulte jour après jour.
@@ -61,21 +63,21 @@ Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas de co
 
 ## Stack
 
-| Domaine          | Choix                                                                          |
-| ---------------- | ------------------------------------------------------------------------------ |
-| Interface        | Svelte 5 + TypeScript, Vite 8                                                  |
-| Calcul monétaire | dinero.js (montants en centimes, jamais en flottants)                          |
-| Import / export  | read-excel-file, write-excel-file                                              |
-| Polices          | Space Grotesk et Inter (auto-hébergées)                                        |
-| Tests            | Vitest (unitaires, propriétés avec fast-check), Playwright (e2e, visuels, axe) |
-| Qualité          | ESLint, Prettier, svelte-check                                                 |
+| Domaine          | Choix                                                                 |
+| ---------------- | --------------------------------------------------------------------- |
+| Interface        | Svelte 5 + TypeScript, Vite 8                                         |
+| Calcul monétaire | dinero.js (montants en centimes, jamais en flottants)                 |
+| Import / export  | read-excel-file, write-excel-file                                     |
+| Polices          | Space Grotesk et Inter (auto-hébergées)                               |
+| Tests            | Vitest (unitaires, propriétés avec fast-check), Playwright (e2e, axe) |
+| Qualité          | ESLint, Prettier, svelte-check                                        |
 
 ## Démarrer
 
-Prérequis : Node.js 20 ou plus récent.
+Prérequis : Node.js 22.12 ou plus récent.
 
 ```bash
-git clone git@github.com:AGAGNEPAIN/GIGI.git
+git clone https://github.com/AGAGNEPAIN/GIGI.git
 cd GIGI
 npm ci
 npm run dev        # http://localhost:5173
@@ -96,12 +98,11 @@ http://localhost:5173/?seed=fiction&today=2026-11-28#/home
 | `npm run preview:lan` | Prévisualisation accessible sur le réseau local   |
 | `npm run test:unit`   | Tests unitaires du moteur et de l'import / export |
 | `npm run test:e2e`    | Parcours complets dans un navigateur              |
-| `npm run test:visual` | Comparaison des écrans avec les maquettes         |
 | `npm test`            | Lint, format, types, tous les tests               |
 
 ## Installer sur un téléphone
 
-GIGI est un site statique. Une fois `dist/` hébergé en HTTPS, ouvrez-le sur votre téléphone puis ajoutez-le à l'écran d'accueil (Chrome sur Android, Safari sur iOS). Le détail est dans [`docs/PWA.md`](docs/PWA.md).
+GIGI est un site statique. Ouvrez <https://agagnepain.github.io/GIGI/> sur votre téléphone (chaque mise à jour de `main` y est publiée), puis ajoutez-la à l'écran d'accueil (Chrome sur Android, Safari sur iOS). Le détail est dans [`docs/PWA.md`](docs/PWA.md).
 
 ## Structure
 
@@ -119,4 +120,4 @@ Le code, les fichiers et les tests sont en anglais ; seuls les textes affichés 
 
 ## Statut
 
-Version web complète, testée, installable en PWA. Restent à faire : une version native (Tauri 2, Android et iOS) et des vérifications sur appareils réels. Le suivi détaillé est dans [`PLAN.md`](PLAN.md) et [`HANDOFF.md`](HANDOFF.md).
+Version web complète, testée, installable en PWA. Restent à faire : une version native (Tauri 2, Android et iOS) et des vérifications sur appareils réels.
