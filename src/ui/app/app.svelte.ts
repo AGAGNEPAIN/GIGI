@@ -141,42 +141,9 @@ export class App {
   async exportBackup(): Promise<void> {
     if (!this.data) return;
     const text = createBackup($state.snapshot(this.data) as BudgetData, this.today);
-    await this.device.sharing.exportFile(backupFileName(this.today), text, 'application/json');
+    await this.device.files.exportFile(backupFileName(this.today), text, 'application/json');
     await this.updateSettings({ lastBackupDay: this.today });
     cue('success');
-  }
-
-  /** The device can share the backup file (Web Share API with files). */
-  get canShareBackup(): boolean {
-    return (
-      this.device.sharing.canShareFile?.(backupFileName(this.today), 'application/json') ?? false
-    );
-  }
-
-  /**
-   * Shares the backup file. Dismissing the share sheet is not an error and changes nothing ('cancelled', the backup
-   * day is kept). Sharing that is unavailable or fails falls back to the download, like `exportBackup`.
-   */
-  async shareBackup(): Promise<'shared' | 'downloaded' | 'cancelled'> {
-    if (!this.data) return 'cancelled';
-    const sharing = this.device.sharing;
-    if (!this.canShareBackup || !sharing.shareFile) {
-      await this.exportBackup();
-      return 'downloaded';
-    }
-    const name = backupFileName(this.today);
-    const text = createBackup($state.snapshot(this.data) as BudgetData, this.today);
-    let outcome: 'shared' | 'cancelled';
-    try {
-      outcome = await sharing.shareFile(name, text, 'application/json');
-    } catch {
-      await sharing.exportFile(name, text, 'application/json');
-      await this.updateSettings({ lastBackupDay: this.today });
-      return 'downloaded';
-    }
-    if (outcome === 'cancelled') return 'cancelled';
-    await this.updateSettings({ lastBackupDay: this.today });
-    return 'shared';
   }
 
   /** Reads a backup file without changing anything (for the preview screen). */

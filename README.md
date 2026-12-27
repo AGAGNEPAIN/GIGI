@@ -47,7 +47,7 @@ Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas de co
 - **Vie courante** : une enveloppe mensuelle pour les dépenses non suivies ; à la clôture d'un mois, le résultat (dépensé sur enveloppe) est figé.
 - **Postes et récurrences** : fixes, ponctuels, variables (courses, essence) et épargne avec objectif.
 - **Démarrage rapide** : un parcours d'onboarding court, qui estime les dépenses non suivies à partir d'un seul mois de recul.
-- **Vos données restent chez vous** : stockage local, aucune donnée envoyée, sauvegarde et restauration en un fichier, partageable depuis la feuille de partage du téléphone quand elle existe.
+- **Vos données restent chez vous** : stockage local, aucune donnée envoyée, sauvegarde et restauration en un fichier.
 - **Import** de votre tableau existant (CSV ou Excel), avec analyse des anomalies avant import.
 - **Verrouillage** par code à 4 chiffres ou biométrie (WebAuthn).
 - **Installable et hors ligne** : une PWA qui fonctionne sans réseau sur Android et iOS.
@@ -111,7 +111,7 @@ src/
 ├── engine/      moteur de trésorerie (pur, sans interface)
 ├── storage/     stockage local et schéma des données
 ├── import-export/  analyse et import des tableaux, sauvegarde
-├── device/      verrouillage (code, biométrie), partage et choix de fichiers
+├── device/      verrouillage (code, biométrie), export et choix de fichiers
 ├── ui/          écrans, composants, thème et textes en français
 └── design/      jetons de design (couleurs, espacements, typographie)
 ```

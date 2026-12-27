@@ -34,16 +34,9 @@ export interface AppLock {
   setBiometric(credentialId: string | undefined): Promise<void>;
 }
 
-export interface FileSharing {
+export interface DeviceFiles {
   /** Offers the file to the user as a download. */
   exportFile(name: string, content: string, mimeType: string): Promise<void>;
-  /** The system share sheet accepts a file of this kind (Web Share API level 2). Absent: no sharing. */
-  canShareFile?(name: string, mimeType: string): boolean;
-  /**
-   * Shares the file with the system share sheet. 'cancelled' when the user dismissed the sheet (not an error);
-   * rejects when sharing is impossible or failed, so that the caller can fall back to `exportFile`.
-   */
-  shareFile?(name: string, content: string, mimeType: string): Promise<'shared' | 'cancelled'>;
   /** Opens a picker and returns the text content, or undefined if cancelled. */
   importFile(accept: string): Promise<{ name: string; content: string } | undefined>;
   /** Opens a picker and returns the raw file (for .xlsx, which is binary), or undefined if cancelled. */
@@ -52,5 +45,5 @@ export interface FileSharing {
 
 export interface DeviceServices {
   lock: AppLock;
-  sharing: FileSharing;
+  files: DeviceFiles;
 }

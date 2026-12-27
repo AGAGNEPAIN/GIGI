@@ -42,7 +42,7 @@
   });
 
   async function pick(): Promise<void> {
-    const picked = await app.device.sharing.importFile('.json,application/json');
+    const picked = await app.device.files.importFile('.json,application/json');
     if (!picked) return;
     unreadable = false;
     refused = undefined;

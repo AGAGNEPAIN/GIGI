@@ -1,7 +1,7 @@
 import { MemoryLockStore, WebAppLock, type LockStore } from './lock';
-import type { DeviceServices, FileSharing } from './types';
+import type { DeviceServices, DeviceFiles } from './types';
 
-export class WebFileSharing implements FileSharing {
+export class BrowserFiles implements DeviceFiles {
   async exportFile(name: string, content: string, mimeType: string): Promise<void> {
     const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
     const a = document.createElement('a');
@@ -11,31 +11,6 @@ export class WebFileSharing implements FileSharing {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-  canShareFile(name: string, mimeType: string): boolean {
-    try {
-      if (typeof navigator === 'undefined' || typeof navigator.canShare !== 'function')
-        return false;
-      if (typeof navigator.share !== 'function' || typeof File === 'undefined') return false;
-      return navigator.canShare({ files: [new File(['{}'], name, { type: mimeType })] });
-    } catch {
-      return false;
-    }
-  }
-  async shareFile(
-    name: string,
-    content: string,
-    mimeType: string,
-  ): Promise<'shared' | 'cancelled'> {
-    const file = new File([content], name, { type: mimeType });
-    try {
-      await navigator.share({ files: [file], title: name });
-      return 'shared';
-    } catch (e) {
-      // Dismissing the share sheet rejects with an AbortError: the user's choice, not a failure.
-      if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
-      throw e;
-    }
   }
   async importFile(accept: string): Promise<{ name: string; content: string } | undefined> {
     const picked = await this.pickFile(accept);
@@ -75,6 +50,6 @@ export interface DeviceServicesOptions {
 export function createDeviceServices(options: DeviceServicesOptions = {}): DeviceServices {
   return {
     lock: new WebAppLock(options.lockStore ?? new MemoryLockStore()),
-    sharing: new WebFileSharing(),
+    files: new BrowserFiles(),
   };
 }

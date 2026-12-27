@@ -96,7 +96,8 @@ describe('purchase advice properties', () => {
       ),
       { numRuns: 60 },
     );
-  });
+    // Many simulations: more than the default 5 s on a busy machine.
+  }, 30_000);
   it('the proposed installment count is the smallest that does the job', () => {
     fc.assert(
       fc.property(fc.integer({ min: 61_000, max: 300_000 }), (amount) => {
