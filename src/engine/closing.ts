@@ -2,7 +2,7 @@ import { addMonths, monthIndex, type Day, type Month } from './dates';
 import { periodEnd, periodOf, periodStart } from './periods';
 import { periodLiving } from './envelope';
 import { balanceAt, latestCheckpoint } from './projection';
-import { occurrencesIn } from './recurrence';
+import { occurrencesBetween } from './recurrence';
 import { withAdjustedSavings } from './savings';
 import type { BudgetData, MonthLine, MonthSummary, Occurrence } from './types';
 import { effectiveItems } from './variants';
@@ -19,7 +19,7 @@ function monthLines(d: BudgetData, month: Month): MonthLine[] {
   const items = new Map(effectiveItems(d).map((p) => [p.id, p]));
   const incomes = new Map(d.incomes.map((r) => [r.id, r]));
   const acc = new Map<string, MonthLine>();
-  for (const o of occurrencesIn(d, ...window(d, month))) {
+  for (const o of occurrencesBetween(d, ...window(d, month))) {
     const income = o.nature === 'income';
     const reimbursement = o.nature === 'reimbursement';
     const id = reimbursement ? `reimbursement:${o.itemId}` : o.itemId;
@@ -68,7 +68,7 @@ function totals(occ: Occurrence[], types: Map<string, string>) {
 /** Summary of a month; the real amounts of `d` count, except in `variableSpending` (see `variableDelta`). */
 function summaryOf(d: BudgetData, month: Month, variableDelta = 0): MonthSummary {
   const types = new Map(effectiveItems(d).map((p) => [p.id, p.type as string]));
-  const t = totals(occurrencesIn(d, ...window(d, month)), types);
+  const t = totals(occurrencesBetween(d, ...window(d, month)), types);
   t.variableSpending += variableDelta;
   const opening = balanceAt(d, periodEnd(addMonths(month, -1), d.budget.periodStartDay));
   const closingBalance = balanceAt(d, periodEnd(month, d.budget.periodStartDay));
@@ -91,7 +91,7 @@ function variableDelta(d: BudgetData, month: Month): number {
       .map((p) => p.id),
   );
   const plannedByItem = new Map<string, number>();
-  for (const o of occurrencesIn(d, ...window(d, month)))
+  for (const o of occurrencesBetween(d, ...window(d, month)))
     if (o.nature === 'expense' && variable.has(o.itemId))
       plannedByItem.set(o.itemId, (plannedByItem.get(o.itemId) ?? 0) + o.amount);
   return d.actuals

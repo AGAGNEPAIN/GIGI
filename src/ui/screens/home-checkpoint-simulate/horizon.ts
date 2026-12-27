@@ -1,8 +1,6 @@
 import {
   addDays,
   balanceAt,
-  projectionRate,
-  diffDays,
   effectiveItems,
   lastPeriodEnd,
   latestCheckpoint,
@@ -56,7 +54,6 @@ export function todayViewOrHorizon(d: BudgetData, today: Day, count = 5): TodayV
     .sort()[0];
   const until = nextIncome ? addDays(nextIncome, -1) : horizon;
   const low = lowPoint(c.filter((p) => p.date <= until));
-  const days = Math.max(1, diffDays(date, nextIncome ?? horizon));
   const labels = new Map(effectiveItems(d).map((p) => [p.id, p.label]));
   const upcoming = occ
     .filter((o) => (o.nature === 'expense' || o.nature === 'savings') && o.date !== undefined)
@@ -72,11 +69,11 @@ export function todayViewOrHorizon(d: BudgetData, today: Day, count = 5): TodayV
   const p = d.budget.periodStartDay;
   const end = periodEnd(periodOf(date, p), p);
   return {
+    current: c[0]!,
     endOfMonth: { date: end, balance: balanceAt(d, end) },
     lowPoint: low,
     nextIncome,
-    roomPerDay: Math.max(0, Math.floor((low.balance - d.budget.minBalance) / days)),
-    dailyRate: Math.round(projectionRate(d, date).rate),
+    until,
     upcoming,
   };
 }

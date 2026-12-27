@@ -6,7 +6,6 @@ import {
   endOfMonth,
   monthOf,
   occurrencesBetween,
-  occurrencesIn,
   periodEnd,
   periodOf,
   periodStart,
@@ -511,7 +510,7 @@ export function plannedForMonth(data: BudgetData, itemId: string, month: Month):
   const p = data.budget.periodStartDay;
   const end = periodEnd(month, p);
   const planned = { ...data, actuals: data.actuals.filter((a) => a.month !== month) };
-  return occurrencesIn(withAdjustedSavings(planned, end), periodStart(month, p), end)
+  return occurrencesBetween(withAdjustedSavings(planned, end), periodStart(month, p), end)
     .filter((o) => o.itemId === itemId && (o.nature === 'expense' || o.nature === 'savings'))
     .reduce((sum, o) => sum + o.amount, 0);
 }

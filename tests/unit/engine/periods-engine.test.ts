@@ -7,7 +7,6 @@ import {
   monthlyTable,
   monthSummary,
   occurrencesBetween,
-  occurrencesIn,
   periodEnd,
   periodsBetween,
   periodStart,
@@ -71,7 +70,7 @@ describe('user case: salary on the 31st, month starts on the 31st', () => {
       '2026-11-30',
       '2026-12-30',
     ]);
-    const occ = occurrencesIn(d, periodStart('2026-12', 31), periodEnd('2026-12', 31));
+    const occ = occurrencesBetween(d, periodStart('2026-12', 31), periodEnd('2026-12', 31));
     expect(occ.filter((o) => o.nature === 'income').map((o) => o.date)).toEqual(['2026-11-30']);
     const s = monthSummary(d, '2026-12').planned;
     expect(s.income).toBe(cents(2700));
@@ -174,8 +173,13 @@ describe('periods in the engine (start day > 1)', () => {
   });
 
   it('changing the start day moves the cuts, not the balances', () => {
-    const a = rich(1);
-    const b = rich(31);
+    // Variable budgets apart: they are spread over the days of the budget month (see below).
+    const dated = (startDay: number): BudgetData => {
+      const d = rich(startDay);
+      return { ...d, items: d.items.filter((i) => i.type !== 'variable') };
+    };
+    const a = dated(1);
+    const b = dated(31);
     // The balance on a given day does not depend on how months are cut...
     expect(balanceAt(a, '2026-06-29')).toBe(balanceAt(b, '2026-06-29'));
     // ...but the figures of "the month" do.
@@ -185,26 +189,53 @@ describe('periods in the engine (start day > 1)', () => {
     expect(todayView(b, '2026-06-10')!.endOfMonth.date).toBe('2026-06-29');
   });
 
-  it('a variable item is cut by days: the two halves of a period add up to the month', () => {
-    const d = rich(15);
-    const pieces = (from: string, to: string) =>
-      occurrencesIn(d, from, to)
-        .filter((o) => o.itemId === 'groceries')
-        .reduce((n, o) => n + o.amount, 0);
-    // Period 2026-05 = 15 Apr to 14 May; period 2026-06 = 15 May to 14 Jun.
-    const april = pieces('2026-04-15', '2026-04-30');
-    const may1 = pieces('2026-05-01', '2026-05-14');
-    const may2 = pieces('2026-05-15', '2026-05-31');
-    expect(may1 + may2).toBe(cents(310));
-    expect(pieces('2026-04-15', '2026-05-14')).toBe(april + may1);
-    expect(april).toBeGreaterThan(0);
-    expect(april).toBeLessThan(cents(310));
+  it('a variable budget is the same every month, whatever the start day and the number of days', () => {
+    for (const s of [1, ...days]) {
+      const d = rich(s);
+      const { lines } = monthlyTable(d, '2026-02', 14);
+      const values = (id: string) => lines.find((l) => l.id === id)!.values;
+      expect(values('groceries'), `start day ${s}`).toEqual(Array(14).fill(cents(310)));
+      expect(values('fuel'), `start day ${s}`).toEqual(Array(14).fill(cents(61)));
+      expect(values('reimbursement:fuel'), `start day ${s}`).toEqual(Array(14).fill(cents(30.5)));
+      expect(monthSummary(d, '2026-06').planned.variableSpending).toBe(cents(310 + 61));
+      // The curve spends exactly that budget over the period.
+      const only = { ...d, incomes: [], items: d.items.filter((i) => i.id === 'groceries') };
+      const before = addDay(periodStart('2026-06', s), -1);
+      expect(flowBetween(only, before, periodEnd('2026-06', s)).expenses).toBe(cents(310));
+    }
   });
 
-  it('with start day 1 a month window returns the plain occurrences', () => {
-    const d = rich(1);
-    const plain = occurrencesBetween(d, '2026-05-01', '2026-05-31');
-    expect(occurrencesIn(d, '2026-05-01', '2026-05-31')).toEqual(plain);
+  it('a variable budget starts and ends whole with its calendar months, or with the period', () => {
+    const table = (start: string, end?: string) => {
+      const d = rich(29);
+      const items = [item('food', 'Food', 'variable', cents(310), { start, end })];
+      const line = monthlyTable({ ...d, items }, '2026-11', 5).lines.find((l) => l.id === 'food');
+      return line?.values.map((v) => v / 100) ?? [];
+    };
+    // Period 2027-01 = 29 Dec to 28 Jan.
+    expect(table('2027-01-01')).toEqual([0, 0, 310, 310, 310]);
+    expect(table('2026-12-29')).toEqual([0, 0, 310, 310, 310]);
+    expect(table('2026-01-01', '2027-01-31')).toEqual([310, 310, 310, 0, 0]);
+    expect(table('2026-01-01', '2027-01-28')).toEqual([310, 310, 310, 0, 0]);
+    // In the middle of a month only the active days count (18 to 28 Jan: 11 days of 31).
+    expect(table('2027-01-18')).toEqual([0, 0, 110, 310, 310]);
+    expect(table('2026-01-01', '2027-01-07')).toEqual([310, 310, 100, 0, 0]);
+  });
+
+  it('a new variable amount applies to the whole month it starts in', () => {
+    const d = rich(29);
+    const food = item('food', 'Food', 'variable', cents(100), {
+      versions: [
+        { effectiveFrom: '2026-01-01', amount: cents(100) },
+        { effectiveFrom: '2027-01-01', amount: cents(150) },
+      ],
+    });
+    const { lines } = monthlyTable({ ...d, items: [food] }, '2026-12', 3);
+    expect(lines.find((l) => l.id === 'food')!.values).toEqual([
+      cents(100),
+      cents(150),
+      cents(150),
+    ]);
   });
 });
 

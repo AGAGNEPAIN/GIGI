@@ -23,7 +23,30 @@
   const exponent = $derived(currency.exponent);
   let detailOpen = $state(false);
   const parts = $derived(model ? todayParts(model, exponent) : undefined);
-  const ceilingText = $derived(formatAmount(parts?.ceiling ?? 0, currency));
+  const headlineText = $derived(formatAmount(parts?.headline ?? 0, currency));
+  /** The rows of the calculation, then what the result is made of. Empty rows are left out. */
+  const rows = $derived.by(() => {
+    if (!model || !parts) return { sum: [], split: [] };
+    const estimated = model.balanceDate < app.today;
+    return {
+      sum: [
+        {
+          key: estimated ? 'hcs.today.detail.balanceEstimated' : 'hcs.today.detail.balance',
+          units: parts.balance,
+        },
+        { key: 'hcs.today.detail.charges', units: 0 - parts.charges },
+        { key: 'hcs.today.detail.minBalance', units: 0 - parts.minBalance },
+      ].filter((r, i) => i === 0 || r.units !== 0),
+      split: [
+        { key: 'hcs.today.detail.variable', units: parts.variable },
+        { key: 'hcs.today.detail.untracked', units: parts.untracked },
+        {
+          key: parts.spare < 0 ? 'hcs.today.detail.short' : 'hcs.today.detail.spare',
+          units: parts.spare,
+        },
+      ].filter((r) => r.units !== 0),
+    };
+  });
   /** The mockup lists the next four due dates. */
   const UPCOMING_SHOWN = 4;
 </script>
@@ -58,7 +81,7 @@
       </Banner>
     {/if}
     <Card
-      tone={model.roomPerDay > 0 && !model.belowMinimum ? 'mint' : 'coral'}
+      tone={model.belowMinimum ? 'coral' : 'mint'}
       radius={26}
       shadow={5}
       padding="1.125rem 1.25rem"
@@ -66,22 +89,19 @@
     >
       <div class="hero">
         <div class="label-row">
-          <p class="label">{t('hcs.today.canSpend')}</p>
-          {#if !model.belowMinimum && model.provisionActive}
-            <button
-              type="button"
-              class="detail-link"
-              aria-expanded={detailOpen}
-              aria-controls="today-detail"
-              onclick={() => (detailOpen = !detailOpen)}
-            >
-              {detailOpen ? t('hcs.today.detailHide') : t('hcs.today.detail')}
-            </button>
-          {/if}
+          <p class="label">{t('hcs.today.left')}</p>
+          <button
+            type="button"
+            class="detail-link"
+            aria-expanded={detailOpen}
+            aria-controls="today-detail"
+            onclick={() => (detailOpen = !detailOpen)}
+          >
+            {detailOpen ? t('hcs.today.detailHide') : t('hcs.today.detail')}
+          </button>
         </div>
-        <div class="amount-line" style:--n={ceilingText.length}>
-          <span class="num"><Amount units={parts?.ceiling ?? 0} {currency} {negativeWord} /></span>
-          <span class="per-day">{t('hcs.perDay')}</span>
+        <div class="amount-line" style:--n={headlineText.length}>
+          <span class="num"><Amount units={parts?.headline ?? 0} {currency} {negativeWord} /></span>
         </div>
         <p class="sub">
           {model.nextIncome
@@ -91,19 +111,34 @@
               })
             : t('hcs.today.untilNone')}
         </p>
-        {#if detailOpen && !model.belowMinimum && model.provisionActive}
-          <p id="today-detail" class="detail-body" role="status">
-            {t(
-              model.provisionSource === 'chosen'
-                ? 'hcs.today.detailBodyChosen'
-                : 'hcs.today.detailBody',
-              {
-                rate: formatAmount(parts?.rate ?? 0, currency),
-                room: formatAmount(parts?.room ?? 0, currency),
-              },
-            )}
-          </p>
-        {/if}
+        <p class="basis">
+          {parts && parts.perDay > 0
+            ? t('hcs.today.perDay', {
+                amount: formatAmount(parts.perDay, currency),
+                date: formatDay(model.balanceDate),
+              })
+            : t('hcs.today.basis', { date: formatDay(model.balanceDate) })}
+        </p>
+        <div id="today-detail" hidden={!detailOpen}>
+          <dl>
+            {#each rows.sum as row (row.key)}
+              <div>
+                <dt>{t(row.key)}</dt>
+                <dd><Amount units={row.units} {currency} {negativeWord} /></dd>
+              </div>
+            {/each}
+            <div class="total">
+              <dt>{t('hcs.today.detail.left')}</dt>
+              <dd><Amount units={parts?.left ?? 0} {currency} {negativeWord} /></dd>
+            </div>
+            {#each rows.split as row (row.key)}
+              <div class="part">
+                <dt>{t(row.key)}</dt>
+                <dd><Amount units={row.units} {currency} {negativeWord} /></dd>
+              </div>
+            {/each}
+          </dl>
+        </div>
       </div>
     </Card>
 
@@ -207,25 +242,50 @@
     font-weight: 600;
   }
   .amount-line {
-    /* The amount shrinks to the width of the card, "par jour" (about three more characters) included. */
-    font-size: min(3.75rem, calc(100cqw / ((var(--n) + 3) * 0.64)));
+    /* The amount shrinks to the width of the card. */
+    font-size: min(3.75rem, calc(100cqw / (var(--n) * 0.64)));
     font-weight: 700;
     line-height: 1.02;
     letter-spacing: -0.03em;
     white-space: nowrap;
-  }
-  .per-day {
-    font-size: 1.375rem;
-    font-weight: 600;
-    letter-spacing: 0;
   }
   .sub {
     margin: 0;
     font-size: 0.9375rem;
     font-weight: 500;
   }
-  .detail-body {
+  .basis {
     margin: 0.25rem 0 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  dl {
+    margin: 0.625rem 0 0;
+    padding-top: 0.5rem;
+    border-top: 2px solid currentColor;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.1875rem 0;
+  }
+  dd {
+    margin: 0;
+    flex: none;
+    font-weight: 700;
+  }
+  dl > .total {
+    margin-top: 0.25rem;
+    padding-top: 0.375rem;
+    border-top: 2px solid currentColor;
+    font-weight: 700;
+  }
+  dl > .part {
+    padding-left: 0.75rem;
     font-size: 0.8125rem;
     font-weight: 500;
   }

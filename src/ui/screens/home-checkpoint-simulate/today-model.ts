@@ -1,6 +1,8 @@
 import {
-  projectionRate,
+  diffDays,
   latestCheckpoint,
+  plannedSpending,
+  projectionRate,
   type BudgetData,
   type CurvePoint,
   type Day,
@@ -8,86 +10,114 @@ import {
 } from '../../../engine';
 import { todayViewOrHorizon } from './horizon';
 import { incomeOn, type IncomeInfo } from './income';
+import { wholeUnits } from './money-text';
 import { staleDays } from './text';
-
-/**
- * Splits the ceiling (rounded down to whole units, never overstated) into the untracked rate (rounded to the nearest
- * whole unit) and the margin (the rest), so that the two parts shown add up exactly to the figure shown.
- */
-export function ceilingParts(
-  roomPerDay: number,
-  untrackedPerDay: number,
-  exponent = 2,
-): { ceiling: number; rate: number; room: number } {
-  const unit = 10 ** exponent;
-  const ceiling = Math.floor((roomPerDay + untrackedPerDay) / unit) * unit;
-  const rate = Math.min(Math.round(untrackedPerDay / unit) * unit, ceiling);
-  return { ceiling, rate, room: ceiling - rate };
-}
 
 export interface TodayModel {
   /**
-   * The one figure shown large: the most that can be spent per day (untracked spending included) until the next
-   * income without going under the safety minimum = `roomPerDay` + the untracked rate already counted.
+   * The one figure shown large: everything that can still be spent until the next income without going under the safety
+   * minimum, once the dated charges and the savings to come are paid. It includes the variable budgets and the
+   * untracked spending of the forecast: `variable + untracked + spare`. Negative when even the charges do not fit.
    */
-  ceilingPerDay: number;
-  /**
-   * The lowest point until the next income is under the safety minimum. The engine clamps `roomPerDay` to 0 then, so
-   * the untracked rate must not be added: nothing can be spent without going further under the minimum.
-   */
+  left: number;
+  /** Projected balance of today. */
+  balance: number;
+  /** Safety minimum kept aside. */
+  minBalance: number;
+  /** Variable budgets still to be spent until the next income (part of `left`). */
+  variable: number;
+  /** Untracked spending planned until the next income (part of `left`). */
+  untracked: number;
+  /** What the forecast leaves above the safety minimum at the lowest point; negative when the planned budgets do not fit. */
+  spare: number;
+  /** Days until the next income (at least 1). */
+  days: number;
+  /** The planned spending brings the balance under the safety minimum before the next income. */
   belowMinimum: boolean;
+  /** Date of the last balance entered: the figures rest on it. */
+  balanceDate: Day;
   /** Days since the last balance, only when it is older than 30 days (the forecast is then far from reality). */
   staleBalanceDays?: number;
-  /** Room above the safety minimum, per day, until the next income (engine `roomPerDay`). */
-  roomPerDay: number;
-  /** The next income, which ends the period the room per day is spread over. */
+  /** The next income: the figure runs until the day before. */
   nextIncome?: IncomeInfo;
   endOfMonth: CurvePoint;
   /** Lowest point between now and the next income. */
   lowPoint: CurvePoint;
-  /** Untracked-spending rate already counted in every figure (minor units per day), 0 without a provision. */
-  untrackedPerDay: number;
   /** False when no provision is estimated: the figures are then less reliable. */
   provisionActive: boolean;
-  /** Where the untracked rate comes from: the chosen envelope or the measure of the past. */
-  provisionSource: 'chosen' | 'measured' | 'none';
   upcoming: Upcoming[];
 }
 
-/**
- * The "Today" figures. The screen shows one daily figure, the ceiling: the engine's `roomPerDay` (what is left above
- * the safety minimum until the next income, after the provision) plus the untracked rate the provision already counts.
- * The two parts are returned too, for the "see the detail" explanation.
- */
 export function todayModel(d: BudgetData, today: Day): TodayModel | undefined {
   const tv = todayViewOrHorizon(d, today);
-  if (!tv) return undefined;
-  const rate = projectionRate(d, today);
-  const belowMinimum = tv.lowPoint.balance < d.budget.minBalance;
+  const last = latestCheckpoint(d);
+  if (!tv || !last) return undefined;
+  const { variable, untracked } = plannedSpending(d, tv.current.date, tv.until);
+  const spare = tv.lowPoint.balance - d.budget.minBalance;
   return {
-    ceilingPerDay: belowMinimum ? 0 : tv.roomPerDay + (rate.active ? tv.dailyRate : 0),
-    belowMinimum,
-    staleBalanceDays: staleDays(latestCheckpoint(d)?.date, today),
-    roomPerDay: tv.roomPerDay,
+    left: variable + untracked + spare,
+    balance: tv.current.balance,
+    minBalance: d.budget.minBalance,
+    variable,
+    untracked,
+    spare,
+    days: Math.max(1, diffDays(tv.current.date, tv.nextIncome ?? tv.until)),
+    belowMinimum: spare < 0,
+    balanceDate: last.date,
+    staleBalanceDays: staleDays(last.date, today),
     nextIncome: tv.nextIncome ? incomeOn(d, tv.nextIncome) : undefined,
     endOfMonth: tv.endOfMonth,
     lowPoint: tv.lowPoint,
-    untrackedPerDay: tv.dailyRate,
-    provisionActive: rate.active,
-    provisionSource: rate.source,
+    provisionActive: projectionRate(d, today).active,
     upcoming: tv.upcoming,
   };
 }
 
-/** The figures of the "see the detail" explanation: the ceiling and the two parts that add up to it. */
+/** The figures shown, in whole units. */
+export interface TodayParts {
+  /** `left` rounded down, never under 0 (the headline). */
+  headline: number;
+  /** Rounded down, 0 when nothing is left. */
+  perDay: number;
+  balance: number;
+  /** Charges and savings to come, net of the money expected back: `balance - charges - minBalance = left`. */
+  charges: number;
+  minBalance: number;
+  left: number;
+  /** `variable + untracked + spare = left`. */
+  variable: number;
+  untracked: number;
+  spare: number;
+}
+
+/** Rounds the figures so that both sums shown in the detail add up exactly. Nothing is overstated. */
 export function todayParts(
-  model: Pick<TodayModel, 'roomPerDay' | 'untrackedPerDay' | 'provisionActive' | 'belowMinimum'>,
+  model: Pick<
+    TodayModel,
+    'left' | 'balance' | 'minBalance' | 'variable' | 'untracked' | 'spare' | 'days'
+  >,
   exponent = 2,
-): { ceiling: number; rate: number; room: number } {
-  if (model.belowMinimum) return { ceiling: 0, rate: 0, room: 0 };
-  return ceilingParts(
-    model.roomPerDay,
-    model.provisionActive ? model.untrackedPerDay : 0,
-    exponent,
-  );
+): TodayParts {
+  const unit = 10 ** exponent;
+  const nearest = (units: number) => Math.round(units / unit) * unit + 0;
+  const left = wholeUnits(model.left, exponent);
+  const headline = Math.max(0, left);
+  const balance = nearest(model.balance);
+  const minBalance = nearest(model.minBalance);
+  // The margin keeps its sign: rounding never turns "it just fits" into a shortage.
+  const spare = wholeUnits(model.spare, exponent);
+  // Both are rounded down, so what is planned is never negative; the leftover unit goes to a part that exists.
+  const planned = left - spare;
+  const variable = model.untracked === 0 ? planned : Math.min(nearest(model.variable), planned);
+  return {
+    headline,
+    perDay: wholeUnits(headline / model.days, exponent),
+    balance,
+    charges: balance - minBalance - left,
+    minBalance,
+    left,
+    variable,
+    untracked: planned - variable,
+    spare,
+  };
 }

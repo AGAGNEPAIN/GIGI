@@ -4,7 +4,6 @@ export * from './money';
 export * from './periods';
 export {
   occurrencesBetween,
-  occurrencesIn,
   flowBetween,
   dailyFlows,
   amountAt,
@@ -69,6 +68,12 @@ export {
   type TableLine,
   type MonthStatus,
 } from './closing';
-export { todayView, compareScenarios, type TodayView, type Upcoming } from './risk';
+export {
+  todayView,
+  plannedSpending,
+  compareScenarios,
+  type TodayView,
+  type Upcoming,
+} from './risk';
 export { applyScenario, effectiveItems } from './variants';
 export { validateBudgetData, isBudgetData, normalizeBudgetData } from './validation';

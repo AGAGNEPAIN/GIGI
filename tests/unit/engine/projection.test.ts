@@ -57,8 +57,8 @@ describe('Today view', () => {
     expect(t.nextIncome).toBe('2026-11-28');
     expect(t.lowPoint).toEqual({ date: '2026-11-27', balance: 65504 });
     expect(t.endOfMonth.date).toBe('2026-11-30');
-    expect(t.dailyRate).toBe(3300);
-    expect(t.roomPerDay).toBe(Math.floor(65504 / 8));
+    expect(t.current.date).toBe('2026-11-20');
+    expect(t.until).toBe('2026-11-27');
     expect(t.upcoming[0]).toEqual({
       date: '2026-12-05',
       itemId: 'rent',
