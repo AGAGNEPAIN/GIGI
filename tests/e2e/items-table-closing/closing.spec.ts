@@ -55,15 +55,14 @@ test.describe('closing a month', () => {
     for (const label of [
       'Solde d’ouverture',
       'Revenus',
-      'Prélèvements',
-      'Dépenses courantes',
-      'Non suivies',
+      'Charges',
+      'Pour vivre',
+      'Dépensé au quotidien',
       'Solde final',
     ])
       await expect(page.getByRole('rowheader', { name: label })).toBeVisible();
     await expect(row(page, 'Revenus')).toContainText(/\+\s2\s?400\s€/);
-    await expect(row(page, 'Prélèvements')).toContainText(/−\s985\s€/);
-    await expect(row(page, 'Dépenses courantes')).toContainText(/−\s310\s€/);
+    await expect(row(page, 'Charges')).toContainText(/−\s985\s€/);
     await expect(page.getByRole('button', { name: 'Clôturer octobre' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Plus tard' })).toBeVisible();
     await expect(
@@ -73,18 +72,23 @@ test.describe('closing a month', () => {
     ).toBeVisible();
   });
 
-  test('the per-day sentence is computed from the data (33 € in the fiction data)', async ({
+  test('what was left to live on and what was really spent come from the balances', async ({
     page,
   }) => {
     await openScreen(page, '/closing/2026-10');
-    await expect(page.locator('.perday')).toContainText(/33\s€/);
-    await expect(page.locator('.perday')).toContainText(
-      'par jour de dépenses non suivies ce mois-ci.',
-    );
-    // Another month, another estimate: December has 31 estimated days at the same rate.
-    await go(page, '/closing/2026-12');
-    await expect(page.getByRole('heading', { level: 1, name: 'Clôturer décembre' })).toBeVisible();
-    await expect(page.locator('.perday')).toContainText(/33\s€/);
+    await expect(row(page, 'Pour vivre')).toContainText(/3\s183\s€/);
+    await expect(row(page, 'Dépensé au quotidien')).toContainText(/−\s528\s€/);
+    await expect(row(page, 'Solde final')).toContainText(/2\s655\s€/);
+  });
+
+  test('without a balance entered after the month, the day-to-day spending is not guessed', async ({
+    page,
+  }) => {
+    await openScreen(page, '/closing/2026-11', { today: '2026-12-10' });
+    await expect(row(page, 'Pour vivre')).toBeVisible();
+    await expect(row(page, 'Dépensé au quotidien')).toHaveCount(0);
+    await expect(row(page, 'Solde final')).toHaveCount(0);
+    await expect(page.locator('.unknown')).toBeVisible();
   });
 
   test('one tap closes the month and shows the confirmation', async ({ page }) => {
@@ -96,8 +100,8 @@ test.describe('closing a month', () => {
     await expect(
       page.getByText('Les montants réels ont remplacé les prévus. Ce mois ne sera plus recalculé.'),
     ).toBeVisible();
-    await expect(page.getByText('Dépenses non suivies')).toBeVisible();
-    await expect(page.locator('.card')).toContainText(/33\s€\spar jour/);
+    await expect(page.locator('.card')).toContainText(/Pour vivre\s*3\s183\s€/);
+    await expect(page.locator('.card')).toContainText(/Dépensé au quotidien\s*528\s€/);
     await expect(page.locator('.card')).toContainText(/Écart avec le prévu\s*0\s€/);
     await expect(page.getByText('Octobre 2026 · clôturé')).toBeVisible();
     // Persisted: after a reload the month is still closed, so the closing screen shows its confirmation.
@@ -160,14 +164,13 @@ test.describe('closing a month', () => {
     page,
   }) => {
     await openScreen(page, '/closing/2026-10');
-    await expect(row(page, 'Dépenses courantes')).toContainText(/−\s310\s€.*−\s310\s€/s);
-    // Enter the real amount of the groceries of October (282 instead of 250), as the user may do.
-    await go(page, '/items/groceries?month=2026-10');
-    await page.getByLabel('Montant réel').fill('282');
+    await expect(row(page, 'Charges')).toContainText(/−\s985\s€.*−\s985\s€/s);
+    // Enter the real amount of the electricity of October (122 instead of 90), as the user may do.
+    await go(page, '/items/power?month=2026-10');
+    await page.getByLabel('Montant réel').fill('122');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await go(page, '/closing/2026-10');
-    await expect(row(page, 'Dépenses courantes')).toContainText(/−\s310\s€.*−\s342\s€/s);
-    await expect(row(page, 'Prélèvements')).toContainText(/−\s985\s€.*−\s985\s€/s);
+    await expect(row(page, 'Charges')).toContainText(/−\s985\s€.*−\s1\s017\s€/s);
     // Closing keeps both columns and the gap with the plan shows on the confirmation.
     await page.getByRole('button', { name: 'Clôturer octobre' }).click();
     await expect(page.locator('.card')).toContainText(/Écart avec le prévu\s*−\s32\s€/);
@@ -220,62 +223,11 @@ test.describe('closing a month', () => {
     await expect(page.getByText('Annulez d’abord la clôture de novembre.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Annuler la clôture' })).toBeDisabled();
   });
-
-  test('the confirmation hides the per-day row when nothing is untracked', async ({ page }) => {
-    await openScreen(page, '/closing/2026-10/done', { seed: 'fiction-closed' });
-    await expect(page.getByText('Dépenses non suivies')).toBeVisible();
-    await openScreen(page, '/closing/2026-10', { seed: 'fiction-no-provision' });
-    await page.getByRole('button', { name: 'Clôturer octobre' }).click();
-    await expect(page.locator('[data-screen="ClosingDone"]')).toBeVisible();
-    await expect(page.getByText('Dépenses non suivies')).toHaveCount(0);
-  });
-
-  test('closing with an envelope freezes it and says what was spent', async ({ page }) => {
-    await openScreen(page, '/closing/2026-10', {
-      seed: 'fiction-closing-envelope',
-      storage: 'local',
-    });
-    await page.getByRole('button', { name: 'Clôturer octobre' }).click();
-    const living = page.getByTestId('closing-living');
-    await expect(living).toContainText(/Vie courante : 528\s€ dépensés sur 774,15\s€/);
-    await expect(living).not.toContainText('Dépassé');
-    // The figure is the one stored with the month. The table shows the frozen estimate instead: its column must add up
-    // to the frozen closing balance.
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('gigi:data:budget')!));
-    expect(stored.data.closedMonths[0].living).toEqual({ budget: 77415, spent: 52800 });
-    await go(page, '/table?from=2026-10');
-    await expect(row(page, 'Non suivies').first()).toContainText(
-      /Non suivies\s*estimation\s*774,15\s€/,
-    );
-  });
-
-  test('over the envelope: the row is coral and says by how much', async ({ page }) => {
-    await openScreen(page, '/closing/2026-10', { seed: 'fiction-envelope-over' });
-    await page.getByRole('button', { name: 'Clôturer octobre' }).click();
-    const living = page.getByTestId('closing-living');
-    await expect(living).toContainText(/Vie courante : 528\s€ dépensés sur 206,40\s€/);
-    await expect(living).toContainText(/Dépassé de 321,60\s€/);
-    await expect(living).toHaveClass(/over/);
-    await expectNoAxeViolation(page);
-  });
-
-  test('closing without an envelope shows no living row and stores nothing more', async ({
-    page,
-  }) => {
-    await openScreen(page, '/closing/2026-10', { storage: 'local' });
-    await page.getByRole('button', { name: 'Clôturer octobre' }).click();
-    await expect(page.locator('[data-screen="ClosingDone"]')).toBeVisible();
-    await expect(page.getByTestId('closing-living')).toHaveCount(0);
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('gigi:data:budget')!));
-    expect(stored.data.closedMonths[0]).not.toHaveProperty('living');
-  });
 });
 
-test('closing: the planned and actual amounts of the final balance never touch', async ({
-  page,
-}) => {
-  await openScreen(page, '/closing/2026-10', { seed: 'fiction-envelope', today: '2026-11-28' });
-  const cells = row(page, 'Solde final').getByRole('cell');
+test('closing: the planned and actual amounts of the living row never touch', async ({ page }) => {
+  await openScreen(page, '/closing/2026-10', { today: '2026-11-28' });
+  const cells = row(page, 'Pour vivre').getByRole('cell');
   const [planned, actual] = await cells.evaluateAll((els) =>
     els.map((el) => {
       const range = document.createRange();

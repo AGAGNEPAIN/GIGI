@@ -1,8 +1,6 @@
 import {
   addMonths,
   closeMonth,
-  daysInPeriod,
-  diffDays,
   latestCheckpoint,
   periodEnd,
   periodOf,
@@ -24,103 +22,61 @@ export const defaultClosingMonth = (today: Day, periodStartDay = 1): Month =>
 export const isClosed = (data: BudgetData, month: Month): boolean =>
   data.closedMonths.some((m) => m.month === month);
 
-export type ClosingRowKind = 'opening' | 'income' | 'charge' | 'final';
 export interface ClosingRow {
-  key: 'opening' | 'income' | 'fixed' | 'variable' | 'savings' | 'untracked' | 'final';
-  kind: ClosingRowKind;
+  key: 'opening' | 'income' | 'fixed' | 'savings' | 'living' | 'daily' | 'final';
   /** Signed minor units for display: incomes positive, charges negative. */
-  planned: number;
   actual: number;
+  /** Absent for what cannot be planned: the day-to-day spending and the balance it leaves. */
+  planned?: number;
 }
 
 export interface ClosingView {
   month: Month;
   closed: boolean;
   rows: ClosingRow[];
-  /** Untracked spending of the month per day, in minor units, rounded to the cent. */
-  untrackedPerDay: number;
   planned: MonthSummary;
   actual: MonthSummary;
-  /**
-   * What the real amounts of the items change compared with the plan (negative: more was spent). Not the difference
-   * between the final balances: a balance entered during the month already contains a part of it.
-   */
+  /** What was left to live on, and what of it was really spent day to day (unknown without a later balance). */
+  living: number;
+  daily?: number;
+  /** What the real amounts of the items change compared with the plan (negative: more was spent). */
   gap: number;
-  /** The living envelope frozen when the month was closed with an envelope chosen; `over` when more was spent. */
-  living?: { budget: number; spent: number; over: number };
 }
 
-/**
- * Days of the budget period that carry an untracked-spending estimate: the whole month, or the days after the checkpoint
- * when the latest checkpoint of the month lies inside it (before it, the balance is rebuilt backwards, without estimate).
- */
-export function estimatedDays(data: BudgetData, month: Month): number {
-  const p = data.budget.periodStartDay;
-  const total = daysInPeriod(month, p);
-  const end = periodEnd(month, p);
-  const anchor = latestCheckpoint(data, end);
-  if (!anchor) return 0;
-  return periodOf(anchor.date, p) === month ? Math.max(0, diffDays(anchor.date, end)) : total;
-}
-
-/** Untracked spending of the month per estimated day, in minor units ("33 € par jour"). */
-export function untrackedPerDay(data: BudgetData, month: Month, untracked: number): number {
-  const days = estimatedDays(data, month);
-  return days === 0 ? 0 : Math.round(untracked / days);
-}
-
-const itemsNet = (s: MonthSummary): number =>
-  s.income - s.fixedCharges - s.variableSpending - s.savings;
+const itemsNet = (s: MonthSummary): number => s.income - s.fixedCharges - s.savings;
 
 /** Planned versus actual figures of a month, from the engine's month summary (frozen when the month is closed). */
 export function closingView(data: BudgetData, month: Month): ClosingView {
   const { planned, actual } = monthSummary(data, month);
+  const closed = isClosed(data, month);
+  const living = (s: MonthSummary) => s.opening + itemsNet(s);
+  // Older closed months counted a part of the day-to-day spending in their variable items.
+  const spent = actual.untracked + actual.variableSpending;
+  const last = latestCheckpoint(data);
+  const frozen = data.closedMonths.find((m) => m.month === month);
+  // A balance in the middle of the month only tells a part of it. Older versions froze an estimate of the rest.
+  const estimated = frozen?.closedDays !== undefined || actual.variableSpending !== 0;
+  const known =
+    estimated || (last !== undefined && last.date >= periodEnd(month, data.budget.periodStartDay));
   const rows: ClosingRow[] = [
-    { key: 'opening', kind: 'opening', planned: planned.opening, actual: actual.opening },
-    { key: 'income', kind: 'income', planned: planned.income, actual: actual.income },
-    { key: 'fixed', kind: 'charge', planned: -planned.fixedCharges, actual: -actual.fixedCharges },
-    {
-      key: 'variable',
-      kind: 'charge',
-      planned: -planned.variableSpending,
-      actual: -actual.variableSpending,
-    },
+    { key: 'opening', planned: planned.opening, actual: actual.opening },
+    { key: 'income', planned: planned.income, actual: actual.income },
+    { key: 'fixed', planned: -planned.fixedCharges, actual: -actual.fixedCharges },
   ];
   if (planned.savings !== 0 || actual.savings !== 0)
-    rows.push({
-      key: 'savings',
-      kind: 'charge',
-      planned: -planned.savings,
-      actual: -actual.savings,
-    });
-  rows.push(
-    { key: 'untracked', kind: 'charge', planned: -planned.untracked, actual: -actual.untracked },
-    {
-      key: 'final',
-      kind: 'final',
-      planned: planned.closingBalance,
-      actual: actual.closingBalance,
-    },
-  );
-  const closed = isClosed(data, month);
-  // A closed month keeps the days that carried the estimate when it was closed; older ones use the live estimate.
-  const closedMonth = data.closedMonths.find((m) => m.month === month);
-  const closedDays = closedMonth?.closedDays;
-  const frozen = closedMonth?.living;
+    rows.push({ key: 'savings', planned: -planned.savings, actual: -actual.savings });
+  rows.push({ key: 'living', planned: living(planned), actual: living(actual) });
+  if (known)
+    rows.push({ key: 'daily', actual: -spent }, { key: 'final', actual: actual.closingBalance });
   return {
     month,
     closed,
     rows,
-    untrackedPerDay:
-      closed && closedDays !== undefined
-        ? closedDays === 0
-          ? 0
-          : Math.round(actual.untracked / closedDays)
-        : untrackedPerDay(data, month, actual.untracked),
     planned,
     actual,
+    living: living(actual),
+    ...(known ? { daily: spent } : {}),
     gap: itemsNet(actual) - itemsNet(planned),
-    ...(frozen ? { living: { ...frozen, over: Math.max(0, frozen.spent - frozen.budget) } } : {}),
   };
 }
 
@@ -157,7 +113,7 @@ export function reopenBlock(data: BudgetData, month: Month): Month | undefined {
 export function closeMonthOf(data: BudgetData, month: Month, today?: Day): BudgetData {
   if (isClosed(data, month)) return data;
   if (today !== undefined && closingBlock(data, month, today)) return data;
-  return closeMonth(data, month, estimatedDays(data, month));
+  return closeMonth(data, month);
 }
 
 export function reopenMonthOf(data: BudgetData, month: Month): BudgetData {

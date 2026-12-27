@@ -3,7 +3,7 @@
   import { burst, cue, shake, wiggle } from '../feedback';
   import Icon from './Icon.svelte';
   interface Props {
-    verdict: 'yes' | 'tight' | 'no';
+    verdict: 'yes' | 'no';
     /** The verdict word ("Non"): colour, icon and word always go together. */
     title: string;
     children?: Snippet;
@@ -12,12 +12,12 @@
   let root: HTMLElement | undefined = $state();
   let iconEl: HTMLElement | undefined = $state();
 
-  // The verdict lands like a stamp (and is heard): a happy chime for "Oui", a wobble for "Oui, mais juste",
-  // a low drop and a shake for "Non". It replays whenever the verdict changes.
+  // The verdict lands like a stamp (and is heard): a happy chime for "Oui", a low drop and a shake
+  // for "Non". It replays whenever the verdict changes.
   $effect(() => {
     const v = verdict;
     if (!root || !iconEl) return;
-    cue(v === 'yes' ? 'verdictYes' : v === 'tight' ? 'verdictTight' : 'verdictNo');
+    cue(v === 'yes' ? 'verdictYes' : 'verdictNo');
     wiggle(
       root,
       [
@@ -43,15 +43,7 @@
 
 <div bind:this={root} class="verdict {verdict}" role="group" aria-label={title}>
   <div bind:this={iconEl} class="icon" aria-hidden="true">
-    {#if verdict === 'yes'}<Icon
-        name="check"
-        size={30}
-        stroke={3}
-      />{:else if verdict === 'no'}<Icon name="cross" size={30} stroke={3} />{:else}<span
-        class="bang"
-      >
-        !
-      </span>{/if}
+    <Icon name={verdict === 'yes' ? 'check' : 'cross'} size={30} stroke={3} />
   </div>
   <div class="text">
     <div class="title">{title}</div>
@@ -73,9 +65,6 @@
   .yes {
     background: var(--mint);
   }
-  .tight {
-    background: var(--yellow);
-  }
   .no {
     background: var(--coral);
   }
@@ -92,16 +81,8 @@
   .yes .icon {
     color: var(--mint);
   }
-  .tight .icon {
-    color: var(--yellow);
-  }
   .no .icon {
     color: var(--coral);
-  }
-  .bang {
-    font-size: 1.875rem;
-    font-weight: 700;
-    line-height: 1;
   }
   .text {
     min-width: 0;
@@ -114,11 +95,6 @@
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.03em;
-  }
-  /* The mockups: 40 px for "Oui" and "Non", 32 px for "Oui, mais juste" (which wraps onto two lines otherwise). */
-  .tight .title {
-    font-size: 2rem;
-    line-height: 1.05;
   }
   .detail {
     font-size: 0.9375rem;

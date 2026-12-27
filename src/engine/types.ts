@@ -2,6 +2,7 @@ import type { Currency } from './money';
 import type { Day, Month } from './dates';
 
 /** Amounts are minor units (safe integers). Dates are ISO strings (see dates.ts). */
+/** `variable`: a budget of day-to-day spending. Kept in the data of older budgets, counted nowhere. */
 export type ItemType = 'recurring' | 'one-off' | 'variable' | 'savings';
 export type Periodicity = 'monthly' | 'quarterly' | 'yearly' | 'every-n-months' | 'one-off';
 
@@ -40,11 +41,11 @@ export interface Item extends Schedule {
   /** Savings target, in minor units (only for a savings item). */
   goal?: number;
   /**
-   * Savings only. By default the amount of a savings item is adjustable: the projection lowers it (never raises it)
-   * when the balance would otherwise fall too low. `true` = always the full amount.
+   * Savings only, and no longer used: older versions lowered the savings of a tight month unless this was `true`. A
+   * savings item now always counts in full.
    */
   fixedAmount?: boolean;
-  /** Savings only: amounts really assumed on given dates instead of the default one (kept when a balance is entered). */
+  /** Savings only: amounts assumed on past dates instead of the default one, recorded by older versions. */
   adjustments?: SavingsAdjustment[];
 }
 
@@ -64,7 +65,7 @@ export interface Checkpoint {
   id: string;
   date: Day;
   amount: number;
-  /** Exceptional spending (minor units, > 0) that happened in the interval ending at this balance; excluded from the measured rate. */
+  /** No longer used: spending that older versions left out of their estimate. */
   exceptional?: number;
   /** Operations planned on or before `date` that the bank had not counted yet: they apply the day after this balance. */
   pending?: PendingOperation[];
@@ -82,8 +83,8 @@ export interface Budget {
   periodStartDay: number;
   minBalance: number;
   overdraft: number;
+  /** No longer used, like `untrackedMonthly`: older versions estimated the day-to-day spending. Kept for their backups. */
   provisionEnabled: boolean;
-  /** Chosen monthly amount (minor units, >= 0) for untracked day-to-day spending; absent = use the measured rate. */
   untrackedMonthly?: number;
 }
 
@@ -109,8 +110,10 @@ export interface MonthSummary {
   opening: number;
   income: number;
   fixedCharges: number;
+  /** Always 0 now; older closed months count their variable items here. */
   variableSpending: number;
   savings: number;
+  /** Day-to-day spending: what the balances show and no item explains. */
   untracked: number;
   closingBalance: number;
   leftToLive: number;
@@ -128,12 +131,9 @@ export interface ClosedMonth {
   planned: MonthSummary;
   actual: MonthSummary;
   lines: MonthLine[];
-  /** Days that carried the untracked-spending estimate when the month was closed. */
+  /** Written by older versions only: days that carried their estimate of the day-to-day spending. */
   closedDays?: number;
-  /**
-   * The living envelope (`Budget.untrackedMonthly`) of the period and what was spent in it, frozen when the month was
-   * closed (minor units, both >= 0). Absent when no envelope was chosen, and in months closed before this existed.
-   */
+  /** Written by older versions only: the envelope of the month and what was spent in it. */
   living?: { budget: number; spent: number };
 }
 
@@ -167,17 +167,12 @@ export type Nature = 'expense' | 'savings' | 'income' | 'reimbursement';
 
 export interface Occurrence {
   itemId: string;
-  /** Calendar month of the date; for a variable item, the budget period. */
+  /** Calendar month of the date. */
   month: Month;
-  /** Absent for a variable item (spread over the days of the budget period). */
-  date?: Day;
+  date: Day;
   /** The planned date, when the operation was still missing from a balance and `date` was moved after it. */
   due?: Day;
   /** Positive amount; the direction comes from `nature`. */
   amount: number;
   nature: Nature;
-  /** Variable items only, when the item is active for part of the period: its full envelope and active days (1-based from the start of the period, inclusive). */
-  envelope?: number;
-  fromDay?: number;
-  toDay?: number;
 }

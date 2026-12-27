@@ -103,11 +103,11 @@
     return view.columns.map((_, i) => {
       const amounts = [
         ...view.blocks.flatMap((b) => b.rows.map((r) => r.values[i] ?? 0)),
-        view.totals[i] ?? 0,
+        view.charges[i] ?? 0,
         view.openings[i]?.value ?? 0,
         view.incomes[i] ?? 0,
         view.savings[i] ?? 0,
-        view.closings[i] ?? 0,
+        view.left[i] ?? 0,
       ];
       const longest = Math.max(...amounts.map((v) => formatAmount(v, currency, locale).length));
       return Math.max(MIN_COL_REM, longest * CHAR_REM + PADDING_REM);
@@ -121,10 +121,6 @@
         return mt('table.day', { day: sub.day });
       case 'date':
         return formatDay(sub.date, locale);
-      case 'variable':
-        return mt('table.variable');
-      case 'estimate':
-        return mt('table.estimate');
       case 'reimbursement':
         return mt('table.shared');
       default:
@@ -132,11 +128,9 @@
     }
   }
   const rowLabel = (r: TableRow): string =>
-    r.special === 'untracked'
-      ? mt('table.untracked')
-      : r.special === 'reimbursement'
-        ? mt('table.reimbursement', { label: r.of ?? '' })
-        : (r.label ?? '');
+    r.special === 'reimbursement'
+      ? mt('table.reimbursement', { label: r.of ?? '' })
+      : (r.label ?? '');
 
   const statusLabel = (s: 'planned' | 'actual' | 'closed') => mt(`table.status.${s}`);
   const cellLabel = (
@@ -153,7 +147,7 @@
     });
 </script>
 
-{#snippet sums(key: 'plusIncome' | 'minusTotal' | 'minusSavings', values: number[])}
+{#snippet sums(key: 'plusIncome' | 'minusCharges' | 'minusSavings', values: number[])}
   <tr class="total">
     <th scope="row" class="stick"><span class="label">{mt(`table.${key}`)}</span></th>
     {#each values as value, i (view!.columns[i]!.month)}
@@ -269,26 +263,19 @@
                     {@const value = row.values[i] ?? 0}
                     {@const status = row.statuses[i] ?? col.cellStatus}
                     <td class="num">
-                      {#if row.special === 'untracked'}
-                        <div class="plain {status}">
+                      <ItemCell
+                        {status}
+                        label={cellLabel(row, col.month, value, status)}
+                        onclick={() => router.go(row.target(col.month))}
+                      >
+                        {#if value === 0}
+                          <span aria-hidden="true">–</span><span class="sr">
+                            {mt('table.noAmount')}
+                          </span>
+                        {:else}
                           <TableAmount units={value} {currency} {negativeWord} />
-                          {#if status !== 'closed'}<span class="bar" aria-hidden="true"></span>{/if}
-                        </div>
-                      {:else}
-                        <ItemCell
-                          {status}
-                          label={cellLabel(row, col.month, value, status)}
-                          onclick={() => router.go(row.target!(col.month))}
-                        >
-                          {#if value === 0}
-                            <span aria-hidden="true">–</span><span class="sr">
-                              {mt('table.noAmount')}
-                            </span>
-                          {:else}
-                            <TableAmount units={value} {currency} {negativeWord} />
-                          {/if}
-                        </ItemCell>
-                      {/if}
+                        {/if}
+                      </ItemCell>
                     </td>
                   {/each}
                 </tr>
@@ -300,7 +287,9 @@
               <th scope="row" class="stick"><span class="label">{mt('table.opening')}</span></th>
               {#each view.openings as opening, i (view.columns[i]!.month)}
                 <td class="num">
-                  {#if opening.editable}
+                  {#if opening.value === undefined}
+                    <span aria-hidden="true">–</span><span class="sr">{mt('table.noAmount')}</span>
+                  {:else if opening.editable}
                     <button
                       type="button"
                       class="edit"
@@ -326,13 +315,13 @@
               {/each}
             </tr>
             {@render sums('plusIncome', view.incomes)}
-            {@render sums('minusTotal', view.totals)}
+            {@render sums('minusCharges', view.charges)}
             {#if view.savings.some((v) => v !== 0)}
               {@render sums('minusSavings', view.savings)}
             {/if}
             <tr class="rest">
-              <th scope="row" class="stick"><span class="label">{mt('table.closing')}</span></th>
-              {#each view.closings as rest, i (view.columns[i]!.month)}
+              <th scope="row" class="stick"><span class="label">{mt('table.left')}</span></th>
+              {#each view.left as rest, i (view.columns[i]!.month)}
                 <td class="num" class:neg={rest < 0}>
                   <span class="restvalue">
                     {#if rest < 0}<Icon name="warning" size={15} stroke={2.8} />{/if}
@@ -392,10 +381,6 @@
         </svg>{mt('table.legend.planned')}
       </li>
       <li><Icon name="lock" size={14} stroke={2.2} />{mt('table.legend.closed')}</li>
-      {#if view.blocks.some((b) => b.id === 'savings')}
-        <li>{mt('table.savingsNote')}</li>
-        {#if view.savingsLowered}<li>{mt('table.savingsLowered')}</li>{/if}
-      {/if}
     </ul>
 
     {#if view.unlisted.length > 0}
@@ -723,26 +708,6 @@
   .item th,
   .item td {
     border-bottom: 1px solid var(--separator);
-  }
-  .plain {
-    padding: var(--label-space) 0.625rem 0 0;
-    font-size: 1rem;
-    line-height: 1.25rem;
-    font-weight: 500;
-  }
-  .plain.actual,
-  .plain.closed {
-    font-weight: 700;
-  }
-  .bar {
-    display: block;
-    width: 26px;
-    height: 0;
-    margin: 2px 0 0 auto;
-    border-top: 3px solid var(--violet);
-  }
-  .plain.planned .bar {
-    border-top: 3px dotted var(--text-secondary);
   }
   tfoot td.num {
     padding: var(--label-space) 0.625rem 0 0;

@@ -3,14 +3,14 @@
   import { getApp } from '../../../app/app.svelte';
   import { router } from '../../../app/router.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
-  import { Amount, Button, Card, CashCurve, Icon } from '../../../components';
+  import { Amount, Button, Icon } from '../../../components';
   import { formatAmount } from '../../../format';
   import { formatDayWithYear } from '../../../format-date';
   import { LOCALE, m } from '../msg';
   import BackLink from '../ui/BackLink.svelte';
   import Hero from '../ui/Hero.svelte';
   import { monthName } from '../incomes/income-model';
-  import { compareCurves, scenarioCards, scenarioParts, type ScenarioPart } from './scenario-model';
+  import { scenarioCards, scenarioParts, type ScenarioPart } from './scenario-model';
 
   const app = getApp();
   $effect(() => {
@@ -20,11 +20,7 @@
   const data = $derived(app.data);
   const currency = $derived(data?.budget.currency ?? EUR);
   const scenarios = $derived(app.data?.scenarios ?? []);
-  const cards = $derived(data ? scenarioCards(data, scenarios) : []);
-  let shownId = $state<string | undefined>(undefined);
-  const shown = $derived(scenarios.find((s) => s.id === shownId) ?? scenarios[0]);
-  const curves = $derived(data && shown ? compareCurves(data, shown) : undefined);
-  const hasCurve = $derived(curves !== undefined && curves.base.length > 1);
+  const cards = $derived(data ? scenarioCards(data, scenarios, app.today) : []);
 
   /** "assurance", "assurance ni carburant", "assurance, loyer ni carburant": names in running text. */
   function nameList(names: string[]): string {
@@ -66,7 +62,7 @@
   <BackLink label={m('scenarios.back')} onback={() => router.go('/settings')} />
   <Hero title={m('scenarios.title')} subtitle={m('scenarios.subtitle')} />
 
-  <div class="cards" role="group" aria-label={m('scenarios.shown')}>
+  <div class="cards">
     {#each cards as card (card.id)}
       {#snippet body()}
         <span class="text">
@@ -76,12 +72,12 @@
           </span>
         </span>
         <span class="low">
-          <span class="low-label">{m('scenarios.lowPoint')}</span>
-          <span class="low-value" data-testid="low-point-{card.id}">
-            {#if card.lowPoint === undefined}
-              {m('scenarios.noLowPoint')}
+          <span class="low-label">{m('scenarios.living')}</span>
+          <span class="low-value" data-testid="living-{card.id}">
+            {#if card.living === undefined}
+              {m('scenarios.noLiving')}
             {:else}
-              <Amount units={card.lowPoint} {currency} negativeWord={m('common.negativeWord')} />
+              <Amount units={card.living} {currency} negativeWord={m('common.negativeWord')} />
             {/if}
           </span>
         </span>
@@ -89,40 +85,17 @@
       {#if card.name === undefined}
         <div class="card static" data-scenario="current">{@render body()}</div>
       {:else}
-        <!-- A scenario card selects the scenario compared on the chart below. -->
         <button
           type="button"
           class="card"
-          class:selected={shown?.id === card.id}
-          aria-pressed={shown?.id === card.id}
           data-scenario={card.id}
-          onclick={() => (shownId = card.id)}
+          onclick={() => router.go(`/settings/scenarios/${card.id}`)}
         >
           {@render body()}
         </button>
       {/if}
     {/each}
   </div>
-
-  {#if shown && curves && hasCurve}
-    <Card radius={22} padding="0.625rem 0.875rem 0.5rem">
-      <CashCurve
-        series={[
-          { values: curves.base, variant: 'compare' },
-          { values: curves.variant, variant: 'main' },
-        ]}
-        label={m('scenarios.chart.label', { name: shown.name })}
-        height={96}
-      />
-      <div class="legend">
-        <span><i class="dash"></i>{m('scenarios.current')}</span>
-        <span><i class="solid"></i>{shown.name}</span>
-      </div>
-    </Card>
-    <Button variant="link" onclick={() => router.go(`/settings/scenarios/${shown.id}`)}>
-      {m('scenarios.edit', { name: shown.name })}
-    </Button>
-  {/if}
 
   <div class="push">
     <Button onclick={() => router.go('/settings/scenarios/new')}>
@@ -155,16 +128,6 @@
     text-align: left;
     cursor: pointer;
     width: 100%;
-  }
-  .card.selected {
-    background: var(--yellow);
-    color: #14121f;
-    border-width: 3px;
-    box-shadow: var(--shadow-4);
-  }
-  .card.selected .desc,
-  .card.selected .low-label {
-    color: #4a4658;
   }
   .static {
     cursor: default;
@@ -203,26 +166,5 @@
   .low-value {
     font-size: 1.25rem;
     font-weight: 700;
-  }
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    padding-top: 0.375rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-  .legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-  }
-  .legend i {
-    display: inline-block;
-    width: 1.375rem;
-    border-top: 3.5px solid var(--ink);
-  }
-  .legend .dash {
-    border-top: 2.5px dashed var(--compare);
   }
 </style>

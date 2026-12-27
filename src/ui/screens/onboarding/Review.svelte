@@ -2,7 +2,7 @@
   import type { Check } from '../../../engine/checks';
   import { Banner, Card, Icon } from '../../components';
   import { formatAmount } from '../../format';
-  import { formatDay } from '../../format-date';
+  import { formatDay, formatMonthYear } from '../../format-date';
   import { t, tp } from '../../i18n/index.svelte';
   import OnboardingFrame from './OnboardingFrame.svelte';
   import { EXTRA_STEPS, firstIncompleteStep, stepNumber, type StepId } from './onboarding-state';
@@ -17,8 +17,8 @@
   const money = (n: number) => formatAmount(n, currency, locale);
 
   /** Warnings never block; each one offers to go back to the step that can fix it. */
-  const warnings = $derived(summary.checks.filter((c) => c.code !== 'negative-projection'));
-  const projection = $derived(summary.checks.find((c) => c.code === 'negative-projection'));
+  const warnings = $derived(summary.checks.filter((c) => c.code !== 'month-short'));
+  const short = $derived(summary.checks.find((c) => c.code === 'month-short'));
 
   const fixStep = (c: Check): StepId =>
     c.code === 'no-income'
@@ -75,23 +75,29 @@
         <dt>{t('onboarding.review.fixed')}</dt>
         <dd>{t('onboarding.review.perMonth', { amount: money(summary.fixedPerMonth) })}</dd>
       </div>
-      {#if summary.untrackedPerDay !== undefined}
+      {#if summary.living && summary.living.left >= 0}
         <div class="row">
-          <dt>{t('onboarding.review.untracked')}</dt>
-          <dd>{t('onboarding.review.perDay', { amount: money(summary.untrackedPerDay) })}</dd>
+          <dt>
+            {summary.living.nextIncome
+              ? t('onboarding.review.living', { date: formatDay(summary.living.nextIncome) })
+              : t('onboarding.review.livingNoIncome')}
+          </dt>
+          <dd>{money(summary.living.left)}</dd>
         </div>
       {/if}
     </dl>
   </Card>
 
-  {#if projection}
+  {#if short}
     <div class="risk" role="status">
       <Icon name="warning" size={20} stroke={2.6} />
       <span>
-        {tp('onboarding.review.risk', summary.risky.count, {
-          amount: money(summary.risky.low.balance),
-          date: formatDay(summary.risky.low.date),
+        {tp('onboarding.review.risk', short.months ?? 1, {
+          amount: money(short.missing ?? 0),
         })}
+        {short.month
+          ? t('onboarding.review.riskMonth', { month: formatMonthYear(short.month).toLowerCase() })
+          : t('onboarding.review.riskNow')}
       </span>
     </div>
   {:else}
@@ -111,10 +117,6 @@
       </svg>
       <span>{t('onboarding.review.noRisk')}</span>
     </div>
-  {/if}
-
-  {#if summary.untrackedPerDay === undefined}
-    <Banner>{t('onboarding.review.noProvision')}</Banner>
   {/if}
 
   {#if missing !== undefined}

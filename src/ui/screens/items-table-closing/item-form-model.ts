@@ -1,18 +1,19 @@
 import {
   Money,
   addMonths,
-  balanceAt,
   dayOfMonthOf,
   endOfMonth,
+  livingNow,
+  monthLiving,
   monthOf,
   occurrencesBetween,
+  payingMonth,
   periodEnd,
   periodOf,
   periodStart,
   shiftMonths,
   startOfMonth,
   validateBudgetData,
-  withAdjustedSavings,
   type AmountVersion,
   type BudgetData,
   type Day,
@@ -36,7 +37,7 @@ export interface ItemFormValues {
   amountText: string;
   periodicity: Periodicity;
   everyNText: string;
-  /** Mandatory except for variable and one-off items (a one-off item has a date). */
+  /** Mandatory except for one-off items (they have a date). */
   dayOfMonth: number | undefined;
   start: Day;
   end: Day | undefined;
@@ -47,8 +48,6 @@ export interface ItemFormValues {
   /** The user's own share, in percent ("50"). */
   myShareText: string;
   goalText: string;
-  /** Savings: the amount is a default that the projection may lower. */
-  adjustable: boolean;
   /** Amount history of an existing item; empty for a new one. */
   versions: AmountVersion[];
 }
@@ -273,7 +272,6 @@ export function newValues(
     person: '',
     myShareText: '50',
     goalText: prefill.goal !== undefined && type === 'savings' ? amountToText(prefill.goal) : '',
-    adjustable: true,
     versions: [],
   };
   if (prefill.date && (type === 'recurring' || type === 'savings'))
@@ -305,12 +303,11 @@ export function valuesFromItem(item: StoredItem): ItemFormValues {
     person: item.sharing?.person ?? '',
     myShareText: amountToText(rate === undefined ? 5000 : 10000 - rate),
     goalText: item.goal !== undefined ? amountToText(item.goal) : '',
-    adjustable: item.fixedAmount !== true,
     versions: sortAsc(item.versions),
   };
 }
 
-/** Changes the type and keeps the other fields coherent with it (a variable item has no day; a one-off has a date). */
+/** Changes the type and keeps the other fields coherent with it (a one-off has a date instead of a day). */
 export function withType(v: ItemFormValues, type: ItemType): ItemFormValues {
   const next: ItemFormValues = { ...v, type };
   if (type === 'one-off') {
@@ -320,10 +317,6 @@ export function withType(v: ItemFormValues, type: ItemType): ItemFormValues {
   } else {
     if (v.periodicity === 'one-off') next.periodicity = 'monthly';
     next.spreadOn = false;
-  }
-  if (type === 'variable') {
-    next.dayOfMonth = undefined;
-    next.periodicity = 'monthly';
   }
   if (type === 'savings') {
     next.shared = false;
@@ -431,7 +424,8 @@ export function buildItem(
   }
   if (v.type === 'savings' && v.goalText.trim() !== '') item.goal = parseMoney(v.goalText);
   if (v.type === 'savings') {
-    if (!v.adjustable) item.fixedAmount = true;
+    // Written by older versions: kept as they are.
+    if (options.original?.fixedAmount) item.fixedAmount = true;
     if (options.original?.adjustments) item.adjustments = options.original.adjustments;
   }
   return item;
@@ -510,7 +504,7 @@ export function plannedForMonth(data: BudgetData, itemId: string, month: Month):
   const p = data.budget.periodStartDay;
   const end = periodEnd(month, p);
   const planned = { ...data, actuals: data.actuals.filter((a) => a.month !== month) };
-  return occurrencesBetween(withAdjustedSavings(planned, end), periodStart(month, p), end)
+  return occurrencesBetween(planned, periodStart(month, p), end)
     .filter((o) => o.itemId === itemId && (o.nature === 'expense' || o.nature === 'savings'))
     .reduce((sum, o) => sum + o.amount, 0);
 }
@@ -521,23 +515,22 @@ export const actualFor = (data: BudgetData, itemId: string, month: Month): numbe
 export const isMonthClosed = (data: BudgetData, month: Month): boolean =>
   data.closedMonths.some((m) => m.month === month);
 
-/** What was really spent on an item in the budget period before the one containing `today`: the closed month's line or an entered real amount. */
-export function lastMonthReal(data: BudgetData, itemId: string, today: Day): number | undefined {
-  const month = addMonths(periodOf(today, data.budget.periodStartDay), -1);
-  const closed = data.closedMonths.find((m) => m.month === month);
-  if (closed) return closed.lines.find((l) => l.id === itemId)?.amount;
-  return actualFor(data, itemId, month);
-}
-
-/** Projected balance on a day without this item (for the note under a one-off date); undefined without any checkpoint. */
-export function balanceOnDay(
+/**
+ * What is left to live on when `day` comes, without this item (for the note under a one-off date): until the next pay,
+ * or in the month that pays for that day. Undefined without a balance and for a past day.
+ */
+export function leftOnDay(
   data: BudgetData,
   itemId: string | undefined,
   day: Day,
+  today: Day,
 ): number | undefined {
-  if (data.checkpoints.length === 0) return undefined;
+  if (day < today) return undefined;
   const without = itemId === undefined ? data : deleteItem(data, itemId);
-  return balanceAt(without, day);
+  const now = livingNow(without, today);
+  if (!now) return undefined;
+  const month = payingMonth(now, day);
+  return month === undefined ? now.left : monthLiving(without, now, month).left;
 }
 
 // ---------- Savings goal

@@ -1,16 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  applyScenario,
-  compareScenarios,
-  curve,
-  lowPoint,
-  type Scenario,
-} from '../../../../src/engine';
+import { applyScenario, type Scenario } from '../../../../src/engine';
 import { fictionalBudget } from '../../../../src/demo/fiction';
 import {
   buildScenario,
-  compareCurves,
-  formLowPoint,
+  formLiving,
   periodKey,
   removeChange,
   scenarioCards,
@@ -22,10 +15,11 @@ import {
 } from '../../../../src/ui/screens/transfer-settings/scenarios/scenario-model';
 
 const data = fictionalBudget();
+const TODAY = '2026-11-28';
 const noCar: Scenario = {
   id: 'no-car',
   name: 'Sans voiture',
-  remove: ['car', 'fuel'],
+  remove: ['car'],
   changes: [],
 };
 const dearer: Scenario = {
@@ -36,50 +30,35 @@ const dearer: Scenario = {
 };
 
 describe('scenarioCards', () => {
-  const cards = scenarioCards(data, [noCar, dearer]);
+  const cards = scenarioCards(data, [noCar, dearer], TODAY);
   it('puts the current budget first, then each scenario in order', () => {
     expect(cards.map((c) => c.id)).toEqual(['current', 'no-car', 'dear']);
     expect(cards[0]!.name).toBeUndefined();
     expect(cards[1]!.name).toBe('Sans voiture');
   });
-  it('uses the engine for every low point', () => {
-    const base = lowPoint(curve(data, 12)).balance;
-    expect(cards[0]!.lowPoint).toBe(base);
-    const engine = compareScenarios(data, [noCar, dearer], 12);
-    expect(cards[1]!.lowPoint).toBe(engine[0]!.lowPoint!.balance);
-    expect(cards[2]!.lowPoint).toBe(engine[1]!.lowPoint!.balance);
-  });
-  it('shows a scenario that removes spending above the current budget, and a dearer rent below it', () => {
-    expect(cards[1]!.lowPoint!).toBeGreaterThan(cards[0]!.lowPoint!);
-    expect(cards[2]!.lowPoint!).toBeLessThan(cards[0]!.lowPoint!);
+  it('gives what a usual month leaves to live on, like the home screen', () => {
+    expect(cards.map((c) => c.living)).toEqual([141500, 145500, 126500]);
   });
   it('has only the current budget when there is no scenario', () => {
-    expect(scenarioCards(data, []).map((c) => c.id)).toEqual(['current']);
+    expect(scenarioCards(data, [], TODAY).map((c) => c.id)).toEqual(['current']);
   });
-  it('has no low point without a balance (nothing to project from)', () => {
-    const none = scenarioCards({ ...data, checkpoints: [] }, [noCar]);
-    expect(none.map((c) => c.lowPoint)).toEqual([undefined, undefined]);
+  it('has no figure without a balance or an income', () => {
+    for (const empty of [{ checkpoints: [] }, { incomes: [] }]) {
+      const none = scenarioCards({ ...data, ...empty }, [noCar], TODAY);
+      expect(none.map((c) => c.living)).toEqual([undefined, undefined]);
+    }
   });
   it('does not change the budget', () => {
     const before = JSON.stringify(data);
-    scenarioCards(data, [noCar, dearer]);
+    scenarioCards(data, [noCar, dearer], TODAY);
     expect(JSON.stringify(data)).toBe(before);
-  });
-});
-
-describe('compareCurves', () => {
-  it('gives both curves sampled at the same dates', () => {
-    const c = compareCurves(data, noCar);
-    expect(c.base).toHaveLength(13); // the first day, then the end of each of the 12 months
-    expect(c.variant).toHaveLength(c.base.length);
-    expect(c.variant.at(-1)!).toBeGreaterThan(c.base.at(-1)!);
   });
 });
 
 describe('scenarioParts', () => {
   it('says what is removed and what changes, skipping items that no longer exist', () => {
     expect(scenarioParts(noCar, data.items)).toEqual([
-      { kind: 'remove', names: ['Assurance auto', 'Carburant'] },
+      { kind: 'remove', names: ['Assurance auto'] },
     ]);
     expect(scenarioParts(dearer, data.items)).toEqual([
       { kind: 'change', label: 'Loyer ou crédit', amount: 95000, from: '2027-03-01' },
@@ -90,6 +69,14 @@ describe('scenarioParts', () => {
         data.items,
       ),
     ).toEqual([]);
+  });
+});
+
+describe('variable items of older budgets', () => {
+  it('are not named in a scenario', () => {
+    expect(scenarioParts({ ...noCar, remove: ['car', 'fuel'] }, data.items)).toEqual([
+      { kind: 'remove', names: ['Assurance auto'] },
+    ]);
   });
 });
 
@@ -138,13 +125,12 @@ describe('form', () => {
       'sans-voiture-2',
     );
   });
-  it('shows the low point of the scenario being edited, as the engine computes it', () => {
-    const f = scenarioFormValues(noCar);
-    expect(formLowPoint(data, f)).toBe(compareScenarios(data, [noCar], 12)[0]!.lowPoint!.balance);
-    expect(formLowPoint(data, scenarioFormValues(undefined))).toBe(
-      lowPoint(curve(data, 12)).balance,
-    );
-    expect(formLowPoint({ ...data, checkpoints: [] }, f)).toBeUndefined();
+  it('shows what the scenario being edited leaves to live on', () => {
+    expect(formLiving(data, scenarioFormValues(noCar), TODAY)).toBe(145500);
+    expect(formLiving(data, scenarioFormValues(undefined), TODAY)).toBe(141500);
+    expect(
+      formLiving({ ...data, checkpoints: [] }, scenarioFormValues(noCar), TODAY),
+    ).toBeUndefined();
   });
   it('a scenario never changes the stored budget', () => {
     const before = JSON.stringify(data);

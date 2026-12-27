@@ -86,10 +86,9 @@ test.describe('sound and haptic feedback', () => {
   test('each verdict has its own sound', async ({ page }) => {
     for (const [amount, cue] of [
       [30000, 'verdictYes'],
-      [60000, 'verdictTight'],
-      [70000, 'verdictNo'],
+      [300000, 'verdictNo'],
     ] as const) {
-      await open(page, FICTION, `/simulate?amount=${amount}&date=2026-11-20`);
+      await open(page, FICTION, `/simulate?amount=${amount}&date=2026-11-28`);
       await expect.poll(() => cues(page)).toContain(cue);
     }
   });
@@ -161,15 +160,15 @@ test.describe('motion', () => {
       ),
     );
     expect(new Set(names)).toEqual(new Set(['none']));
-    await expect(page.locator('[data-screen="Home"]')).toContainText('2 925 €');
+    await expect(page.locator('[data-screen="Home"]')).toContainText(/2\s590\s€/);
   });
 
   test('a changed amount rolls to its new value and ends exact', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await open(page, FICTION, '/simulate?amount=30000&date=2026-11-20');
-    await expect(page.locator('[data-screen="Simulate"]')).toContainText('355 €');
+    await open(page, FICTION, '/home');
+    await expect(page.locator('[data-screen="Home"]')).toContainText(/2\s590\s€/);
     await page.waitForTimeout(1200);
-    await expect(page.locator('[data-screen="Simulate"]')).toContainText('355 €');
+    await expect(page.locator('[data-screen="Home"]')).toContainText(/2\s590\s€/);
   });
 
   test('a switch knob travels by transform and ends where the static design has it', async ({

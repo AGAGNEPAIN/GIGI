@@ -1,14 +1,11 @@
-import { diffDays, expectedBalance } from '../../../engine';
 import { registerSeed } from '../../app/seeds';
 import {
-  buildBudget,
   initialState,
   setEnd,
   setShare,
   upsertAnnual,
   upsertCharge,
   upsertIncome,
-  upsertVariable,
   type OnboardingState,
 } from './onboarding-state';
 
@@ -42,20 +39,6 @@ export function sampleAnswers(): OnboardingState {
       day,
       periodicity: 'monthly',
     });
-  s = upsertVariable(s, {
-    id: 'groceries',
-    templateId: 'groceries',
-    label: 'Courses',
-    category: 'Courses',
-    amount: 25000,
-  });
-  s = upsertVariable(s, {
-    id: 'fuel',
-    templateId: 'fuel',
-    label: 'Carburant',
-    category: 'Transport',
-    amount: 6000,
-  });
   s = setEnd(s, 'loan', '2028-03-31');
   s = upsertAnnual(s, {
     id: 'tax',
@@ -67,17 +50,8 @@ export function sampleAnswers(): OnboardingState {
     spread: 10,
   });
   s = { ...s, sharing: { enabled: true, person: 'Alex', shares: [] } };
-  s = setShare(setShare(s, 'rent', 5000), 'groceries', 5000);
-  // The earlier balance is the one that gives an untracked spending of 33 per day (like the brief's data set).
-  const today = '2026-11-28';
-  const date = '2026-10-28';
-  const probe = buildBudget({ ...s, earlier: { amount: 0, date } }, today);
-  const amount = 300000 + 3300 * diffDays(date, today) - expectedBalance(probe, date, 0, today);
-  s = {
-    ...s,
-    earlier: { amount, date },
-    reminder: { enabled: true, day: 1 },
-  };
+  s = setShare(setShare(s, 'rent', 5000), 'power', 5000);
+  s = { ...s, reminder: { enabled: true, day: 1 } };
   return { ...s, savedAt: '2026-11-28T21:14' };
 }
 
@@ -95,24 +69,13 @@ export function partialAnswers(): OnboardingState {
 }
 
 // An onboarding stopped at step 6 (the resume screen), and a completed one (every step opens with its answers).
-/**
- * The answers the mockups show: five fixed charges of 985 EUR, two envelopes of 310 EUR, rent and groceries shared 50/50,
- * 33 EUR a day untracked, an earlier balance on 26 Oct. No loan, so no end date. The balance is 1 800 EUR, not the
- * mockups' 1 200 EUR: with 1 200 EUR and 33 EUR a day the engine finds a negative December, where the mockup shows no risk.
- */
+/** The same answers with five fixed charges of 985 EUR, no loan (so no end date) and a balance of 1 800 EUR. */
 export function mockupAnswers(): OnboardingState {
   const full = sampleAnswers();
   const charges = full.charges.filter((c) => c.id !== 'loan');
   const ends = { ...full.ends };
   delete ends.loan;
-  const base = { ...full, balance: 180000, charges, ends };
-  // The earlier balance (on 26 Oct) is the one that gives 33 EUR a day of untracked spending, as the review shows.
-  const today = '2026-11-28';
-  const date = '2026-10-26';
-  const probe = buildBudget({ ...base, earlier: { amount: 0, date } }, today);
-  const amount =
-    base.balance + 3300 * diffDays(date, today) - expectedBalance(probe, date, 0, today);
-  return { ...base, earlier: { amount, date }, savedAt: '2026-11-28T21:14' };
+  return { ...full, balance: 180000, charges, ends };
 }
 
 // `draft` stops at step 6 but already holds every answer of the mockups' fictional data set, so each step screen shows
@@ -124,11 +87,6 @@ registerSeed('draft', () => ({
 registerSeed('draft-partial', () => ({
   today: '2026-11-28',
   draft: { step: 'fixed-charges', state: partialAnswers() },
-}));
-/** The living-envelope screen as it opens: no earlier balance, so one empty field and the estimate link collapsed. */
-registerSeed('onboarding-living', () => ({
-  today: '2026-11-28',
-  draft: { step: 'provision', state: { ...mockupAnswers(), earlier: null } },
 }));
 registerSeed('onboarding-full', () => ({
   today: '2026-11-28',

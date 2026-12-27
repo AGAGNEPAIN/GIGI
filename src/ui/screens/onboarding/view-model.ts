@@ -1,20 +1,17 @@
 import {
   Money,
   addMonths,
-  curve,
-  dailyRate,
-  projectionRate,
   diffDays,
   endOfMonth,
-  lowPoint,
+  livingNow,
   monthOf,
   periodEnd,
   periodOf,
   periodStart,
-  riskyMonths,
   type BudgetData,
   type Currency,
   type Day,
+  type LivingNow,
   type Month,
 } from '../../../engine';
 import { checkBudget, type Check } from '../../../engine/checks';
@@ -25,7 +22,6 @@ import {
   incomePerMonth,
   nextAnnualDate,
   STEP_ORDER,
-  usableEarlier,
   type AnnualEntry,
   type EntryPeriodicity,
   type OnboardingState,
@@ -35,7 +31,7 @@ import {
 
 /** View-model logic of the onboarding screens: pure functions over the state, calling the engine. */
 
-/** What the entry sheet (income, fixed charge, envelope) returns. */
+/** What the entry sheet (income, fixed charge) returns. */
 export interface EntryValue {
   label: string;
   amount: number;
@@ -151,24 +147,6 @@ export function endYears(today: Day): number[] {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Provision priming (step 11)
-
-export type ProvisionEstimate =
-  { kind: 'none' } | { kind: 'ready'; perDay: number } | { kind: 'unavailable' };
-
-/**
- * The untracked-spending rate the engine would estimate from the earlier balance: ready (minor units per day, may be
- * zero when the earlier balance implies no untracked spending), unavailable when the answers cannot give an estimate
- * yet (no balance today, earlier balance too recent), none when there is no earlier balance.
- */
-export function provisionEstimate(state: OnboardingState, today: Day): ProvisionEstimate {
-  if (!state.earlier) return { kind: 'none' };
-  if (state.balance === null || !usableEarlier(state, today)) return { kind: 'unavailable' };
-  const rate = dailyRate(buildBudget(state, today));
-  return rate.active ? { kind: 'ready', perDay: Math.round(rate.rate) } : { kind: 'unavailable' };
-}
-
-// ---------------------------------------------------------------------------------------------------------------
 // Annual expenses (step 9)
 
 export interface SpreadPreview {
@@ -222,7 +200,6 @@ export function myParts(state: OnboardingState): { id: string; label: string; am
   for (const share of state.sharing.shares) {
     const item =
       state.charges.find((c) => c.id === share.itemId) ??
-      state.variables.find((c) => c.id === share.itemId) ??
       state.annuals.find((c) => c.id === share.itemId);
     if (!item) continue;
     const mine = Money.fromMinorUnits(item.amount).allocate([
@@ -242,11 +219,9 @@ export interface ReviewSummary {
   balance: number;
   incomePerMonth: number;
   fixedPerMonth: number;
-  /** Untracked spending per day when the engine can estimate it. */
-  untrackedPerDay?: number;
+  /** What is left to live on until the next pay. */
+  living?: LivingNow;
   checks: Check[];
-  /** Number of months below the safety threshold in the next 12, and the lowest point. */
-  risky: { count: number; low: { date: Day; balance: number } };
 }
 
 export function reviewSummary(
@@ -255,20 +230,13 @@ export function reviewSummary(
   existing?: BudgetData,
 ): ReviewSummary {
   const data = buildBudget(state, today, existing);
-  const rate = projectionRate(data, today);
-  const points = curve(data, 12);
-  const low = points.length ? lowPoint(points) : { date: today, balance: state.balance ?? 0 };
   return {
     data,
     balance: state.balance ?? 0,
     incomePerMonth: incomePerMonth(state),
     fixedPerMonth: fixedPerMonth(state),
-    ...(rate.active ? { untrackedPerDay: Math.round(rate.rate) } : {}),
+    living: livingNow(data, today),
     checks: checkBudget(data),
-    risky: {
-      count: riskyMonths(points, data.budget.minBalance, data.budget.periodStartDay).length,
-      low,
-    },
   };
 }
 
@@ -276,7 +244,7 @@ export function reviewSummary(
 // Resume (screen "Vous aviez commencé")
 
 /** Steps shown as "already done" chips on the resume screen: the data steps before the resumed one, last three. */
-const CHIP_STEPS: StepId[] = ['balance', 'income', 'fixed-charges', 'provision'];
+const CHIP_STEPS: StepId[] = ['balance', 'income', 'fixed-charges'];
 
 export function doneSteps(step: StepId): StepId[] {
   const i = CHIP_STEPS.indexOf(step);

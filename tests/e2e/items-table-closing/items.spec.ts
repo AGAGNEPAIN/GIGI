@@ -17,13 +17,12 @@ const cell = (page: Page, text: RegExp) => page.getByRole('button', { name: text
 
 const FORMS: [string, string][] = [
   ['edit a recurring item', '/items/rent'],
-  ['edit with a real amount', '/items/groceries?month=2026-12'],
+  ['edit with a real amount', '/items/power?month=2026-12'],
   ['new recurring item', '/items/new/recurring'],
   [
     'new one-off item',
     '/items/new/one-off?label=Réparation voiture&category=Transport&amount=45000&date=2026-12-12',
   ],
-  ['new variable item', '/items/new/variable?label=Courses&category=Alimentation&amount=25000'],
   [
     'new savings item',
     '/items/new/savings?label=Voyage&category=Épargne&amount=10000&date=2026-12-28',
@@ -58,7 +57,7 @@ for (const [name, path] of FORMS) {
 }
 
 test.describe('new item', () => {
-  test('offers the four types and each leads to its form', async ({ page }) => {
+  test('offers the three types and each leads to its form', async ({ page }) => {
     await openScreen(page, '/items/new');
     await expect(
       page.getByRole('heading', { level: 1, name: "De quoi s'agit-il ?" }),
@@ -66,7 +65,6 @@ test.describe('new item', () => {
     for (const [label, type] of [
       ['Récurrent', 'recurring'],
       ['Ponctuel', 'one-off'],
-      ['Variable', 'variable'],
       ['Épargne', 'savings'],
     ] as const) {
       await go(page, '/items/new');
@@ -109,19 +107,6 @@ test.describe('item form', () => {
     await expect(alert).toContainText('Choisissez le jour du mois.');
     await expect(page.locator('[data-screen="ItemForm"]')).toBeVisible();
     await expectNoAxeViolation(page);
-  });
-
-  test('a variable item has no day of the month', async ({ page }) => {
-    await openScreen(page, '/items/new/recurring');
-    await expect(page.getByRole('button', { name: /Jour du mois/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Variable', exact: true }).click();
-    await expect(page.getByRole('button', { name: /Jour du mois/ })).toHaveCount(0);
-    await expect(page.getByLabel('Budget par mois')).toBeVisible();
-    await page.getByLabel('Libellé').fill('Restaurants');
-    await page.getByLabel('Budget par mois').fill('120');
-    await page.getByRole('button', { name: 'Ajouter ce poste' }).click();
-    await expect(page.locator('[data-screen="Table"]')).toBeVisible();
-    await expect(page.getByRole('rowheader', { name: /Restaurants/ })).toContainText('variable');
   });
 
   test('the form adapts to the type: one-off has a date, savings have a goal', async ({ page }) => {
@@ -288,9 +273,7 @@ test.describe('item form', () => {
 });
 
 test.describe('types', () => {
-  test('one-off: the date is counted once and the projected balance of that day is shown', async ({
-    page,
-  }) => {
+  test('one-off: the amount is counted once, in the month of its date', async ({ page }) => {
     await openScreen(
       page,
       '/items/new/one-off?label=Réparation voiture&category=Transport&amount=45000&date=2026-12-12',
@@ -298,7 +281,6 @@ test.describe('types', () => {
     await expect(
       page.getByText('Cette dépense sera comptée une seule fois, le 12 décembre.'),
     ).toBeVisible();
-    await expect(page.getByText('Votre solde prévu ce jour-là :')).toBeVisible();
     await page.getByRole('button', { name: 'Ajouter ce poste' }).click();
     const row = page.getByRole('row', { name: /Réparation voiture/ });
     await expect(row.getByRole('button').nth(1)).toContainText('450');
@@ -332,16 +314,6 @@ test.describe('types', () => {
     await expect(page.getByRole('button', { name: /^Fin.*janv\. 2027/ })).toBeVisible();
   });
 
-  test('variable: shows the real amount of last month once it was entered', async ({ page }) => {
-    await openScreen(page, '/items/groceries?month=2026-10');
-    await page.getByLabel('Montant réel').fill('268');
-    await page.getByRole('button', { name: 'Enregistrer' }).click();
-    await go(page, '/items/groceries');
-    await expect(page.getByText('Réel du mois dernier')).toBeVisible();
-    await expect(page.locator('.lastreal')).toContainText(/268\s€/);
-    await expect(page.getByText(/réparti sur toute la période/)).toBeVisible();
-  });
-
   test('savings: the goal gives the month it is reached, the months and the progress', async ({
     page,
   }) => {
@@ -361,21 +333,17 @@ test.describe('types', () => {
     await expect(page.getByRole('rowheader', { name: /Voyage/ })).toBeVisible();
   });
 
-  test('savings reduce the balance but are not part of the total of the expenses', async ({
-    page,
-  }) => {
+  test('savings are taken off what is left to live on, not off the charges', async ({ page }) => {
     await openScreen(page, '/table');
-    const totalBefore = await page.getByRole('row', { name: /Total des dépenses/ }).innerText();
-    const restBefore = await page.getByRole('row', { name: /Solde en fin de mois/ }).innerText();
+    const charges = page.getByRole('row', { name: /− Charges/ });
+    const left = page.getByRole('row', { name: /= Pour vivre/ });
+    const chargesBefore = await charges.innerText();
+    const leftBefore = await left.innerText();
     await go(page, '/items/new/savings?label=Voyage&category=Épargne&amount=10000&date=2026-11-28');
     await page.getByRole('button', { name: 'Ajouter ce poste' }).click();
     await expect(page.getByRole('rowheader', { name: /Voyage/ })).toBeVisible();
-    expect(await page.getByRole('row', { name: /Total des dépenses/ }).innerText()).toBe(
-      totalBefore,
-    );
-    expect(await page.getByRole('row', { name: /Solde en fin de mois/ }).innerText()).not.toBe(
-      restBefore,
-    );
+    expect(await charges.innerText()).toBe(chargesBefore);
+    expect(await left.innerText()).not.toBe(leftBefore);
   });
 });
 
@@ -383,12 +351,12 @@ test.describe('real amount of a month (optional)', () => {
   test('the item opened from a cell offers the real amount of that month', async ({ page }) => {
     await openScreen(page, '/table');
     await page
-      .getByRole('row', { name: /Courses/ })
+      .getByRole('row', { name: /Électricité/ })
       .getByRole('button')
       .nth(1)
       .click();
     await expect(page.getByText('Montant réel de décembre')).toBeVisible();
-    await expect(page.getByText(/Prévu : 250\s€/)).toBeVisible();
+    await expect(page.getByText(/Prévu : 90\s€/)).toBeVisible();
     await expect(
       page.getByText('Facultatif : sans montant réel, le prévu est utilisé.'),
     ).toBeVisible();
@@ -397,25 +365,25 @@ test.describe('real amount of a month (optional)', () => {
   test('saving without a real amount changes nothing; entering one replaces the planned amount of that month only', async ({
     page,
   }) => {
-    await openScreen(page, '/items/groceries?month=2026-12');
+    await openScreen(page, '/items/power?month=2026-12');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
-    const row = () => page.getByRole('row', { name: /Courses/ }).getByRole('button');
-    await expect(row().nth(1)).toContainText('250');
-    await go(page, '/items/groceries?month=2026-12');
-    await page.getByLabel('Montant réel').fill('380');
+    const row = () => page.getByRole('row', { name: /Électricité/ }).getByRole('button');
+    await expect(row().nth(1)).toContainText('90');
+    await go(page, '/items/power?month=2026-12');
+    await page.getByLabel('Montant réel').fill('120');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
-    await expect(row().nth(0)).toContainText('250');
-    await expect(row().nth(1)).toContainText('380');
-    await expect(row().nth(2)).toContainText('250');
+    await expect(row().nth(0)).toContainText('90');
+    await expect(row().nth(1)).toContainText('120');
+    await expect(row().nth(2)).toContainText('90');
     // And back to the planned amount.
-    await go(page, '/items/groceries?month=2026-12');
+    await go(page, '/items/power?month=2026-12');
     await page.getByRole('button', { name: 'Remettre au prévu' }).click();
     await page.getByRole('button', { name: 'Enregistrer' }).click();
-    await expect(row().nth(1)).toContainText('250');
+    await expect(row().nth(1)).toContainText('90');
   });
 
   test('a real amount must be a valid amount', async ({ page }) => {
-    await openScreen(page, '/items/groceries?month=2026-12');
+    await openScreen(page, '/items/power?month=2026-12');
     await page.getByLabel('Montant réel').fill('abc');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByRole('alert')).toContainText('montant réel valide');
@@ -425,7 +393,7 @@ test.describe('real amount of a month (optional)', () => {
     await openScreen(page, '/closing/2026-10');
     await page.getByRole('button', { name: 'Clôturer octobre' }).click();
     await expect(page.locator('[data-screen="ClosingDone"]')).toBeVisible();
-    await go(page, '/items/groceries?month=2026-10');
+    await go(page, '/items/power?month=2026-10');
     await expect(page.getByText('Ce mois est clôturé : le montant réel est figé.')).toBeVisible();
     await expect(page.getByLabel('Montant réel')).toHaveCount(0);
   });

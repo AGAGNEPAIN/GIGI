@@ -191,21 +191,24 @@ export class NoItemsError extends Error {
   }
 }
 
-/** What an item shows in the checklist: its amount in force and its day ("950 € · le 5"; no day for a variable one). */
+/** What an item shows in the checklist: its amount in force and its day ("950 € · le 5"). */
 export interface ItemChoice {
   id: string;
   label: string;
   amount: number;
-  day?: number;
+  day: number;
 }
 
+/** The items an event can switch on or off (variable items, kept from older versions, count nowhere). */
 export function itemChoices(items: Item[], today: Day): ItemChoice[] {
-  return items.map((p) => ({
-    id: p.id,
-    label: p.label,
-    amount: amountAt(p.versions, today > p.start ? today : p.start),
-    day: p.type === 'variable' ? undefined : (p.dayOfMonth ?? dayOfMonthOf(p.start)),
-  }));
+  return items
+    .filter((p) => p.type !== 'variable')
+    .map((p) => ({
+      id: p.id,
+      label: p.label,
+      amount: amountAt(p.versions, today > p.start ? today : p.start),
+      day: p.dayOfMonth ?? dayOfMonthOf(p.start),
+    }));
 }
 
 /** Names of the items with these ids, in the order given (unknown ids are skipped). */

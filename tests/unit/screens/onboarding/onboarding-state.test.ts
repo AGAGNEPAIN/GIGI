@@ -3,9 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EUR,
   balanceAt,
-  curve,
-  dailyRate,
-  lowPoint,
+  livingNow,
   validateBudgetData,
   type BudgetData,
 } from '../../../../src/engine';
@@ -13,7 +11,6 @@ import { fictionalBudget } from '../../../../src/demo/fiction';
 import {
   EXTRA_STEPS,
   MAIN_STEPS,
-  STEP_ORDER,
   isExtraStep,
   TOTAL_STEPS,
   buildBudget,
@@ -41,16 +38,20 @@ import {
   upsertAnnual,
   upsertCharge,
   upsertIncome,
-  upsertVariable,
   validateStep,
   withNewId,
   fixedPerMonth,
   incomePerMonth,
-  variablePerMonth,
   type OnboardingState,
 } from '../../../../src/ui/screens/onboarding/onboarding-state';
 
 const TODAY = '2026-11-28';
+
+/** Envelopes of a draft or a budget of an older version: no longer asked nor counted, kept. */
+const oldEnvelopes: OnboardingState['variables'] = [
+  { id: 'groceries', label: 'Courses', category: 'Courses', amount: 25000 },
+  { id: 'fuel', label: 'Carburant', category: 'Transport', amount: 6000 },
+];
 
 /** The brief section 6 data set, typed as an onboarding run on 15 November 2026. */
 function briefState(): OnboardingState {
@@ -73,38 +74,27 @@ function briefState(): OnboardingState {
   ];
   for (const [id, label, category, euros, day] of fixed)
     s = upsertCharge(s, { id, label, category, amount: euros * 100, day, periodicity: 'monthly' });
-  s = upsertVariable(s, { id: 'groceries', label: 'Courses', category: 'Courses', amount: 25000 });
-  s = upsertVariable(s, { id: 'fuel', label: 'Carburant', category: 'Transport', amount: 6000 });
   return s;
 }
 
 describe('steps', () => {
-  it('has 5 numbered steps, shown out of 6, after one welcome screen', () => {
-    expect(STEP_ORDER).toHaveLength(16);
-    expect(MAIN_STEPS).toEqual([
-      'intro-1',
-      'balance',
-      'income',
-      'fixed-charges',
-      'provision',
-      'review',
-    ]);
-    expect(TOTAL_STEPS).toBe(6);
+  it('has 4 numbered steps, shown out of 5, after one welcome screen', () => {
+    expect(MAIN_STEPS).toEqual(['intro-1', 'balance', 'income', 'fixed-charges', 'review']);
+    expect(TOTAL_STEPS).toBe(5);
     expect(stepNumber('intro-1')).toBeUndefined();
     expect(stepNumber('balance')).toBe(1);
     expect(stepNumber('fixed-charges')).toBe(3);
-    expect(stepNumber('provision')).toBe(4);
-    expect(stepNumber('review')).toBe(5);
+    expect(stepNumber('review')).toBe(4);
     for (const s of EXTRA_STEPS) expect(stepNumber(s)).toBeUndefined();
   });
   it('gives the route of every step', () => {
-    expect(stepPath('intro-2')).toBe('/onboarding/intro/2');
+    expect(stepPath('intro-1')).toBe('/onboarding/intro/1');
     expect(stepPath('month-start')).toBe('/onboarding/month-start');
     expect(stepPath('review')).toBe('/onboarding/review');
   });
   it('walks forward and back through the funnel', () => {
     expect(nextStep('intro-1')).toBe('balance');
-    expect(nextStep('fixed-charges')).toBe('provision');
+    expect(nextStep('fixed-charges')).toBe('review');
     expect(previousStep('balance')).toBe('intro-1');
     expect(nextStep('review')).toBeUndefined();
     expect(previousStep('intro-1')).toBeUndefined();
@@ -124,32 +114,22 @@ describe('steps', () => {
     expect(sanitizeStep('nope')).toBe('balance');
     expect(sanitizeStep(undefined)).toBe('balance');
     expect(sanitizeStep('review')).toBe('review');
-    expect(sanitizeStep('provision')).toBe('provision');
   });
   it('a draft saved on a retired step resumes on the funnel step that followed it', () => {
     const expected: Record<string, string> = {
       language: 'balance',
       lock: 'balance',
       'month-start': 'fixed-charges',
-      variable: 'provision',
-      loans: 'provision',
-      annual: 'provision',
-      sharing: 'provision',
+      variable: 'review',
+      loans: 'review',
+      annual: 'review',
+      sharing: 'review',
+      provision: 'review',
       reminder: 'review',
       'intro-2': 'balance',
       'intro-3': 'balance',
     };
     for (const [from, to] of Object.entries(expected)) expect(sanitizeStep(from)).toBe(to);
-  });
-  it('skipping "Vie courante" removes both the earlier balance and the envelope', () => {
-    const s = {
-      ...initialState(),
-      earlier: { amount: 1, date: '2026-10-01' },
-      livingMonthly: 50000,
-    };
-    const next = skipStep(s, 'provision', '2026-11-28');
-    expect(next.earlier).toBeNull();
-    expect(next.livingMonthly).toBeUndefined();
   });
 });
 
@@ -272,18 +252,10 @@ describe('validation', () => {
     expect(validateStep('sharing', s, TODAY)).toEqual([]);
     expect(validateStep('sharing', setShare(s, 'rent', 0), TODAY)).toEqual(['share-rate-invalid']);
   });
-  it('wants the earlier balance at least 30 days and one month back', () => {
+  it('an earlier balance is at least 30 days and one month back', () => {
     expect(latestEarlierDay('2026-11-28')).toBe('2026-10-28');
     expect(latestEarlierDay('2026-03-31')).toBe('2026-02-28');
     expect(latestEarlierDay('2026-03-01')).toBe('2026-01-30');
-    const s = briefState();
-    const at = (date: string) => ({ ...s, earlier: { amount: 100000, date } });
-    expect(validateStep('provision', at('2026-10-28'), TODAY)).toEqual([]);
-    expect(validateStep('provision', at('2026-10-29'), TODAY)).toEqual(['earlier-too-recent']);
-    expect(validateStep('provision', { ...s, earlier: null }, TODAY)).toEqual([]);
-    expect(
-      validateStep('provision', { ...s, earlier: { amount: 0.5, date: '2026-09-01' } }, TODAY),
-    ).toEqual(['earlier-amount-invalid']);
   });
   it('checks the reminder day only when the reminder is on', () => {
     const s = initialState();
@@ -307,10 +279,9 @@ describe('entries', () => {
     let s = initialState();
     s = upsertIncome(s, { label: 'A', amount: 1, day: 1, periodicity: 'monthly', type: 'base' });
     s = upsertCharge(s, { label: 'B', category: 'c', amount: 1, day: 1, periodicity: 'monthly' });
-    s = upsertVariable(s, { label: 'C', category: 'c', amount: 1 });
     s = upsertAnnual(s, { label: 'D', category: 'c', amount: 1, month: 1, day: 1, spread: null });
-    const ids = [s.incomes[0]!.id, s.charges[0]!.id, s.variables[0]!.id, s.annuals[0]!.id];
-    expect(new Set(ids).size).toBe(4);
+    const ids = [s.incomes[0]!.id, s.charges[0]!.id, s.annuals[0]!.id];
+    expect(new Set(ids).size).toBe(3);
     const id = s.charges[0]!.id;
     s = upsertCharge(s, {
       id,
@@ -343,11 +314,8 @@ describe('entries', () => {
       'internet',
       'car',
       'subs',
-      'groceries',
-      'fuel',
     ]);
     expect(fixedPerMonth(s)).toBe(98500);
-    expect(variablePerMonth(s)).toBe(31000);
     expect(incomePerMonth(s)).toBe(240000);
     expect(mainIncome(s)?.id).toBe('salary');
     const withYearly = upsertCharge(s, {
@@ -371,6 +339,7 @@ describe('buildBudget', () => {
   it('turns the brief answers into the fictional budget', () => {
     const state = {
       ...briefState(),
+      variables: oldEnvelopes,
       earlier: { amount: fictionalBudget().checkpoints[0]!.amount, date: '2026-10-15' },
     };
     expect(firstIncompleteStep(state, '2026-11-15')).toBeUndefined();
@@ -380,11 +349,8 @@ describe('buildBudget', () => {
     expect(built.checkpoints.map((c) => [c.date, c.amount]).sort()).toEqual(
       fiction.checkpoints.map((c) => [c.date, c.amount]).sort(),
     );
-    expect(dailyRate(built).rate).toBe(3300);
-    expect(dailyRate(built).rate).toBe(dailyRate(fiction).rate);
     expect(balanceAt(built, '2026-12-31')).toBe(balanceAt(fiction, '2026-12-31'));
-    const low = lowPoint(curve(built, 12));
-    expect(low).toEqual(lowPoint(curve(fiction, 12)));
+    expect(livingNow(built, TODAY)!.left).toBe(livingNow(fiction, TODAY)!.left);
     expect(built.budget).toMatchObject({
       currency: EUR,
       periodStartDay: 1,
@@ -418,8 +384,8 @@ describe('buildBudget', () => {
         .periodStartDay,
     ).toBe(1);
   });
-  it('gives variable items no day and fixed items their day', () => {
-    const d = buildBudget(briefState(), TODAY);
+  it('keeps the envelopes of an older version, without a day; fixed items have theirs', () => {
+    const d = buildBudget({ ...briefState(), variables: oldEnvelopes }, TODAY);
     const groceries = d.items.find((i) => i.id === 'groceries')!;
     expect(groceries.type).toBe('variable');
     expect(groceries.dayOfMonth).toBeUndefined();
@@ -470,14 +436,14 @@ describe('buildBudget', () => {
   it('shares items with the other persons share as rateBp', () => {
     let s = briefState();
     s = { ...s, sharing: { enabled: true, person: ' Alex ', shares: [] } };
-    s = setShare(setShare(s, 'rent', 5000), 'groceries', 6000);
+    s = setShare(setShare(s, 'rent', 5000), 'internet', 6000);
     const d = buildBudget(s, TODAY);
     expect(d.items.find((i) => i.id === 'rent')!.sharing).toEqual({
       person: 'Alex',
       rateBp: 5000,
       start: '2026-11-28',
     });
-    expect(d.items.find((i) => i.id === 'groceries')!.sharing!.rateBp).toBe(6000);
+    expect(d.items.find((i) => i.id === 'internet')!.sharing!.rateBp).toBe(6000);
     expect(d.items.find((i) => i.id === 'power')!.sharing).toBeUndefined();
     expect(validateBudgetData(d)).toEqual([]);
   });
@@ -542,9 +508,13 @@ describe('properties', () => {
       r.charges.forEach((e, i) => {
         s = upsertCharge(s, { label: `Charge ${i}`, category: 'Cat', ...e });
       });
-      r.variables.forEach((a, i) => {
-        s = upsertVariable(s, { label: `Env ${i}`, category: 'Cat', amount: a });
-      });
+      const variables = r.variables.map((amount, i) => ({
+        id: `env-${i}`,
+        label: `Env ${i}`,
+        category: 'Cat',
+        amount,
+      }));
+      s = { ...s, variables };
       r.annuals.forEach((e, i) => {
         s = upsertAnnual(s, { label: `Annuel ${i}`, category: 'Cat', ...e });
       });
@@ -585,8 +555,8 @@ describe('properties', () => {
         const data: BudgetData = buildBudget(st, today);
         expect(validateBudgetData(data)).toEqual([]);
         expect(data.checkpoints[0]!.amount).toBe(st.balance);
-        // The projection runs without error.
-        expect(curve(data, 12).length).toBeGreaterThan(0);
+        // The figures are worked out without error.
+        expect(Number.isSafeInteger(livingNow(data, today)!.left)).toBe(true);
       }),
       { numRuns: 150 },
     );
@@ -703,7 +673,7 @@ describe('redoing the configuration keeps the data', () => {
 
 describe('draft reading', () => {
   it('reads a stored state', () => {
-    const s = briefState();
+    const s = { ...briefState(), variables: oldEnvelopes, livingMonthly: 50000 };
     expect(sanitizeState(JSON.parse(JSON.stringify(s)))).toEqual(s);
   });
   it('falls back to proposed values on damaged data', () => {
@@ -815,15 +785,6 @@ describe('import draft', () => {
 });
 
 describe('skipping a step', () => {
-  it('discards a partial earlier balance', () => {
-    const s = skipStep(
-      { ...briefState(), earlier: { amount: 5, date: '2026-11-27' } },
-      'provision',
-      TODAY,
-    );
-    expect(s.earlier).toBeNull();
-    expect(firstIncompleteStep(s, TODAY)).toBeUndefined();
-  });
   it('discards the sharing answers, even incomplete ones', () => {
     let s = setShare(briefState(), 'rent', 5000);
     s = { ...s, sharing: { ...s.sharing, enabled: true, person: '' } };
@@ -832,7 +793,7 @@ describe('skipping a step', () => {
     expect(s.sharing).toMatchObject({ enabled: false, shares: [] });
     expect(validateStep('sharing', s, TODAY)).toEqual([]);
   });
-  it('drops invalid annual expenses, envelopes and end dates', () => {
+  it('drops invalid annual expenses and end dates', () => {
     let s = briefState();
     s = upsertAnnual(s, {
       id: 'bad',
@@ -843,19 +804,9 @@ describe('skipping a step', () => {
       day: 1,
       spread: null,
     });
-    s = upsertVariable(s, { id: 'badv', label: 'x', category: 'x', amount: -1 });
     s = setEnd(s, 'rent', '2020-01-31');
     expect(skipStep(s, 'annual', TODAY).annuals).toEqual([]);
-    expect(skipStep(s, 'variable', TODAY).variables.map((v) => v.id)).not.toContain('badv');
     expect(skipStep(s, 'loans', TODAY).ends).toEqual({});
-  });
-  it('never creates a checkpoint from a skipped provision step', () => {
-    const s = skipStep(
-      { ...briefState(), earlier: { amount: 5, date: '2026-01-01' } },
-      'provision',
-      TODAY,
-    );
-    expect(buildBudget(s, TODAY).checkpoints.map((c) => c.id)).toEqual(['cp-start']);
   });
   it('turns the lock and the reminder off', () => {
     expect(skipStep(briefState(), 'lock', TODAY).lock).toBe('none');
@@ -901,15 +852,11 @@ describe('simplified funnel answers', () => {
     expect(on.budget.periodStartDay).toBe(25);
     expect(off.budget.periodStartDay).toBe(1);
   });
-  it('a typed envelope turns the provision on; "Je ne sais pas encore" leaves none', () => {
-    const typed = buildBudget({ ...base(), livingMonthly: 60000 }, '2026-11-28');
-    expect(typed.budget.provisionEnabled).toBe(true);
+  it('keeps the everyday amount of an older version in the data, without using it', () => {
+    const plain = buildBudget(base(), TODAY);
+    const typed = buildBudget({ ...base(), livingMonthly: 60000 }, TODAY);
     expect(typed.budget.untrackedMonthly).toBe(60000);
-    const skipped = buildBudget(
-      skipStep({ ...base(), livingMonthly: 60000 }, 'provision', '2026-11-28'),
-      '2026-11-28',
-    );
-    expect(skipped.budget.untrackedMonthly).toBeUndefined();
+    expect(livingNow(typed, TODAY)).toEqual(livingNow(plain, TODAY));
   });
   it('redoing the configuration keeps variable, annual and shared items', () => {
     const d = fictionalBudget();

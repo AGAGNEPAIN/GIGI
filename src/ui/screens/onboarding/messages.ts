@@ -9,19 +9,15 @@ export const onboardingFr: Record<string, string> = {
 
   // Step names (resume screen)
   'onboarding.stepName.intro-1': 'Bienvenue',
-  'onboarding.stepName.intro-2': 'Bienvenue',
-  'onboarding.stepName.intro-3': 'Bienvenue',
   'onboarding.stepName.language': 'Langue et devise',
   'onboarding.stepName.lock': 'Verrouillage',
   'onboarding.stepName.balance': 'Solde',
   'onboarding.stepName.income': 'Revenus',
   'onboarding.stepName.month-start': 'Début du mois',
   'onboarding.stepName.fixed-charges': 'Charges fixes',
-  'onboarding.stepName.variable': 'Dépenses variables',
   'onboarding.stepName.loans': 'Prêts et fins',
   'onboarding.stepName.annual': 'Dépenses annuelles',
   'onboarding.stepName.sharing': 'Partage de charges',
-  'onboarding.stepName.provision': 'Vie courante',
   'onboarding.stepName.reminder': 'Rappel mensuel',
   'onboarding.stepName.review': 'Vérification',
 
@@ -29,7 +25,7 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.welcome.title': 'Voyez venir',
   'onboarding.welcome.mark': 'la fin du mois.',
   'onboarding.welcome.lead':
-    'GIGI prévoit le solde de votre compte, mois après mois, et vous dit si un achat est possible.',
+    'GIGI vous dit ce qu’il vous reste pour vivre jusqu’au prochain salaire, et si un achat est possible.',
   'onboarding.welcome.start': 'Commencer de zéro',
   'onboarding.welcome.startSub': 'Environ 5 minutes',
   'onboarding.welcome.import': 'Importer un fichier',
@@ -52,32 +48,20 @@ export const onboardingFr: Record<string, string> = {
 
   // Welcome screens (step 0)
   'onboarding.intro.skip': 'Passer',
-  'onboarding.intro.next': 'Suivant',
-  'onboarding.intro.page': 'Page {n} sur 3',
   'onboarding.intro1.title': 'Voyez venir',
   'onboarding.intro1.mark': 'la fin du mois.',
-  'onboarding.intro1.lead': 'GIGI prévoit le solde de votre compte, mois après mois.',
-  'onboarding.intro1.illustration': 'Courbe qui prévoit le solde mois après mois',
-  'onboarding.intro1.curveTitle': 'Solde prévu',
-  'onboarding.intro1.belowZero': 'Sous zéro',
-  'onboarding.intro2.title': 'Dites-nous',
-  'onboarding.intro2.mark': 'où vous en êtes.',
-  'onboarding.intro2.lead':
-    'De temps en temps, indiquez votre solde réel. C’est la seule chose à saisir.',
-  'onboarding.intro2.illustration': 'Un solde réel saisi à une date donnée',
-  'onboarding.intro2.realBalance': 'Solde réel · 15 nov.',
-  'onboarding.intro2.exampleAmount': '1 200 €',
-  'onboarding.intro2.gesture': 'Un geste, une fois par mois',
-  'onboarding.intro3.title': 'GIGI devine',
-  'onboarding.intro3.mark': 'le reste.',
-  'onboarding.intro3.lead':
-    'L’appli déduit ce que vous dépensez sans le noter. Aucun ticket à saisir.',
-  'onboarding.intro3.start': 'Configurer mon budget',
-  'onboarding.intro3.illustration': 'L’écart entre deux soldes révèle les dépenses non suivies',
-  'onboarding.intro3.from': '15 oct.',
-  'onboarding.intro3.to': '15 nov.',
-  'onboarding.intro3.untracked': 'Dépenses non suivies',
-  'onboarding.intro3.exampleRate': '≈ 33 € par jour',
+  'onboarding.intro.start': 'Configurer mon budget',
+  'onboarding.intro1.lead':
+    'GIGI retire vos charges et votre épargne de votre salaire, et vous dit ce qu’il reste pour vivre.',
+  'onboarding.intro1.illustration':
+    'Un salaire de 2 400 €, dont 985 € de charges et 1 415 € pour vivre',
+  'onboarding.intro1.salary': 'Salaire',
+  'onboarding.intro1.salaryAmount': '2 400 €',
+  'onboarding.intro1.charges': 'Charges',
+  'onboarding.intro1.chargesAmount': '985 €',
+  'onboarding.intro1.living': 'Pour vivre',
+  'onboarding.intro1.livingAmount': '1 415 €',
+  'onboarding.intro1.perDay': '47 € par jour',
 
   // Step 1: language, currency, number format
   'onboarding.language.title': 'Langue et devise',
@@ -117,7 +101,7 @@ export const onboardingFr: Record<string, string> = {
   // Step 3: balance
   'onboarding.balance.title': 'Quel est votre solde aujourd’hui ?',
   'onboarding.balance.lead':
-    'Regardez le solde de votre compte courant. Il sert de point de départ aux prévisions.',
+    'Regardez le solde de votre compte courant. Tous les calculs partent de lui.',
   'onboarding.balance.label': 'Solde du compte',
   'onboarding.balance.note': 'Un solde négatif est possible : ajoutez le signe moins.',
   'onboarding.balance.monthly':
@@ -125,13 +109,12 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.balance.chip': '{currency} · {language}',
   'onboarding.balance.hint': 'Indiquez le solde de votre compte pour continuer.',
 
-  // Entry sheet (income, fixed charge, envelope)
+  // Entry sheet (income, fixed charge)
   'onboarding.entry.end': 'Se termine le (facultatif)',
   'onboarding.entry.endNone': 'Sans fin',
   'onboarding.entry.endClear': 'Retirer la date de fin',
   'onboarding.entry.label': 'Libellé',
   'onboarding.entry.amount': 'Montant',
-  'onboarding.entry.amountPerMonth': 'Montant par mois',
   'onboarding.entry.day': 'Jour du mois',
   'onboarding.entry.incomeDay': 'Jour d’arrivée',
   'onboarding.entry.periodicity': 'Périodicité',
@@ -219,24 +202,6 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.template.consumerLoan': 'Crédit conso',
   'onboarding.template.carLoan': 'Crédit auto',
 
-  // Step 7: variable spending
-  'onboarding.variable.title': 'Vos dépenses courantes',
-  'onboarding.variable.lead': 'Estimez ce que vous dépensez par mois dans chaque enveloppe.',
-  'onboarding.variable.perMonth': '{amount} par mois',
-  'onboarding.variable.add': '+ Ajouter une enveloppe',
-  'onboarding.variable.newTitle': 'Nouvelle enveloppe',
-  'onboarding.variable.note':
-    'Pas de jour à indiquer : GIGI répartit chaque enveloppe sur les jours du mois.',
-  'onboarding.variable.total': 'Total des enveloppes',
-  'onboarding.variableTemplate.groceries': 'Courses',
-  'onboarding.variableTemplate.fuel': 'Carburant',
-  'onboarding.variableTemplate.leisure': 'Loisirs',
-  'onboarding.variableTemplate.restaurants': 'Restaurants',
-  'onboarding.variableCategory.groceries': 'Courses',
-  'onboarding.variableCategory.transport': 'Transport',
-  'onboarding.variableCategory.leisure': 'Loisirs',
-  'onboarding.variableCategory.other': 'Autres enveloppes',
-
   // Step 8: loans and ends
   'onboarding.loans.title': 'Des charges qui se terminent ?',
   'onboarding.loans.lead': 'Indiquez la date de fin d’un prêt ou d’un abonnement limité.',
@@ -276,7 +241,7 @@ export const onboardingFr: Record<string, string> = {
   // Step 10: sharing
   'onboarding.sharing.title': 'Partagez-vous des charges ?',
   'onboarding.sharing.lead':
-    'Si vous divisez le loyer ou les courses avec quelqu’un, GIGI ne compte que votre part.',
+    'Si vous divisez le loyer ou l’électricité avec quelqu’un, GIGI ne compte que votre part.',
   'onboarding.sharing.toggle': 'Je partage certaines charges',
   'onboarding.sharing.person': 'Avec qui ?',
   'onboarding.sharing.myShare': 'Ma part : {percent} %',
@@ -290,29 +255,10 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.sharing.itemTitle': 'Poste à partager',
   'onboarding.sharing.hintPerson': 'Indiquez avec qui vous partagez pour continuer.',
 
-  // Step 11: provision priming
-  'onboarding.provision.title': 'Combien dépensez-vous par mois, hors charges fixes ?',
-  'onboarding.provision.lead':
-    'Courses, carburant, sorties… GIGI l’utilise tout de suite. Vous pourrez le changer dans les réglages.',
-  'onboarding.provision.skip': 'Je ne sais pas encore',
-  'onboarding.provision.estimateFrom': 'Estimer à partir d’un ancien solde',
-  'onboarding.provision.use': 'Utiliser {amount} par mois',
-  'onboarding.provision.label': 'Solde à cette date',
-  'onboarding.provision.date': 'Date',
-  'onboarding.provision.note':
-    'Cette estimation est approximative : les charges d’il y a un mois ont pu différer. Elle s’affine à chaque nouveau solde saisi.',
-  'onboarding.provision.living': 'Vie courante par mois',
-  'onboarding.provision.livingNote':
-    'Sans montant, GIGI le mesure à partir de vos soldes, au fil des mois.',
-  'onboarding.provision.estimate': 'Dépenses non suivies estimées',
-  'onboarding.provision.perDay': '{amount} par jour',
-  'onboarding.provision.hintDate': 'La date doit être d’au moins 30 jours avant aujourd’hui.',
-  'onboarding.provision.hintAmount': 'Indiquez le solde de cette date, ou laissez le champ vide.',
-
   // Step 12: reminder
   'onboarding.reminder.title': 'Un rappel pour rester à jour',
   'onboarding.reminder.lead':
-    'Une fois par mois, GIGI vous demande votre solde réel pour garder des prévisions fiables.',
+    'Une fois par mois, GIGI vous demande votre solde réel pour garder des chiffres justes.',
   'onboarding.reminder.toggle': 'Me rappeler chaque mois',
   'onboarding.reminder.on': 'Le',
   // changed: the reminder is a banner in the app, not a 9 h notification
@@ -328,16 +274,16 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.review.balance': 'Solde de départ',
   'onboarding.review.income': 'Revenus',
   'onboarding.review.fixed': 'Charges fixes',
-  'onboarding.review.untracked': 'Dépenses non suivies',
   'onboarding.review.perMonth': '{amount} / mois',
-  'onboarding.review.perDay': '{amount} / jour',
   'onboarding.review.noRisk': 'Aucun mois à risque dans les 12 prochains mois',
+  'onboarding.review.living': 'Pour vivre jusqu’au {date}',
+  'onboarding.review.livingNoIncome': 'Pour vivre pendant 12 mois',
   'onboarding.review.risk.one':
-    '{count} mois à risque dans les 12 prochains mois. Point le plus bas : {amount} le {date}',
+    '{count} mois à risque dans les 12 prochains mois : il manque {amount}',
   'onboarding.review.risk.other':
-    '{count} mois à risque dans les 12 prochains mois. Point le plus bas : {amount} le {date}',
-  'onboarding.review.noProvision':
-    'Sans montant de vie courante, GIGI ne prévoit pas encore de dépenses non suivies : le solde prévu est plus optimiste que la réalité.',
+    '{count} mois à risque dans les 12 prochains mois : il manque déjà {amount}',
+  'onboarding.review.riskMonth': 'en {month}.',
+  'onboarding.review.riskNow': 'avant le prochain revenu.',
   'onboarding.review.later': 'Compléter plus tard',
   'onboarding.review.finish': 'Voir mon budget',
   'onboarding.review.fix': 'Modifier',
@@ -345,8 +291,9 @@ export const onboardingFr: Record<string, string> = {
   'onboarding.review.incomplete': 'Il manque des réponses à l’étape {n}.',
   'onboarding.review.failed': 'Le budget n’a pas pu être enregistré. Réessayez.',
   'onboarding.review.warn.no-income':
-    'Aucun revenu saisi : GIGI ne pourra pas prévoir vos entrées.',
-  'onboarding.review.warn.no-item': 'Aucune charge saisie : le solde prévu sera trop optimiste.',
+    'Aucun revenu saisi : GIGI ne saura pas jusqu’à quand votre solde doit durer.',
+  'onboarding.review.warn.no-item':
+    'Aucune charge saisie : ce qu’il vous reste pour vivre sera surestimé.',
   'onboarding.review.warn.exceed':
     'Vos charges ({charges}) dépassent vos revenus ({income}) sur un mois type.',
   'onboarding.review.warn.salaryDay':

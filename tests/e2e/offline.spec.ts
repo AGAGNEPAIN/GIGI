@@ -62,12 +62,12 @@ test.describe('offline', () => {
     await page.reload();
     await expect(page.locator('[data-screen="Home"]')).toBeVisible();
     expect(await screenText(page)).toBe(homeOnline);
-    await expect(page.locator('[data-screen="Home"]')).toContainText('2 925 €');
+    await expect(page.locator('[data-screen="Home"]')).toContainText(/2\s590\s€/);
     await expectNoAxeViolation(page);
 
     // A sub-screen, reached by the interface.
-    await page.getByRole('button', { name: /Voir la courbe/ }).click();
-    await expect(page.locator('[data-screen="Curve"]')).toBeVisible();
+    await page.getByRole('button', { name: /Voir le détail/ }).click();
+    await expect(page.locator('[data-screen="Today"]')).toBeVisible();
 
     // Hard reload of a deep link (a fresh navigation, not a reload).
     await page.goto('about:blank');
@@ -114,7 +114,7 @@ test.describe('offline', () => {
         foreign.push(r.url());
     });
     await loadAndWaitForWorker(page);
-    for (const path of ['/curve', '/table', '/simulate', '/settings', '/today'])
+    for (const path of ['/month/2027-02', '/table', '/simulate', '/settings', '/today'])
       await page.goto(`/?seed=fiction&today=2026-11-28&storage=local#${path}`);
     expect(foreign).toEqual([]);
   });

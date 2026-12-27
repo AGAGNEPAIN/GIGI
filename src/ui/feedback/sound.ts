@@ -23,7 +23,6 @@ export type CueName =
   | 'delete'
   | 'error'
   | 'verdictYes'
-  | 'verdictTight'
   | 'verdictNo'
   | 'unlock'
   | 'scrub';
@@ -169,13 +168,6 @@ export function recipe(name: CueName, n = 0): Recipe {
       };
     case 'verdictYes':
       return { tones: arpeggio([SCALE[3]!, SCALE[4]!, SCALE[5]!], 0.065, 0.24, 0.1) };
-    case 'verdictTight':
-      return {
-        tones: [
-          { freq: SCALE[2]!, dur: 0.1, type: 'triangle', gain: 0.1, cutoff: 3600 },
-          { freq: SCALE[2]!, at: 0.14, dur: 0.18, type: 'triangle', gain: 0.1, cutoff: 3600 },
-        ],
-      };
     case 'verdictNo':
       return {
         tones: [

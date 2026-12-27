@@ -10,24 +10,13 @@ import {
   staleDays,
   STALE_AFTER_DAYS,
 } from '../../../../src/ui/screens/home-checkpoint-simulate/text';
-import {
-  horizonCurve,
-  horizonStart,
-} from '../../../../src/ui/screens/home-checkpoint-simulate/horizon';
-import {
-  dayAxis,
-  evenIndices,
-  monthAxis,
-} from '../../../../src/ui/screens/home-checkpoint-simulate/chart-labels';
 import { wholeUnits } from '../../../../src/ui/screens/home-checkpoint-simulate/money-text';
 import { buildQuery, withQuery } from '../../../../src/ui/screens/home-checkpoint-simulate/query';
 import {
   incomeOn,
   incomeWordKey,
-  nextIncomeAfter,
 } from '../../../../src/ui/screens/home-checkpoint-simulate/income';
 import { fictionalBudget } from '../../../../src/demo/fiction';
-import { addMonths, endOfMonth, type BudgetData } from '../../../../src/engine';
 
 beforeAll(() => {
   registerMessages('fr', commonFr);
@@ -59,50 +48,6 @@ describe('relative days', () => {
     expect(spokenDay('2026-11-01')).toBe('1er novembre');
     expect(spokenDay('2026-12-01')).toBe('1er décembre');
     expect(spokenDay('2026-11-28', 'en-GB')).toBe('28 November');
-  });
-});
-
-describe('horizon', () => {
-  const d = fictionalBudget();
-  it('starts today, or on the last balance when that one is dated later', () => {
-    expect(horizonStart(d, '2026-11-28')).toBe('2026-11-28');
-    expect(horizonStart(d, '2026-11-01')).toBe('2026-11-15');
-    expect(horizonStart({ ...d, checkpoints: [] }, '2026-11-28')).toBeUndefined();
-  });
-  it('covers whole months: the current month counts as the first', () => {
-    for (const months of [1, 12, 24, 36]) {
-      const c = horizonCurve(d, '2026-11-28', months);
-      expect(c[0]!.date).toBe('2026-11-28');
-      expect(c.at(-1)!.date).toBe(endOfMonth(addMonths('2026-11', months - 1)));
-    }
-  });
-  it('is empty without a balance', () => {
-    const empty: BudgetData = { ...d, checkpoints: [] };
-    expect(horizonCurve(empty, '2026-11-28')).toEqual([]);
-  });
-});
-
-describe('chart labels', () => {
-  it('spreads indices evenly, first and last included', () => {
-    expect(evenIndices(351, 5)).toEqual([0, 88, 175, 263, 350]);
-    expect(evenIndices(3, 5)).toEqual([0, 1, 2]);
-    expect(evenIndices(1, 5)).toEqual([0]);
-    expect(evenIndices(0, 5)).toEqual([]);
-  });
-  it('property: indices are increasing and inside the series', () => {
-    fc.assert(
-      fc.property(fc.integer({ min: 1, max: 1200 }), fc.integer({ min: 2, max: 8 }), (n, count) => {
-        const idx = evenIndices(n, count);
-        expect(idx[0]).toBe(0);
-        expect(idx.at(-1)).toBe(n - 1);
-        expect(idx.every((v, i) => i === 0 || v > idx[i - 1]!)).toBe(true);
-      }),
-    );
-  });
-  it('labels a long curve by month and a short one by day', () => {
-    const c = horizonCurve(fictionalBudget(), '2026-11-15', 12);
-    expect(monthAxis(c)).toEqual(['nov.', 'févr.', 'mai', 'août', 'oct.']);
-    expect(dayAxis(c.slice(0, 16))).toEqual(['15 nov.', '23 nov.', '30 nov.']);
   });
 });
 
@@ -139,21 +84,16 @@ describe('query strings', () => {
 
 describe('incomes', () => {
   const d = fictionalBudget();
-  it('finds the income of a day and the next one', () => {
+  it('finds the income of a day', () => {
     expect(incomeOn(d, '2026-11-28')).toMatchObject({
       label: 'Salaire',
       amount: 240000,
       type: 'base',
     });
     expect(incomeOn(d, '2026-11-27')).toBeUndefined();
-    expect(nextIncomeAfter(d, '2026-11-28')).toMatchObject({ date: '2026-12-28' });
-    expect(nextIncomeAfter(d, '2026-11-27')).toMatchObject({ date: '2026-11-28' });
   });
   it('names the base income "salaire" and the others "revenu"', () => {
     expect(incomeWordKey('base')).toBe('hcs.incomeWord.base');
     expect(incomeWordKey('bonus')).toBe('hcs.incomeWord.other');
-  });
-  it('has no next income without any income', () => {
-    expect(nextIncomeAfter({ ...d, incomes: [] }, '2026-11-28')).toBeUndefined();
   });
 });

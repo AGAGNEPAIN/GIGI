@@ -29,24 +29,15 @@ import type { LockSetup } from '../../../device/types';
 // ---------------------------------------------------------------------------------------------------------------
 // Steps
 
-/** The numbered funnel, in order: 5 steps after the welcome screen. */
-export const MAIN_STEPS = [
-  'intro-1',
-  'balance',
-  'income',
-  'fixed-charges',
-  'provision',
-  'review',
-] as const;
+/** The numbered funnel, in order: 4 steps after the welcome screen. */
+export const MAIN_STEPS = ['intro-1', 'balance', 'income', 'fixed-charges', 'review'] as const;
 /** Screens outside the funnel: opened from the review ("Compléter plus tard"), they come back to the review. */
 export const EXTRA_STEPS = ['language', 'lock', 'loans', 'annual', 'sharing', 'reminder'] as const;
-/** Screens no longer part of the funnel and kept only so that old drafts and routes still resolve. */
-const LEGACY_STEPS = ['intro-2', 'intro-3', 'month-start', 'variable'] as const;
+/** Steps no longer part of the funnel, kept so that old drafts still resolve. */
+const LEGACY_STEPS = ['month-start', 'variable', 'provision'] as const;
 
 export const STEP_ORDER = [
   'intro-1',
-  'intro-2',
-  'intro-3',
   'language',
   'lock',
   'balance',
@@ -63,8 +54,8 @@ export const STEP_ORDER = [
 ] as const;
 export type StepId = (typeof STEP_ORDER)[number];
 
-/** The progress bar counts the 5 numbered steps plus the arrival on the home screen: "Étape N sur 6". */
-export const TOTAL_STEPS = 6;
+/** The progress bar counts the 4 numbered steps plus the arrival on the home screen: "Étape N sur 5". */
+export const TOTAL_STEPS = 5;
 /** Steps with a number in the progress bar (the welcome screen is step 0). */
 const NUMBERED: StepId[] = MAIN_STEPS.filter((s) => !s.startsWith('intro-'));
 
@@ -74,18 +65,16 @@ export const isExtraStep = (step: StepId): boolean => isIn(EXTRA_STEPS, step);
 
 export const OPTIONAL_STEPS: ReadonlySet<StepId> = new Set<StepId>([
   'lock',
-  'variable',
   'loans',
   'annual',
   'sharing',
-  'provision',
   'reminder',
 ]);
 
 export const isStepId = (x: unknown): x is StepId =>
   typeof x === 'string' && (STEP_ORDER as readonly string[]).includes(x);
 
-/** 1 to 5 for the numbered steps, undefined for the welcome screen and the annexes. */
+/** 1 to 4 for the numbered steps, undefined for the welcome screen and the annexes. */
 export function stepNumber(step: StepId): number | undefined {
   const i = NUMBERED.indexOf(step);
   return i < 0 ? undefined : i + 1;
@@ -202,14 +191,15 @@ export interface OnboardingState {
   /** "first": the budget month starts on the 1st; "salary": on `day`, the arrival day of the main income. */
   monthStart: { mode: 'first' | 'salary'; day: number };
   charges: ChargeEntry[];
+  /** Envelopes of older versions: no longer asked nor counted, kept in the budget. */
   variables: VariableEntry[];
   /** End date of a charge, by charge id. */
   ends: Record<string, Day>;
   annuals: AnnualEntry[];
   sharing: { enabled: boolean; person: string; shares: ShareEntry[] };
-  /** Optional earlier balance (provision priming). */
+  /** Earlier balance typed in an older version: kept as a balance of the budget. */
   earlier: { amount: number; date: Day } | null;
-  /** Optional chosen monthly amount for day-to-day spending (minor units); absent = measured from the balances. */
+  /** Amount for the day-to-day spending chosen in an older version: no longer used, kept in the budget. */
   livingMonthly?: number;
   /** `custom`: the day was picked by the user; otherwise the reminder follows the day of the main income. */
   reminder: { enabled: boolean; day: number; custom?: boolean };
@@ -322,16 +312,6 @@ export function upsertCharge(
 export function removeCharge(s: OnboardingState, id: string): OnboardingState {
   return forget({ ...s, charges: s.charges.filter((e) => e.id !== id) }, id);
 }
-export function upsertVariable(
-  s: OnboardingState,
-  entry: Omit<VariableEntry, 'id'> & { id?: string },
-): OnboardingState {
-  const r = upsert(s, s.variables, entry);
-  return { ...r.state, variables: r.list };
-}
-export function removeVariable(s: OnboardingState, id: string): OnboardingState {
-  return forget({ ...s, variables: s.variables.filter((e) => e.id !== id) }, id);
-}
 export function upsertAnnual(
   s: OnboardingState,
   entry: Omit<AnnualEntry, 'id'> & { id?: string },
@@ -362,22 +342,16 @@ export function setShare(
   return { ...s, sharing: { ...s.sharing, shares } };
 }
 
-/** Items the user can share: fixed charges, envelopes and annual expenses, in that order. */
+/** Items the user can share: fixed charges and annual expenses, in that order. */
 export function shareableItems(
   s: OnboardingState,
-): { id: string; label: string; amount: number; kind: 'charge' | 'variable' | 'annual' }[] {
+): { id: string; label: string; amount: number; kind: 'charge' | 'annual' }[] {
   return [
     ...s.charges.map((e) => ({
       id: e.id,
       label: e.label,
       amount: e.amount,
       kind: 'charge' as const,
-    })),
-    ...s.variables.map((e) => ({
-      id: e.id,
-      label: e.label,
-      amount: e.amount,
-      kind: 'variable' as const,
     })),
     ...s.annuals.map((e) => ({
       id: e.id,
@@ -409,8 +383,6 @@ export const incomePerMonth = (s: OnboardingState): number =>
   s.incomes.reduce((t, e) => t + monthlyEquivalent(e.amount, e.periodicity), 0);
 export const fixedPerMonth = (s: OnboardingState): number =>
   s.charges.reduce((t, e) => t + monthlyEquivalent(e.amount, e.periodicity), 0);
-export const variablePerMonth = (s: OnboardingState): number =>
-  s.variables.reduce((t, e) => t + e.amount, 0);
 
 /**
  * True as soon as any amount has been entered (balance, income, charge, envelope, annual expense, earlier balance,
@@ -525,13 +497,10 @@ export type StepIssue =
   | 'month-start-no-income'
   | 'charge-invalid'
   | 'charge-day-missing'
-  | 'variable-invalid'
   | 'end-in-past'
   | 'annual-invalid'
   | 'share-person-missing'
   | 'share-rate-invalid'
-  | 'earlier-too-recent'
-  | 'earlier-amount-invalid'
   | 'reminder-day-invalid';
 
 export function validateStep(step: StepId, s: OnboardingState, today: Day): StepIssue[] {
@@ -574,10 +543,6 @@ export function validateStep(step: StepId, s: OnboardingState, today: Day): Step
         out.push('charge-invalid');
       if (s.charges.some((e) => e.needsDay === true)) out.push('charge-day-missing');
       break;
-    case 'variable':
-      if (s.variables.some((e) => e.label.trim() === '' || !okAmount(e.amount)))
-        out.push('variable-invalid');
-      break;
     case 'loans': {
       const firstDay = startOfMonth(monthOf(today));
       if (Object.values(s.ends).some((d) => !isDayString(d) || d < firstDay))
@@ -598,14 +563,6 @@ export function validateStep(step: StepId, s: OnboardingState, today: Day): Step
           out.push('share-rate-invalid');
       }
       break;
-    case 'provision':
-      if (s.earlier) {
-        if (!Number.isSafeInteger(s.earlier.amount) || Math.abs(s.earlier.amount) >= MAX_AMOUNT)
-          out.push('earlier-amount-invalid');
-        if (!isDayString(s.earlier.date) || s.earlier.date > latestEarlierDay(today))
-          out.push('earlier-too-recent');
-      }
-      break;
     case 'reminder':
       if (s.reminder.enabled && !okDay(s.reminder.day)) out.push('reminder-day-invalid');
       break;
@@ -622,11 +579,9 @@ const CHECKED: StepId[] = [
   'income',
   'month-start',
   'fixed-charges',
-  'variable',
   'loans',
   'annual',
   'sharing',
-  'provision',
   'reminder',
 ];
 
@@ -725,7 +680,8 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
       }),
     );
   }
-  for (const e of s.variables)
+  for (const e of s.variables) {
+    if (e.label.trim() === '' || !okAmount(e.amount)) continue;
     items.push(
       withSharing({
         id: e.id,
@@ -737,6 +693,7 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
         versions: [{ effectiveFrom: start, amount: e.amount }],
       }),
     );
+  }
   for (const e of s.annuals) {
     const date = nextAnnualDate(today, e.month, e.day);
     items.push(
@@ -850,16 +807,16 @@ export function stateFromBudget(
   settings: { language: string; lockEnabled: boolean; reminderDay?: number; numberFormat?: string },
   locale = 'fr-FR',
   /** Tells which template a label belongs to (so the row of that template shows as checked). */
-  templateOf: (label: string, kind: 'fixed' | 'variable') => string | undefined = () => undefined,
+  templateOf: (label: string) => string | undefined = () => undefined,
   /** Today, to read the due month of a quarterly charge as its next one (else the month of its start). */
   today?: Day,
 ): OnboardingState {
   const base = initialState(locale);
   const usedTemplates = new Set<string>();
-  const template = (label: string, kind: 'fixed' | 'variable') => {
-    const id = templateOf(label, kind);
-    if (id === undefined || usedTemplates.has(`${kind}:${id}`)) return {};
-    usedTemplates.add(`${kind}:${id}`);
+  const template = (label: string) => {
+    const id = templateOf(label);
+    if (id === undefined || usedTemplates.has(id)) return {};
+    usedTemplates.add(id);
     return { templateId: id };
   };
   const incomes = data.incomes.filter(isManagedIncome);
@@ -909,7 +866,7 @@ export function stateFromBudget(
       .filter((i) => i.type === 'recurring')
       .map((i) => ({
         id: i.id,
-        ...template(i.label, 'fixed'),
+        ...template(i.label),
         label: i.label,
         category: i.category,
         amount: latestVersionAmount(i),
@@ -921,7 +878,6 @@ export function stateFromBudget(
       .filter((i) => i.type === 'variable')
       .map((i) => ({
         id: i.id,
-        ...template(i.label, 'variable'),
         label: i.label,
         category: i.category,
         amount: latestVersionAmount(i),
@@ -1143,20 +1099,10 @@ export function skipStep(s: OnboardingState, step: StepId, today: Day): Onboardi
   switch (step) {
     case 'lock':
       return { ...s, lock: 'none', lockSetup: undefined };
-    case 'provision': {
-      // "Je ne sais pas encore": no earlier balance and no envelope, the rhythm is measured from the balances.
-      const next = { ...s, earlier: null };
-      delete next.livingMonthly;
-      return next;
-    }
     case 'sharing':
       return { ...s, sharing: { enabled: false, person: '', shares: [] } };
     case 'reminder':
       return { ...s, reminder: { ...s.reminder, enabled: false } };
-    case 'variable': {
-      const variables = s.variables.filter((e) => e.label.trim() !== '' && okAmount(e.amount));
-      return { ...s, variables };
-    }
     case 'annual': {
       const ok = (e: AnnualEntry) => validateAnnual(e);
       return { ...s, annuals: s.annuals.filter(ok) };

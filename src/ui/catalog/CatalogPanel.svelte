@@ -7,7 +7,6 @@
     Banner,
     Button,
     Card,
-    CashCurve,
     CheckRow,
     DayGrid,
     Field,
@@ -23,7 +22,6 @@
     SectionTitle,
     Segmented,
     SettingsRow,
-    StatTile,
     TabBar,
     Toggle,
     Verdict,
@@ -54,8 +52,6 @@
   let option = $state<'monthly' | 'yearly'>('monthly');
   let tab = $state<'home' | 'table' | 'simulate' | 'settings'>('home');
 
-  const positive = [1200, 900, 700, 320, 1500, 2100, 1800, 1500, 1200, 1400, 1700, 2460];
-  const withPurchase = [600, 300, 100, -280, 900, 1500, 1200, 900, 600, 800, 1100, 1860];
   const tabs = [
     { id: 'home' as const, label: 'Accueil', icon: 'home' as const },
     { id: 'table' as const, label: 'Tableau', icon: 'table' as const },
@@ -79,62 +75,25 @@
   <div class="block">
     <SectionTitle>Cartes et chiffres</SectionTitle>
     <Card tone="yellow" radius={26} shadow={5} padding="1.25rem 1.25rem 1.125rem">
-      <div class="small">Il vous restera</div>
+      <div class="small">Il vous reste</div>
       <div class="hero"><Amount units={246000} currency={EUR} negativeWord="moins" /></div>
-      <div class="small">à la fin du mois, le 30 nov.</div>
+      <div class="small">pour vivre jusqu’au salaire du 28 déc.</div>
       <div class="gap"><Badge tone="ok">Aucun mois à risque</Badge></div>
     </Card>
     <Card tone="yellow" radius={26} shadow={5} padding="1.25rem">
       <div class="hero"><Amount units={-28000} currency={EUR} negativeWord="moins" /></div>
       <div class="gap"><Badge tone="risk">Mois à risque</Badge></div>
     </Card>
-    <div class="two">
-      <StatTile label="Point le plus bas" sub="le 27 nov.">
-        <Amount units={32000} currency={EUR} negativeWord="moins" />
-      </StatTile>
-      <StatTile label="Dernier solde" sub="le 15 nov.">
-        <Amount units={120000} currency={EUR} negativeWord="moins" />
-      </StatTile>
-    </div>
   </div>
 
   <div class="block">
     <SectionTitle>Verdicts</SectionTitle>
     <Verdict verdict="yes" title="Oui">
-      Plus bas : <strong><Amount units={20000} currency={EUR} negativeWord="moins" /></strong> le 27 nov.
-    </Verdict>
-    <Verdict verdict="tight" title="Oui, mais juste">
-      Plus bas : <strong><Amount units={7000} currency={EUR} negativeWord="moins" /></strong> le 27 nov.
+      Il vous resterait <strong>590 €</strong> jusqu’au salaire du 28 déc.
     </Verdict>
     <Verdict verdict="no" title="Non">
-      Plus bas : <strong><Amount units={-28000} currency={EUR} negativeWord="moins" /></strong> le 27
-      nov.
+      Même sans rien dépenser d’autre, il manquerait <strong>410 €</strong>.
     </Verdict>
-  </div>
-
-  <div class="block">
-    <SectionTitle>Courbes</SectionTitle>
-    <Card radius={22} padding="0.75rem 0.875rem 0.5rem">
-      <CashCurve
-        series={[{ values: positive, variant: 'main' }]}
-        area
-        label="Courbe de trésorerie sur 12 mois, toujours positive ({themeName})."
-        xLabels={['nov.', 'févr.', 'mai', 'août', 'oct.']}
-        markers={[{ index: 3, tone: 'yellow' }]}
-      />
-    </Card>
-    <Card radius={22} padding="0.75rem 0.875rem 0.5rem">
-      <CashCurve
-        series={[
-          { values: positive, variant: 'compare' },
-          { values: withPurchase, variant: 'main' },
-        ]}
-        label="Deux courbes. Sans l’achat, le solde reste positif. Avec l’achat, il descend à moins 280 euros le 27 novembre ({themeName})."
-        xLabels={['20 nov.', '28 nov. · salaire', '5 déc.']}
-        markers={[{ index: 3, tone: 'coral', text: '− 280 €' }]}
-        height={104}
-      />
-    </Card>
   </div>
 
   <div class="block">
@@ -143,7 +102,7 @@
     <Button variant="secondary" size="md">Puis-je me le permettre ?</Button>
     <Button variant="dashed" size="md">+ Ajouter un autre poste</Button>
     <div class="row">
-      <Button variant="link">Voir la courbe ›</Button><Button variant="chip" size="sm">
+      <Button variant="link">Voir le détail ›</Button><Button variant="chip" size="sm">
         Étaler l’achat
       </Button>
     </div>
@@ -162,7 +121,6 @@
       options={[
         { value: 'recurring', label: 'Récurrent' },
         { value: 'one-off', label: 'Ponctuel' },
-        { value: 'variable', label: 'Variable' },
         { value: 'savings', label: 'Épargne' },
       ]}
     />
@@ -213,8 +171,8 @@
       <ItemRow first label="Loyer ou crédit" sub="le 5" sharedLabel="Partagé">
         {#snippet amount()}<Amount units={-80000} currency={EUR} negativeWord="moins" />{/snippet}
       </ItemRow>
-      <ItemRow label="Courses" sub="variable">
-        {#snippet amount()}<Amount units={-25000} currency={EUR} negativeWord="moins" />{/snippet}
+      <ItemRow label="Électricité" sub="le 10">
+        {#snippet amount()}<Amount units={-9000} currency={EUR} negativeWord="moins" />{/snippet}
       </ItemRow>
     </Card>
     <Card radius={20} padding="0">
@@ -280,10 +238,10 @@
   <div class="block">
     <SectionTitle>Bandeaux</SectionTitle>
     <Banner tone="warning" actionLabel="Mettre à jour">
-      Dernier solde il y a 41 jours : les prévisions s’éloignent.
+      Dernier solde il y a 41 jours : mettez-le à jour.
     </Banner>
     <Banner actionLabel="Sauvegarder">Dernière sauvegarde il y a 34 jours.</Banner>
-    <Banner tone="warning" icon>Estimation sans dépenses non suivies.</Banner>
+    <Banner tone="warning" icon>Votre mois commence le 1 mais votre salaire arrive le 28.</Banner>
   </div>
 
   <div class="block">

@@ -1,10 +1,9 @@
 import {
   amountAt,
   applyScenario,
-  compareScenarios,
-  curve,
-  periodEnd,
-  periodOf,
+  livingNow,
+  monthsAhead,
+  typicalMonth,
   type BudgetData,
   type Day,
   type Item,
@@ -28,36 +27,37 @@ export interface ScenarioCard {
   /** Undefined for the current budget (its name is a message). */
   name?: string;
   scenario?: Scenario;
-  /** Lowest projected balance over the horizon; undefined when no balance has been entered yet. */
-  lowPoint?: number;
+  /** What a usual month leaves to live on; undefined without a balance or an income. */
+  living?: number;
 }
 
-/** The reference budget first, then each scenario, each with the low point of its projection (engine `compareScenarios`). */
-export function scenarioCards(
-  data: BudgetData,
-  scenarios: Scenario[],
-  months = 12,
-): ScenarioCard[] {
-  const reference: Scenario = { id: 'current', name: '', remove: [], changes: [] };
-  const [current, ...others] = compareScenarios(data, [reference, ...scenarios], months);
+/** What a usual month leaves to live on: the figure of the home screen ("Les mois suivants"). */
+export function usualLiving(data: BudgetData, today: Day): number | undefined {
+  const now = livingNow(data, today);
+  return now && typicalMonth(monthsAhead(data, now))?.left;
+}
+
+/** The reference budget first, then each scenario, each with what it leaves to live on in a usual month. */
+export function scenarioCards(data: BudgetData, scenarios: Scenario[], today: Day): ScenarioCard[] {
   return [
-    { id: 'current', lowPoint: current?.lowPoint?.balance },
-    ...others.map((c, i) => ({
-      id: c.id,
-      name: c.name,
-      scenario: scenarios[i],
-      lowPoint: c.lowPoint?.balance,
+    { id: CURRENT_ID, living: usualLiving(data, today) },
+    ...scenarios.map((s) => ({
+      id: s.id,
+      name: s.name,
+      scenario: s,
+      living: usualLiving(applyScenario(data, s), today),
     })),
   ];
 }
 
-/** What a scenario does, for its description line ("Sans Assurance auto, Carburant" / "Loyer à 950 € dès le 1er mars"). */
+/** What a scenario does, for its description line ("Sans Assurance auto, Internet" / "Loyer à 950 € dès le 1er mars"). */
 export type ScenarioPart =
   | { kind: 'remove'; names: string[] }
   | { kind: 'change'; label: string; amount?: number; from?: Day };
 
 export function scenarioParts(s: Scenario, items: Item[]): ScenarioPart[] {
-  const label = new Map(items.map((p) => [p.id, p.label]));
+  // Variable items, kept from older versions, count nowhere.
+  const label = new Map(items.filter((p) => p.type !== 'variable').map((p) => [p.id, p.label]));
   const parts: ScenarioPart[] = [];
   const removed = s.remove.flatMap((id) => (label.has(id) ? [label.get(id)!] : []));
   if (removed.length > 0) parts.push({ kind: 'remove', names: removed });
@@ -67,28 +67,6 @@ export function scenarioParts(s: Scenario, items: Item[]): ScenarioPart[] {
     parts.push({ kind: 'change', label: name, amount: c.amount, from: c.effectiveFrom });
   }
   return parts;
-}
-
-export interface CompareCurves {
-  base: number[];
-  variant: number[];
-}
-
-/**
- * Balance curves of the current budget and of a scenario over the same dates (for the comparison chart): the
- * first day, then the balance at the end of each budget period, which keeps the picture readable (the daily curve is
- * jagged with every payment). Low points are not read from here: they come from the engine on the daily curve.
- */
-export function compareCurves(data: BudgetData, s: Scenario, months = 12): CompareCurves {
-  const start = data.budget.periodStartDay;
-  const sample = (days: { date: Day; balance: number }[]) =>
-    days
-      .filter((p, i) => i === 0 || p.date === periodEnd(periodOf(p.date, start), start))
-      .map((p) => p.balance);
-  return {
-    base: sample(curve(data, months)),
-    variant: sample(curve(applyScenario(data, s), months)),
-  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -175,14 +153,14 @@ export function buildScenario(
   };
 }
 
-/** Low point of the scenario being edited, over the horizon (undefined without a balance entered). */
-export function formLowPoint(
+/** What the scenario being edited leaves to live on in a usual month. */
+export function formLiving(
   data: BudgetData,
   f: ScenarioFormValues,
-  months = 12,
+  today: Day,
 ): number | undefined {
   const draft: Scenario = { id: 'draft', name: f.name, remove: f.remove, changes: f.changes };
-  return compareScenarios(data, [draft], months)[0]?.lowPoint?.balance;
+  return usualLiving(applyScenario(data, draft), today);
 }
 
 /** Amount of an item in force today (what a change starts from). */

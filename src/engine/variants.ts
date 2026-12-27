@@ -23,7 +23,7 @@ export function effectiveItems(d: BudgetData): Item[] {
 
 /**
  * A variant of the budget; never mutates the original. Scenarios apply from the last checkpoint on,
- * so the past (and therefore the measured untracked-spending rate) is unchanged.
+ * so the past is unchanged.
  */
 export function applyScenario(d: BudgetData, s: Scenario): BudgetData {
   const anchor = d.checkpoints.reduce<string | undefined>(

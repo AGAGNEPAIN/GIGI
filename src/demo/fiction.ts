@@ -57,7 +57,7 @@ export function fictionalBudget(): BudgetData {
     actuals: [],
     scenarios: [],
   };
-  // 1,200 on 15 Nov 2026 and an earlier checkpoint tuned so the untracked rate is exactly 33 per day.
+  // 1,200 on 15 Nov 2026 and an earlier balance that leaves exactly 33 a day of day-to-day spending in between.
   const base0 = expectedBalance(base, '2026-10-15', 0, '2026-11-15');
   const earlier = 120000 + 3300 * 31 - base0;
   return {
@@ -67,12 +67,6 @@ export function fictionalBudget(): BudgetData {
       { id: 'cp-nov', date: '2026-11-15', amount: 120000 },
     ],
   };
-}
-
-/** Same budget with a single checkpoint: no untracked-spending provision can be estimated yet. */
-export function fictionalBudgetWithoutProvision(): BudgetData {
-  const d = fictionalBudget();
-  return { ...d, checkpoints: [d.checkpoints[1]!] };
 }
 
 /** Fictional day used as "today" in tests and demos. */

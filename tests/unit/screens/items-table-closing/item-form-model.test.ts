@@ -11,14 +11,13 @@ import {
   actualFor,
   addVersion,
   amountToText,
-  balanceOnDay,
   buildItem,
   cancelTarget,
   checkData,
   deleteItem,
   historyView,
   issueMessageKey,
-  lastMonthReal,
+  leftOnDay,
   myShareAmount,
   newItemId,
   newValues,
@@ -242,8 +241,7 @@ describe('form validation', () => {
     expect(validateForm(valid({ dayOfMonth: undefined })).day).toBeDefined();
     expect(validateForm(valid({ type: 'savings', dayOfMonth: undefined })).day).toBeDefined();
   });
-  it('does not ask for a day for a variable item, nor for a one-off item (it has a date)', () => {
-    expect(validateForm(valid({ type: 'variable', dayOfMonth: undefined }))).toEqual({});
+  it('does not ask for a day for a one-off item (it has a date)', () => {
     expect(validateForm(withType(valid({ dayOfMonth: undefined }), 'one-off')).day).toBeUndefined();
   });
   it('checks the end, every-n, installments, sharing and goal', () => {
@@ -275,11 +273,6 @@ describe('form validation', () => {
 });
 
 describe('type and periodicity coherence', () => {
-  it('a variable item has no day and is monthly', () => {
-    const v = withType(valid({ periodicity: 'yearly' }), 'variable');
-    expect(v.dayOfMonth).toBeUndefined();
-    expect(v.periodicity).toBe('monthly');
-  });
   it('a one-off item has the "once" periodicity, no end and no day', () => {
     const v = withType(valid({ end: '2027-01-01' }), 'one-off');
     expect(v.periodicity).toBe('one-off');
@@ -342,10 +335,9 @@ describe('building the item', () => {
       ['reimbursement', 40000],
     ]);
   });
-  it('keeps no day for variable and one-off items and no end for a one-off item', () => {
-    const variable = buildItem(valid({ type: 'variable', dayOfMonth: 7 }), 'v');
-    expect(variable.dayOfMonth).toBeUndefined();
+  it('keeps no day and no end for a one-off item', () => {
     const once = buildItem(withType(valid({ end: '2027-01-01' }), 'one-off'), 'o');
+    expect(once.dayOfMonth).toBeUndefined();
     expect(once.end).toBeUndefined();
     expect(once.periodicity).toBe('one-off');
   });
@@ -375,7 +367,7 @@ describe('building the item', () => {
   });
   it('round-trips every kind of item through the form values (property)', () => {
     const kinds = fc.record({
-      type: fc.constantFrom('recurring', 'one-off', 'variable', 'savings' as const),
+      type: fc.constantFrom('recurring' as const, 'one-off' as const, 'savings' as const),
       cents: fc.integer({ min: 1, max: 10 ** 8 }),
       day: fc.integer({ min: 1, max: 31 }),
       shared: fc.boolean(),
@@ -421,21 +413,21 @@ describe('changes to the budget', () => {
     expect(JSON.stringify(d)).toBe(snapshot);
   });
   it('sets, replaces and clears the real amount of a month', () => {
-    const item = d.items.find((i) => i.id === 'groceries')!;
+    const item = d.items.find((i) => i.id === 'power')!;
     const set = upsertItem(d, item, { month: '2026-12', amount: 38000 });
-    expect(actualFor(set, 'groceries', '2026-12')).toBe(38000);
+    expect(actualFor(set, 'power', '2026-12')).toBe(38000);
     const replaced = upsertItem(set, item, { month: '2026-12', amount: 39000 });
     expect(replaced.actuals).toHaveLength(1);
-    expect(actualFor(replaced, 'groceries', '2026-12')).toBe(39000);
+    expect(actualFor(replaced, 'power', '2026-12')).toBe(39000);
     const cleared = upsertItem(replaced, item, { month: '2026-12', amount: undefined });
     expect(cleared.actuals).toEqual([]);
   });
   it('a real amount changes the actual column and not the planned one (engine)', () => {
-    const item = d.items.find((i) => i.id === 'groceries')!;
+    const item = d.items.find((i) => i.id === 'power')!;
     const set = upsertItem(d, item, { month: '2026-12', amount: 38000 });
     const s = monthSummary(set, '2026-12');
-    expect(s.actual.variableSpending - s.planned.variableSpending).toBe(13000);
-    expect(s.actual.closingBalance - s.planned.closingBalance).toBe(-13000);
+    expect(s.actual.fixedCharges - s.planned.fixedCharges).toBe(29000);
+    expect(s.actual.closingBalance - s.planned.closingBalance).toBe(-29000);
   });
   it('deletes an item with its real amounts and its event links', () => {
     const withEvent: BudgetData = {
@@ -458,31 +450,20 @@ describe('changes to the budget', () => {
   });
   it('planned amount of a month: the engine occurrences of the item', () => {
     expect(plannedForMonth(d, 'rent', '2026-12')).toBe(80000);
-    expect(plannedForMonth(d, 'groceries', '2026-12')).toBe(25000);
+    expect(plannedForMonth(d, 'power', '2026-12')).toBe(9000);
     const typed = { ...d, actuals: [{ itemId: 'rent', month: '2026-12', amount: 1 }] };
     expect(plannedForMonth(typed, 'rent', '2026-12')).toBe(80000);
     expect(plannedForMonth(d, 'rent', '2025-06')).toBe(0);
     expect(plannedForMonth(d, 'salary', '2026-12')).toBe(0);
   });
-  it('last month real: an entered real amount, or the closed month line', () => {
-    expect(lastMonthReal(d, 'groceries', TODAY)).toBeUndefined();
-    const set = upsertItem(
-      d,
-      d.items.find((i) => i.id === 'groceries')!,
-      {
-        month: '2026-10',
-        amount: 26800,
-      },
-    );
-    expect(lastMonthReal(set, 'groceries', TODAY)).toBe(26800);
-  });
-  it('balance on a day for the note under a one-off date; none without a checkpoint', () => {
-    expect(balanceOnDay(d, undefined, '2026-12-12')).toBeTypeOf('number');
-    expect(balanceOnDay({ ...d, checkpoints: [] }, undefined, '2026-12-12')).toBeUndefined();
-    // Excluding an item brings its expenses back into the balance.
-    expect(balanceOnDay(d, 'rent', '2026-12-12')!).toBeGreaterThan(
-      balanceOnDay(d, undefined, '2026-12-12')!,
-    );
+  it('what is left on a day, without the item (the note under a one-off date)', () => {
+    // Before the next pay, then in the month that pays for the day.
+    expect(leftOnDay(d, undefined, '2026-12-12', TODAY)).toBe(259000);
+    expect(leftOnDay(d, 'rent', '2026-12-12', TODAY)).toBe(259000 + 80000);
+    expect(leftOnDay(d, undefined, '2027-03-12', TODAY)).toBe(141500);
+    expect(leftOnDay(d, 'rent', '2027-03-12', TODAY)).toBe(141500 + 80000);
+    expect(leftOnDay(d, undefined, '2026-11-01', TODAY)).toBeUndefined();
+    expect(leftOnDay({ ...d, checkpoints: [] }, undefined, '2026-12-12', TODAY)).toBeUndefined();
   });
 });
 

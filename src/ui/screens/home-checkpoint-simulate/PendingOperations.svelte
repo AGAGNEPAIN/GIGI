@@ -14,12 +14,11 @@
     pendingFromQuery,
     pendingToQuery,
   } from './checkpoint-model';
-  import FitAmount from './FitAmount.svelte';
   import FlowHeader from './FlowHeader.svelte';
-  import { incomeWordKey } from './income';
+  import { livingView } from './living-model';
+  import LivingHero from './LivingHero.svelte';
   import { withQuery } from './query';
   import { parseQueryDay } from './simulate-model';
-  import { todayModel, todayParts } from './today-model';
 
   const app = getApp();
   const query = router.query;
@@ -27,8 +26,6 @@
   const amount = parseQuerySigned(query.amount);
   const asked = parseQueryDay(query.date);
   const date = asked !== undefined && asked <= app.today ? asked : undefined;
-  const declared = parseQuerySigned(query.exceptional);
-  const exceptional = declared !== undefined && declared > 0 ? declared : undefined;
   // Only an existing balance can be edited; anything else in the query is ignored.
   const editing = data?.checkpoints.find((c) => c.id === query.edit);
   const awaited =
@@ -52,19 +49,18 @@
   const entry = $derived(
     amount === undefined || date === undefined
       ? undefined
-      : { id: editing?.id, date, amount, exceptional, pending },
+      : { id: editing?.id, date, amount, pending },
   );
-  const today = $derived(
-    data && entry ? todayModel(applyCheckpoint(data, entry).data, app.today) : undefined,
+  const living = $derived(
+    data && entry ? livingView(applyCheckpoint(data, entry).data, app.today) : undefined,
   );
-  const parts = $derived(today ? todayParts(today, currency.exponent) : undefined);
   const money = (units: number) => formatAmount(units, currency);
   const total = (income: boolean) =>
     missing.filter((m) => (m.nature === 'income') === income).reduce((sum, m) => sum + m.amount, 0);
   /** The figure stops the day before the next income: the late charges, due tomorrow, are in it only if that is later. */
   const deducted = $derived(
     date !== undefined &&
-      (today?.nextIncome === undefined || today.nextIncome.date > addDays(date, 1)),
+      (living?.nextIncome === undefined || living.nextIncome.date > addDays(date, 1)),
   );
   const note = $derived.by(() => {
     const pay = total(false);
@@ -103,7 +99,6 @@
         amount,
         date,
         edit: editing?.id,
-        exceptional,
         pending: pendingToQuery(awaited, pending),
       }),
     );
@@ -152,29 +147,15 @@
     </Card>
   {/each}
 
-  {#if today && parts}
+  {#if living}
     <Card
-      tone={today.belowMinimum ? 'coral' : 'yellow'}
+      tone={living.left < 0 ? 'coral' : 'yellow'}
       radius={22}
       shadow={4}
       padding="0.75rem 1rem"
       element="section"
     >
-      <h2>{t('hcs.today.left')}</h2>
-      <FitAmount
-        units={parts.headline}
-        {currency}
-        negativeWord={t('common.negativeWord')}
-        max="2.75rem"
-      />
-      <p class="until">
-        {today.nextIncome
-          ? t('hcs.today.until', {
-              income: t(incomeWordKey(today.nextIncome.type)),
-              date: formatDay(today.nextIncome.date),
-            })
-          : t('hcs.today.untilNone')}
-      </p>
+      <LivingHero {living} {currency} max="2.75rem" />
       <p class="note" aria-live="polite">{note}</p>
     </Card>
   {/if}
@@ -218,13 +199,9 @@
     font-weight: 500;
     color: var(--text-secondary);
   }
-  .until,
   .note {
     margin: 2px 0 0;
     font-size: 0.875rem;
-    font-weight: 500;
-  }
-  .note {
     font-weight: 700;
   }
   /* Pinned at the bottom: the frame's footer already adds 12 px. */

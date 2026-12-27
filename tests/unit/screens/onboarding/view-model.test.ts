@@ -21,7 +21,6 @@ import {
   myParts,
   periodExample,
   pickEnd,
-  provisionEstimate,
   reviewSummary,
   spreadPreview,
   splitStamp,
@@ -128,31 +127,6 @@ describe('end dates', () => {
   });
 });
 
-describe('provision priming', () => {
-  it('has no estimate without an earlier balance', () => {
-    expect(provisionEstimate(partialAnswers(), TODAY)).toEqual({ kind: 'none' });
-  });
-  it('estimates the untracked rate with the engine', () => {
-    expect(provisionEstimate(sampleAnswers(), TODAY)).toEqual({ kind: 'ready', perDay: 3300 });
-  });
-  it('is unavailable while the earlier balance is too recent or there is no balance today', () => {
-    const s = sampleAnswers();
-    expect(
-      provisionEstimate({ ...s, earlier: { amount: 100000, date: '2026-11-20' } }, TODAY),
-    ).toEqual({ kind: 'unavailable' });
-    expect(provisionEstimate({ ...s, balance: null }, TODAY)).toEqual({ kind: 'unavailable' });
-  });
-  it('never gives a negative rate', () => {
-    const s = sampleAnswers();
-    const est = provisionEstimate(
-      { ...s, earlier: { amount: 99_000_000, date: '2026-10-01' } },
-      TODAY,
-    );
-    expect(est.kind).toBe('ready');
-    if (est.kind === 'ready') expect(est.perDay).toBeGreaterThanOrEqual(0);
-  });
-});
-
 describe('spread preview', () => {
   it('splits a total over the installments, from the next occurrence', () => {
     const p = spreadPreview({ amount: 60000, month: 9, day: 15, spread: 10 }, TODAY, EUR)!;
@@ -183,12 +157,12 @@ describe('sharing', () => {
     let s: OnboardingState = sampleAnswers();
     expect(myParts(s)).toEqual([
       { id: 'rent', label: 'Loyer ou crédit', amount: 40000 },
-      { id: 'groceries', label: 'Courses', amount: 12500 },
+      { id: 'power', label: 'Électricité', amount: 4500 },
     ]);
-    s = setShare(s, 'groceries', 7500);
-    expect(myParts(s).find((p) => p.id === 'groceries')!.amount).toBe(6250);
+    s = setShare(s, 'power', 7500);
+    expect(myParts(s).find((p) => p.id === 'power')!.amount).toBe(2250);
     s = setShare(s, 'rent', undefined);
-    expect(myParts(s).map((p) => p.id)).toEqual(['groceries']);
+    expect(myParts(s).map((p) => p.id)).toEqual(['power']);
   });
   it('keeps the odd cent for the user (prudent)', () => {
     let s = initialState();
@@ -211,20 +185,19 @@ describe('review', () => {
     expect(r.balance).toBe(300000);
     expect(r.incomePerMonth).toBe(240000);
     expect(r.fixedPerMonth).toBe(98500 + 2500);
-    expect(r.untrackedPerDay).toBe(3300);
-    expect(r.risky.count).toBe(0);
+    expect(r.living).toMatchObject({ nextIncome: '2026-12-28', days: 30 });
+    // Half of the rent and of the electricity is expected back.
+    expect(r.living!.left).toBe(300000 - 101000 + 40000 + 4500);
     expect(r.checks).toEqual([]);
-    expect(r.data.checkpoints).toHaveLength(2);
+    expect(r.data.checkpoints).toHaveLength(1);
   });
-  it('reports risky months and warnings as results', () => {
-    const s = { ...sampleAnswers(), balance: 1000 };
-    const r = reviewSummary(s, TODAY);
-    expect(r.risky.count).toBeGreaterThan(0);
-    expect(r.risky.low.balance).toBeLessThan(0);
-    expect(r.checks.map((c) => c.code)).toContain('negative-projection');
+  it('reports the money missing as a result', () => {
+    const r = reviewSummary({ ...sampleAnswers(), balance: 1000 }, TODAY);
+    expect(r.living!.left).toBeLessThan(0);
+    expect(r.checks.map((c) => c.code)).toContain('month-short');
   });
-  it('has no untracked rate without an earlier balance', () => {
-    expect(reviewSummary(partialAnswers(), TODAY).untrackedPerDay).toBeUndefined();
+  it('has nothing to live on to show without a balance', () => {
+    expect(reviewSummary({ ...partialAnswers(), balance: null }, TODAY).living).toBeUndefined();
   });
   it('builds on the existing budget when the configuration is redone', () => {
     const fiction = fictionalBudget();
@@ -241,20 +214,11 @@ describe('review', () => {
 describe('redoing: matching templates', () => {
   it('shows an existing item as the row of its template, once', () => {
     const data = fictionalBudget();
-    const s = stateFromBudget(
-      data,
-      { language: 'fr', lockEnabled: false },
-      'fr-FR',
-      (label, kind) =>
-        label === 'Loyer ou crédit' && kind === 'fixed'
-          ? 'rent'
-          : label === 'Courses' && kind === 'variable'
-            ? 'groceries'
-            : undefined,
+    const s = stateFromBudget(data, { language: 'fr', lockEnabled: false }, 'fr-FR', (label) =>
+      label === 'Loyer ou crédit' ? 'rent' : undefined,
     );
     expect(s.charges.find((c) => c.id === 'rent')!.templateId).toBe('rent');
     expect(s.charges.find((c) => c.id === 'power')!.templateId).toBeUndefined();
-    expect(s.variables.find((c) => c.id === 'groceries')!.templateId).toBe('groceries');
     const twice = stateFromBudget(
       { ...data, items: [...data.items, { ...data.items[0]!, id: 'rent2' }] },
       { language: 'fr', lockEnabled: false },
@@ -267,11 +231,10 @@ describe('redoing: matching templates', () => {
 
 describe('resume screen', () => {
   it('shows the last three data steps done before the step', () => {
-    expect(doneSteps('provision')).toEqual(['balance', 'income', 'fixed-charges']);
     expect(doneSteps('fixed-charges')).toEqual(['balance', 'income']);
     expect(doneSteps('balance')).toEqual([]);
     expect(doneSteps('language')).toEqual([]);
-    expect(doneSteps('review')).toEqual(['income', 'fixed-charges', 'provision']);
+    expect(doneSteps('review')).toEqual(['balance', 'income', 'fixed-charges']);
   });
   it('splits the save stamp', () => {
     expect(splitStamp('2026-11-28T21:14')).toEqual({ day: '2026-11-28', hour: '21', minute: '14' });

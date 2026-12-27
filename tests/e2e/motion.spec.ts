@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const open = async (page: Page, hash: string) => {
-  await page.goto(`/?seed=fiction-envelope&today=2026-11-28#${hash}`);
+  await page.goto(`/?seed=fiction&today=2026-11-28#${hash}`);
   await expect(page.locator('[data-screen]').first()).toBeVisible();
 };
+/** A screen with a progress bar: the steps of the onboarding. */
+const STEP = '/onboarding/income';
 const animationNames = (page: Page) =>
   page.evaluate(() => {
     const name = (sel: string) => {
@@ -12,19 +14,16 @@ const animationNames = (page: Page) =>
     };
     return {
       screen: name('[data-screen] > main > .content'),
-      line: name('svg path.draw'),
       bar: name('[role="progressbar"] > div'),
     };
   });
 
 test.describe('motion', () => {
-  test('with motion allowed, screens ease in, the curve draws and bars fill', async ({ page }) => {
+  test('with motion allowed, screens ease in and bars fill', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await open(page, '/curve');
-    const curve = await animationNames(page);
-    expect(curve.screen).toBe('screen-in');
-    expect(curve.line).toMatch(/draw$/);
-    await open(page, '/checkpoint/saved');
+    await open(page, '/home');
+    expect((await animationNames(page)).screen).toBe('screen-in');
+    await open(page, STEP);
     expect((await animationNames(page)).bar).toMatch(/fill-in$/);
   });
 
@@ -32,9 +31,9 @@ test.describe('motion', () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await open(page, '/curve');
-    expect(await animationNames(page)).toEqual({ screen: 'none', line: 'none', bar: null });
-    await open(page, '/checkpoint/saved');
+    await open(page, '/home');
+    expect(await animationNames(page)).toEqual({ screen: 'none', bar: null });
+    await open(page, STEP);
     expect((await animationNames(page)).bar).toBe('none');
     await open(page, '/home');
     const button = page.locator('[data-screen="Home"] main button').first();
@@ -64,18 +63,15 @@ test.describe('motion', () => {
 
   test('the end state of the animations is the static design', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await open(page, '/curve');
+    await open(page, '/home');
     await page.waitForTimeout(1200);
     const end = await page.evaluate(() => {
       const content = document.querySelector('[data-screen] > main > .content')!;
-      const line = document.querySelector('svg path.draw')!;
       return {
         opacity: getComputedStyle(content).opacity,
         transform: getComputedStyle(content).transform,
-        dash: getComputedStyle(line).strokeDasharray,
-        offset: getComputedStyle(line).strokeDashoffset,
       };
     });
-    expect(end).toEqual({ opacity: '1', transform: 'none', dash: 'none', offset: '0px' });
+    expect(end).toEqual({ opacity: '1', transform: 'none' });
   });
 });

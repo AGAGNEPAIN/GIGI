@@ -9,16 +9,16 @@ import {
   formatMonthYear,
   formatWeekdayDay,
 } from '../../../src/ui/format-date';
-import { fictionalBudget, fictionalBudgetWithoutProvision } from '../../../src/demo/fiction';
-import { balanceAt, dailyRate, validateBudgetData } from '../../../src/engine';
+import { fictionalBudget } from '../../../src/demo/fiction';
+import { livingNow, validateBudgetData } from '../../../src/engine';
 
 /** The ids of the screens listed in the flows. */
 const flowNodeIds = (): string[] => [...new Set(FLOWS.flatMap((f) => f.nodes.map((n) => n.id)))];
 
 describe('flow map', () => {
-  it('has exactly one entry for each of the 51 screens of the flows', () => {
+  it('has exactly one entry for each of the 44 screens of the flows', () => {
     const ids = flowNodeIds();
-    expect(ids).toHaveLength(51);
+    expect(ids).toHaveLength(44);
     expect(Object.keys(FLOW_MAP).sort()).toEqual([...ids].sort());
   });
   it('every path starts with a slash and names a known seed', () => {
@@ -55,13 +55,9 @@ describe('date formatting', () => {
 });
 
 describe('fictional data set', () => {
-  it('is valid, with a 33-per-day untracked rate and a low point of 655 on 27 Nov', () => {
+  it('is valid, with 2,590 left on 28 Nov until the pay of 28 Dec', () => {
     const d = fictionalBudget();
     expect(validateBudgetData(d)).toEqual([]);
-    expect(dailyRate(d).rate).toBe(3300);
-    expect(balanceAt(d, '2026-11-27')).toBe(65504);
-  });
-  it('the no-provision variant has no estimable rate', () => {
-    expect(dailyRate(fictionalBudgetWithoutProvision()).active).toBe(false);
+    expect(livingNow(d, '2026-11-28')).toMatchObject({ left: 259000, until: '2026-12-27' });
   });
 });

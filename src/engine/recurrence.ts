@@ -2,17 +2,15 @@ import {
   addDays,
   clampedDay,
   dayOfMonthOf,
-  diffDays,
   monthIndex,
   monthFromIndex,
   monthOf,
-  startOfMonth,
   type Day,
   type Month,
 } from './dates';
 import { sortCheckpoints } from './checkpoints';
 import { Money } from './money';
-import { daysInPeriod, periodEnd, periodOf, periodsBetween, periodStart } from './periods';
+import { periodEnd, periodOf, periodStart } from './periods';
 import type {
   AmountVersion,
   BudgetData,
@@ -38,8 +36,6 @@ const split = (total: number, n: number): number[] =>
   Money.fromMinorUnits(total)
     .allocate(Array(n).fill(1))
     .map((p) => p.minorUnits);
-const sumParts = (parts: number[], fromDay: number, toDay: number): number =>
-  parts.slice(fromDay - 1, toDay).reduce((a, b) => a + b, 0);
 
 function* monthsBetween(from: Day, to: Day): Generator<Month> {
   const last = monthIndex(monthOf(to));
@@ -49,45 +45,16 @@ function* monthsBetween(from: Day, to: Day): Generator<Month> {
 interface Source {
   schedule: Schedule;
   spread?: { installments: number };
-  variable: boolean;
 }
 
 interface Raw {
   month: Month;
-  date?: Day;
+  date: Day;
   amount: number;
-  envelope?: number;
-  fromDay?: number;
-  toDay?: number;
 }
 
-/**
- * Days (1-based, inclusive) of the budget period `month` on which a variable amount running from `start` to `end`
- * applies. The first of the calendar month that names the period is the reference: an amount that already runs that day
- * counts from the start of the period, one that ended before it does not count at all. So a budget starting on
- * January 1st is whole in January even when that period begins on December 29th.
- */
-function activeDays(
-  month: Month,
-  start: Day,
-  end: Day | undefined,
-  startDay: number,
-): [number, number] | undefined {
-  const reference = startOfMonth(month);
-  if (end !== undefined && end < reference) return undefined;
-  const first = periodStart(month, startDay);
-  const n = daysInPeriod(month, startDay);
-  const fromDay = start <= reference ? 1 : diffDays(first, start) + 1;
-  const toDay = end === undefined ? n : Math.min(n, diffDays(first, end) + 1);
-  return fromDay <= toDay ? [fromDay, toDay] : undefined;
-}
-
-/**
- * Raw occurrences (no nature) of a schedule within [from, to]. Invalid schedules yield nothing. Dated occurrences belong
- * to calendar months; a variable amount is a budget of the budget period (starting on `startDay`), the same whatever its
- * number of days.
- */
-function raw({ schedule, spread, variable }: Source, from: Day, to: Day, startDay: number): Raw[] {
+/** Raw occurrences (no nature) of a schedule within [from, to]. Invalid schedules yield nothing. */
+function raw({ schedule, spread }: Source, from: Day, to: Day): Raw[] {
   const out: Raw[] = [];
   const inWindow = (d: Day) =>
     d >= from &&
@@ -126,28 +93,6 @@ function raw({ schedule, spread, variable }: Source, from: Day, to: Day, startDa
     return out;
   const step =
     schedule.periodicity === 'every-n-months' ? schedule.n! : (STEP[schedule.periodicity] ?? 1);
-  if (variable) {
-    const firstPeriod = monthIndex(periodOf(schedule.start, startDay));
-    for (const m of periodsBetween(from, to, startDay)) {
-      const i = monthIndex(m) - firstPeriod;
-      if (i < 0 || i % step !== 0) continue;
-      const active = activeDays(m, schedule.start, schedule.end, startDay);
-      if (!active) continue;
-      const envelope = amountAt(schedule.versions, startOfMonth(m));
-      const n = daysInPeriod(m, startDay);
-      const [fromDay, toDay] = active;
-      if (fromDay === 1 && toDay === n) out.push({ month: m, amount: envelope });
-      else
-        out.push({
-          month: m,
-          amount: sumParts(split(envelope, n), fromDay, toDay),
-          envelope,
-          fromDay,
-          toDay,
-        });
-    }
-    return out;
-  }
   for (const m of monthsBetween(from, to)) {
     const i = monthIndex(m) - monthIndex(firstMonth);
     if (i < 0 || i % step !== 0) continue;
@@ -157,11 +102,7 @@ function raw({ schedule, spread, variable }: Source, from: Day, to: Day, startDa
   return out;
 }
 
-const sourceOf = (p: Item): Source => ({
-  schedule: p,
-  spread: p.spread,
-  variable: p.type === 'variable',
-});
+const sourceOf = (p: Item): Source => ({ schedule: p, spread: p.spread });
 
 /** Real amount entered for an item and a budget period, if any. */
 function actualOf(d: BudgetData, itemId: string, period: Month): number | undefined {
@@ -178,101 +119,54 @@ function actualOn(d: BudgetData, p: Item, date: Day): number | undefined {
   const period = periodOf(date, startDay);
   const actual = actualOf(d, p.id, period);
   if (actual === undefined) return undefined;
-  const dates = raw(
-    sourceOf(p),
-    periodStart(period, startDay),
-    periodEnd(period, startDay),
-    startDay,
-  ).map((o) => o.date);
+  const dates = raw(sourceOf(p), periodStart(period, startDay), periodEnd(period, startDay)).map(
+    (o) => o.date,
+  );
   return dates.length <= 1 ? actual : split(actual, dates.length)[dates.indexOf(date)];
 }
 
-/** Real amount entered for a variable item and a budget period, spread evenly over the days it is active in it. */
-function actualDays(d: BudgetData, p: Item, period: Month): Map<Day, number> | undefined {
-  const actual = actualOf(d, p.id, period);
-  if (actual === undefined) return undefined;
-  const startDay = d.budget.periodStartDay;
-  const from = periodStart(period, startDay);
-  const [o] = raw(sourceOf(p), from, periodEnd(period, startDay), startDay);
-  if (!o) return undefined;
-  const first = o.fromDay ?? 1;
-  const last = o.toDay ?? daysInPeriod(period, startDay);
-  const days = Array.from({ length: last - first + 1 }, (_, i) => addDays(from, first - 1 + i));
-  const parts = split(actual, days.length);
-  return new Map(days.map((day, i) => [day, parts[i]!]));
-}
-
 /**
- * All occurrences (items, incomes, reimbursements) within [from, to], on their planned dates. Variable items yield one
- * occurrence per budget period touched by the window (whole period amounts).
- * A real amount entered for a budget period replaces the planned one of a dated item; `dailyFlows` does it for a
- * variable item. The expected reimbursement stays the planned one.
+ * All occurrences (items, incomes, reimbursements) within [from, to], on their planned dates. Variable items (budgets
+ * of day-to-day spending, kept in the data of older budgets) are not counted: what is left to live on covers them.
+ * A real amount entered for a budget period replaces the planned one. The expected reimbursement stays the planned one.
  */
 export function plannedOccurrences(d: BudgetData, from: Day, to: Day): Occurrence[] {
   const out: Occurrence[] = [];
-  const startDay = d.budget.periodStartDay;
   for (const p of effectiveItems(d)) {
+    if (p.type === 'variable') continue;
     const nature: Nature = p.type === 'savings' ? 'savings' : 'expense';
     const adjusted = new Map(
       nature === 'savings' ? p.adjustments?.map((a) => [a.date, a.amount]) : [],
     );
-    for (const o of raw(sourceOf(p), from, to, startDay)) {
-      if (o.date !== undefined) o.amount = adjusted.get(o.date) ?? o.amount;
+    for (const o of raw(sourceOf(p), from, to)) {
+      const planned = adjusted.get(o.date) ?? o.amount;
       out.push({
         itemId: p.id,
         month: o.month,
         date: o.date,
-        amount: (o.date === undefined ? undefined : actualOn(d, p, o.date)) ?? o.amount,
+        amount: actualOn(d, p, o.date) ?? planned,
         nature,
-        envelope: o.envelope,
-        fromDay: o.fromDay,
-        toDay: o.toDay,
       });
       const s = p.sharing;
       // Savings are not shared expenses: no reimbursement.
       if (!s || nature === 'savings' || s.rateBp <= 0 || s.rateBp > 10000) continue;
+      if (o.date < s.start || (s.end !== undefined && o.date > s.end)) continue;
       // My share first (it gets any leftover cent), so the expected reimbursement stays prudent.
-      const theirs = (amount: number) =>
-        Money.fromMinorUnits(amount).allocate([10000 - s.rateBp, s.rateBp])[1]!.minorUnits;
-      if (o.date !== undefined) {
-        if (o.date < s.start || (s.end !== undefined && o.date > s.end)) continue;
-        const r = theirs(o.amount);
-        if (r > 0)
-          out.push({
-            itemId: p.id,
-            month: o.month,
-            date: o.date,
-            amount: r,
-            nature: 'reimbursement',
-          });
-        continue;
-      }
-      // Variable: the reimbursement covers only the days that are both active and shared.
-      const n = daysInPeriod(o.month, startDay);
-      const shared = activeDays(o.month, s.start, s.end, startDay);
-      if (!shared) continue;
-      const fromDay = Math.max(o.fromDay ?? 1, shared[0]);
-      const toDay = Math.min(o.toDay ?? n, shared[1]);
-      if (fromDay > toDay) continue;
-      const envelope = theirs(o.envelope ?? o.amount);
-      const amount = sumParts(split(envelope, n), fromDay, toDay);
-      if (amount > 0)
+      const theirs = Money.fromMinorUnits(planned).allocate([10000 - s.rateBp, s.rateBp])[1]!
+        .minorUnits;
+      if (theirs > 0)
         out.push({
           itemId: p.id,
           month: o.month,
-          amount,
+          date: o.date,
+          amount: theirs,
           nature: 'reimbursement',
-          envelope,
-          fromDay,
-          toDay,
         });
     }
   }
-  for (const r of d.incomes) {
-    for (const o of raw({ schedule: r, variable: false }, from, to, startDay)) {
-      out.push({ itemId: r.id, month: o.month, date: o.date, amount: o.amount, nature: 'income' });
-    }
-  }
+  for (const r of d.incomes)
+    for (const o of raw({ schedule: r }, from, to))
+      out.push({ itemId: r.id, ...o, nature: 'income' });
   return out;
 }
 
@@ -314,12 +208,11 @@ export function occurrencesBetween(d: BudgetData, from: Day, to: Day): Occurrenc
   const moved = movedOperations(d);
   const planned = plannedOccurrences(d, from, to);
   if (moved.size === 0) return planned;
-  const out = planned.filter((o) => o.date === undefined || !moved.has(movedKey(o.itemId, o.date)));
+  const out = planned.filter((o) => !moved.has(movedKey(o.itemId, o.date)));
   for (const { itemId, due, date } of moved.values()) {
     if (date < from || date > to) continue;
     for (const o of plannedOccurrences(d, due, due))
-      if (o.itemId === itemId && o.date !== undefined)
-        out.push({ ...o, month: monthOf(date), date, due });
+      if (o.itemId === itemId) out.push({ ...o, month: monthOf(date), date, due });
   }
   return out;
 }
@@ -341,43 +234,18 @@ export interface DailyFlow {
   nature: Nature;
 }
 
-const sign = (n: Nature) => (n === 'income' || n === 'reimbursement' ? 1 : -1);
+/** 1 when the money comes in, -1 when it goes out. */
+export const signOf = (n: Nature): 1 | -1 => (n === 'income' || n === 'reimbursement' ? 1 : -1);
 
-/** Daily flows in (after, until]; variable amounts are spread evenly over the days of their budget period. */
+/** Dated flows in (after, until]. */
 export function dailyFlows(d: BudgetData, after: Day, until: Day): DailyFlow[] {
   const from = addDays(after, 1);
   if (from > until) return [];
-  const out: DailyFlow[] = [];
-  const startDay = d.budget.periodStartDay;
-  const withActual = new Map(
-    effectiveItems(d)
-      .filter((p) => p.type === 'variable' && d.actuals.some((a) => a.itemId === p.id))
-      .map((p) => [p.id, { item: p, periods: new Map<Month, Map<Day, number> | undefined>() }]),
-  );
-  const actualPart = (itemId: string, day: Day): number | undefined => {
-    const own = withActual.get(itemId);
-    if (!own) return undefined;
-    const period = periodOf(day, d.budget.periodStartDay);
-    if (!own.periods.has(period)) own.periods.set(period, actualDays(d, own.item, period));
-    return own.periods.get(period)?.get(day);
-  };
-  for (const o of occurrencesBetween(d, from, until)) {
-    if (o.date !== undefined) {
-      out.push({ date: o.date, amount: sign(o.nature) * o.amount, nature: o.nature });
-      continue;
-    }
-    const start = periodStart(o.month, startDay);
-    const n = daysInPeriod(o.month, startDay);
-    const parts = split(o.envelope ?? o.amount, n);
-    const first = Math.max(diffDays(start, from) + 1, o.fromDay ?? 1);
-    const last = Math.min(diffDays(start, until) + 1, o.toDay ?? n);
-    for (let k = first; k <= last; k++) {
-      const date = addDays(start, k - 1);
-      const actual = o.nature === 'expense' ? actualPart(o.itemId, date) : undefined;
-      out.push({ date, amount: sign(o.nature) * (actual ?? parts[k - 1]!), nature: o.nature });
-    }
-  }
-  return out;
+  return occurrencesBetween(d, from, until).map((o) => ({
+    date: o.date,
+    amount: signOf(o.nature) * o.amount,
+    nature: o.nature,
+  }));
 }
 
 /** Totals of the flows in (after, until] (lower bound excluded, upper bound included). */

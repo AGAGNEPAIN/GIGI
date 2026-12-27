@@ -59,8 +59,8 @@ test.describe('a complete first run', () => {
     await expect(page.locator('[data-screen="OnboardingBalance"]')).toBeVisible();
     const bar = page.getByRole('progressbar');
     await expect(bar).toHaveAttribute('aria-valuenow', '1');
-    await expect(bar).toHaveAttribute('aria-valuemax', '6');
-    await expect(page.getByText('Étape 1 sur 6')).toBeVisible();
+    await expect(bar).toHaveAttribute('aria-valuemax', '5');
+    await expect(page.getByText('Étape 1 sur 5')).toBeVisible();
     await expect(page.getByRole('button', { name: /^EUR · Français$/ })).toBeVisible();
     await expect(next(page)).toBeDisabled();
     await page.getByLabel('Solde du compte').fill('1200');
@@ -68,7 +68,7 @@ test.describe('a complete first run', () => {
 
     // Step 2: incomes (required); the month starts on the salary day when asked
     await expect(page.locator('[data-screen="OnboardingIncome"]')).toBeVisible();
-    await expect(page.getByText('Étape 2 sur 6')).toBeVisible();
+    await expect(page.getByText('Étape 2 sur 5')).toBeVisible();
     await expect(next(page)).toBeDisabled();
     await expect(page.getByRole('checkbox', { name: /Mon mois commence le jour/ })).toHaveCount(0);
     await page.getByRole('button', { name: '+ Ajouter un revenu' }).click();
@@ -87,7 +87,7 @@ test.describe('a complete first run', () => {
 
     // Step 3: fixed charges, a running total
     await expect(page.locator('[data-screen="OnboardingFixedCharges"]')).toBeVisible();
-    await expect(page.getByText('Étape 3 sur 6')).toBeVisible();
+    await expect(page.getByText('Étape 3 sur 5')).toBeVisible();
     await expect(page.getByText('Total des charges fixes')).toBeVisible();
     for (const [label, amount, day] of [
       ['Loyer ou crédit', '800', '5'],
@@ -111,15 +111,9 @@ test.describe('a complete first run', () => {
     await expect(page.locator('.total').first()).toContainText('940 €');
     await next(page).click();
 
-    // Step 4: the living envelope, one amount
-    await expect(page.locator('[data-screen="OnboardingProvision"]')).toBeVisible();
-    await expect(page.getByText('Étape 4 sur 6')).toBeVisible();
-    await page.getByLabel('Vie courante par mois').fill('900');
-    await next(page).click();
-
-    // Step 5: review, with the annex screens listed under "Compléter plus tard"
+    // Step 4: review, with the annex screens listed under "Compléter plus tard"
     await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
-    await expect(page.getByText('Étape 5 sur 6')).toBeVisible();
+    await expect(page.getByText('Étape 4 sur 5')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Compléter plus tard' })).toBeVisible();
     await expect(page.getByText('Solde de départ')).toBeVisible();
     await expect(page.getByText(/^1\s200\s€$/)).toBeVisible();
@@ -137,8 +131,6 @@ test.describe('a complete first run', () => {
       dayOfMonth: 28,
     });
     expect(budget!.data.budget.periodStartDay).toBe(28);
-    // The envelope is a single amount on the budget, not a variable item.
-    expect(budget!.data.budget.untrackedMonthly).toBe(90000);
     const labels = budget!.data.items.map((i) => i.label).sort();
     expect(labels).toEqual(['Cantine', 'Loyer ou crédit', 'Électricité'].sort());
     expect(budget!.data.checkpoints).toEqual([
@@ -212,21 +204,6 @@ test.describe('validation', () => {
     await dlg.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByText('1 200 € · le 1er · annuel')).toBeVisible();
     await expect(page.locator('.total').first()).toContainText('100 €');
-  });
-
-  test('the earlier balance must be at least 30 days old', async ({ page }) => {
-    await open(page, 'onboarding-full', '/onboarding/provision');
-    await expect(next(page)).toBeEnabled();
-    await expect(page.getByText('Dépenses non suivies estimées')).toBeVisible();
-    await expect(page.getByText(/33\s€ par jour/)).toBeVisible();
-    await page.getByRole('button', { name: /^Date/ }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Mois suivant' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: '20', exact: true }).click();
-    await expect(next(page)).toBeDisabled();
-    await expect(
-      page.getByText('La date doit être d’au moins 30 jours avant aujourd’hui.'),
-    ).toBeVisible();
-    await expect(page.getByText('Dépenses non suivies estimées')).toHaveCount(0);
   });
 
   test('an end date cannot be before this month', async ({ page }) => {
@@ -333,23 +310,23 @@ test.describe('sharing', () => {
   test('shares items, names the person and shows my part', async ({ page }) => {
     await open(page, 'onboarding-full', '/onboarding/sharing');
     await expect(
-      page.getByText('Soit 400 € de loyer et 125 € de courses par mois pour vous.'),
+      page.getByText(/^Soit 400\s€ de loyer et 45\s€ d.électricité par mois pour vous\.$/),
     ).toBeVisible();
-    await page.getByRole('button', { name: /^Courses/ }).click();
+    await page.getByRole('button', { name: /^Électricité/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Ma part : 25 %' }).click();
-    await expect(page.getByText(/Soit 400\s€ de loyer et 62,50\s€ de courses/)).toBeVisible();
-    await page.getByRole('button', { name: /^Courses/ }).click();
+    await expect(page.getByText(/Soit 400\s€ de loyer et 22,50\s€ d.électricité/)).toBeVisible();
+    await page.getByRole('button', { name: /^Électricité/ }).click();
     await page
       .getByRole('dialog')
       .getByRole('button', { name: 'Ne plus partager ce poste' })
       .click();
-    await expect(page.getByRole('button', { name: /^Courses/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Électricité/ })).toHaveCount(0);
     await page.getByRole('button', { name: '+ Partager un autre poste' }).click();
     await page
       .getByRole('dialog')
-      .getByRole('button', { name: /Électricité/ })
+      .getByRole('button', { name: /Internet/ })
       .click();
-    await expect(page.getByRole('button', { name: /^Électricité/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Internet/ })).toBeVisible();
   });
 
   test('a shared item needs the persons name', async ({ page }) => {
@@ -447,9 +424,9 @@ test.describe('resuming a draft saved by the long funnel', () => {
   for (const [step, label, screen] of [
     ['language', 'Reprendre à l’étape 1', 'OnboardingBalance'],
     ['month-start', 'Reprendre à l’étape 3', 'OnboardingFixedCharges'],
-    ['variable', 'Reprendre à l’étape 4', 'OnboardingProvision'],
-    ['sharing', 'Reprendre à l’étape 4', 'OnboardingProvision'],
-    ['reminder', 'Reprendre à l’étape 5', 'OnboardingReview'],
+    ['variable', 'Reprendre à l’étape 4', 'OnboardingReview'],
+    ['provision', 'Reprendre à l’étape 4', 'OnboardingReview'],
+    ['reminder', 'Reprendre à l’étape 4', 'OnboardingReview'],
   ] as const) {
     test(`a draft stopped at "${step}" resumes on the next step of the funnel`, async ({
       page,
@@ -478,7 +455,7 @@ test.describe('annex screens, opened from the review', () => {
       await expect(page.locator(`[data-screen="${screen}"]`)).toBeVisible();
       // No step number and no way to skip: the screen says where it goes back to.
       await expect(page.getByText('Retour à la vérification')).toBeVisible();
-      await expect(page.getByText(/Étape \d sur 6/)).toHaveCount(0);
+      await expect(page.getByText(/Étape \d sur 5/)).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Passer cette étape' })).toHaveCount(0);
       await expect(page.getByRole('progressbar')).toHaveCount(0);
       await page.getByRole('button', { name: 'Retour' }).click();
@@ -494,39 +471,6 @@ test.describe('annex screens, opened from the review', () => {
     await next(page).click();
     await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
     expect((await stored<{ step: string }>(page, 'draft'))!.step).toBe('review');
-  });
-});
-
-test.describe('the living envelope step', () => {
-  test('"Je ne sais pas encore" goes on without an envelope', async ({ page }) => {
-    await open(page, 'draft-partial', '/onboarding/provision', '&storage=local');
-    await expect(page.getByText('Étape 4 sur 6')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Passer cette étape' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Je ne sais pas encore' }).click();
-    await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
-    await page.getByRole('button', { name: 'Voir mon budget' }).click();
-    await expect(page).toHaveURL(/#\/home$/);
-    const { data } = (await stored<StoredBudget>(page, 'budget'))!;
-    expect(data.budget.untrackedMonthly).toBeUndefined();
-    expect(data.checkpoints.map((c) => c.id)).toEqual(['cp-start']);
-  });
-
-  test('an amount is kept, and the earlier balance only suggests one', async ({ page }) => {
-    await open(page, 'draft-partial', '/onboarding/provision', '&storage=local');
-    const field = page.getByLabel('Vie courante par mois');
-    await expect(field).toHaveValue('');
-    await page.getByRole('button', { name: 'Estimer à partir d’un ancien solde' }).click();
-    await page.getByLabel('Solde à cette date').fill('2000');
-    // Nothing is filled in without a tap.
-    await expect(field).toHaveValue('');
-    await page.getByRole('button', { name: /^Utiliser .* par mois/ }).click();
-    await expect(field).not.toHaveValue('');
-    await field.fill('750');
-    await next(page).click();
-    await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
-    await page.getByRole('button', { name: 'Voir mon budget' }).click();
-    const { data } = (await stored<StoredBudget>(page, 'budget'))!;
-    expect(data.budget.untrackedMonthly).toBe(75000);
   });
 });
 
@@ -621,12 +565,11 @@ test.describe('phone services', () => {
   });
 });
 
-test.describe('estimation of untracked spending', () => {
-  test('the review shows the rate worked out from the earlier balance', async ({ page }) => {
+test.describe('what is left to live on', () => {
+  test('the review shows it until the next income', async ({ page }) => {
     await open(page, 'onboarding-full', '/onboarding/review');
-    await expect(page.getByText(/33\s€ \/ jour/)).toBeVisible();
+    await expect(page.getByText('Pour vivre jusqu’au 28 déc.')).toBeVisible();
     await expect(page.getByText('Aucun mois à risque dans les 12 prochains mois')).toBeVisible();
-    await expect(page.getByText(/Sans solde d’il y a un mois/)).toHaveCount(0);
   });
 });
 
@@ -634,7 +577,7 @@ test.describe('review: coherence warnings never block', () => {
   test('no charge: a warning, and the budget can still be created', async ({ page }) => {
     await open(page, 'draft-partial', '/onboarding/review');
     await expect(
-      page.getByText('Aucune charge saisie : le solde prévu sera trop optimiste.'),
+      page.getByText('Aucune charge saisie : ce qu’il vous reste pour vivre sera surestimé.'),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Voir mon budget' })).toBeEnabled();
   });
@@ -648,13 +591,12 @@ test.describe('review: coherence warnings never block', () => {
     await dlg.getByLabel('Montant').fill('3000');
     await dlg.getByRole('button', { name: 'Enregistrer' }).click();
     await next(page).click();
-    await page.getByRole('button', { name: 'Je ne sais pas encore' }).click();
     await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
     await expect(
       page.getByText(/Vos charges \(3\s000\s€\) dépassent vos revenus \(2\s400\s€\)/),
     ).toBeVisible();
     await expect(
-      page.getByText(/mois à risque dans les 12 prochains mois\. Point le plus bas : −/),
+      page.getByText(/mois à risque dans les 12 prochains mois : il manque/),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Voir mon budget' })).toBeEnabled();
     // The warning leads back to the step that can fix it.
@@ -688,7 +630,7 @@ test.describe('review: coherence warnings never block', () => {
 });
 
 test.describe('the saved budget', () => {
-  test('carries what was answered: loan end, spread, sharing, earlier checkpoint, currency', async ({
+  test('carries what was answered: loan end, spread, sharing, balance, currency', async ({
     page,
   }) => {
     await open(page, 'onboarding-full', '/onboarding/review', '&storage=local');
@@ -706,8 +648,7 @@ test.describe('the saved budget', () => {
       person: 'Alex',
       rateBp: 5000,
     });
-    expect(data.items.find((i) => i.id === 'groceries')!.dayOfMonth).toBeUndefined();
-    expect(data.checkpoints.map((c) => c.id).sort()).toEqual(['cp-earlier', 'cp-start']);
+    expect(data.checkpoints.map((c) => c.id)).toEqual(['cp-start']);
     expect(await stored(page, 'draft')).toBeUndefined();
     const settings = await stored<{ reminderDay?: number; language: string }>(page, 'settings');
     expect(settings).toMatchObject({ reminderDay: 28, language: 'fr' });
@@ -823,18 +764,6 @@ test.describe('review findings', () => {
     );
     expect(draft!.step).toBe('fixed-charges');
     expect(draft!.state.charges.every((c) => !c.needsDay)).toBe(true);
-  });
-
-  test('"Je ne sais pas encore" discards a partial earlier balance and keeps the review open', async ({
-    page,
-  }) => {
-    await open(page, 'onboarding-full', '/onboarding/provision', '&storage=local');
-    await page.getByLabel('Solde à cette date').fill('abc');
-    await page.getByRole('button', { name: 'Je ne sais pas encore' }).click();
-    await expect(page.locator('[data-screen="OnboardingReview"]')).toBeVisible();
-    await page.getByRole('button', { name: 'Voir mon budget' }).click();
-    const { data } = (await stored<StoredBudget>(page, 'budget'))!;
-    expect(data.checkpoints.map((c) => c.id)).toEqual(['cp-start']);
   });
 
   test('an amount above the cap is refused in the entry sheet', async ({ page }) => {

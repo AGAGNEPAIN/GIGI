@@ -4,6 +4,7 @@
   import { formatAmount } from '../../format';
   import { formatDay } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
+  import { incomeWordKey } from './income';
   import type { Suggestion } from './simulate-model';
 
   interface Props {
@@ -13,18 +14,17 @@
   let { suggestions, currency }: Props = $props();
 
   function title(s: Suggestion): string {
-    return s.kind === 'spread'
-      ? t('hcs.advice.spread', { count: s.installments ?? 0 })
-      : t('hcs.advice.later', { date: formatDay(s.date ?? '') });
+    if (s.kind === 'spread') return t('hcs.advice.spread', { count: s.installments ?? 0 });
+    const date = formatDay(s.date ?? '');
+    return s.pay
+      ? t('hcs.advice.pay', { income: t(incomeWordKey(s.pay.type)), date })
+      : t('hcs.advice.later', { date });
   }
   function sub(s: Suggestion): string {
-    const base =
-      s.kind === 'spread'
-        ? t(s.approximate ? 'hcs.advice.spreadSubApprox' : 'hcs.advice.spreadSub', {
-            amount: formatAmount(s.installmentAmount ?? 0, currency),
-          })
-        : t('hcs.advice.laterSub');
-    return s.verdict === 'tight' ? `${base} · ${t('hcs.advice.tightNote')}` : base;
+    if (s.kind === 'later') return t('hcs.advice.laterSub');
+    return t(s.approximate ? 'hcs.advice.spreadSubApprox' : 'hcs.advice.spreadSub', {
+      amount: formatAmount(s.installmentAmount ?? 0, currency),
+    });
   }
 </script>
 

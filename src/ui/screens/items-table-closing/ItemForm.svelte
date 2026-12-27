@@ -23,14 +23,13 @@
   import TypePicker from './TypePicker.svelte';
   import {
     actualFor,
-    balanceOnDay,
     buildItem,
     checkData,
     deleteItem,
     effectiveVersions,
     historyView,
     isMonthClosed,
-    lastMonthReal,
+    leftOnDay,
     myShareAmount,
     newItemId,
     newValues,
@@ -62,7 +61,7 @@
 
   const app = getApp();
   const locale = 'fr-FR';
-  const TYPES: ItemType[] = ['recurring', 'one-off', 'variable', 'savings'];
+  const TYPES: ItemType[] = ['recurring', 'one-off', 'savings'];
 
   // What this screen shows is decided once, when it opens (the route says which item or which type).
   const isNew = router.path === '/items/new' || router.path.startsWith('/items/new/');
@@ -70,7 +69,9 @@
   const routeType: ItemType = TYPES.includes(lastSegment) ? lastSegment : 'recurring';
   const original: StoredItem | undefined =
     !isNew && app.data
-      ? (app.data.items.find((i) => i.id === secondSegment()) as StoredItem | undefined)
+      ? // Variable items of older versions are kept in the data but no longer shown.
+        (app.data.items.find((i) => i.id === secondSegment() && i.type !== 'variable') as
+          StoredItem | undefined)
       : undefined;
   const month = isValidMonth(router.query.month) ? router.query.month : undefined;
   const data = app.data;
@@ -164,13 +165,8 @@
     return historyView(amount === undefined ? v.versions : effectiveVersions(v, amountFrom));
   });
 
-  const balanceNote = $derived(
-    v.type === 'one-off' && data ? balanceOnDay(data, original?.id, v.start) : undefined,
-  );
-  const lastReal = $derived(
-    v.type === 'variable' && original && data
-      ? lastMonthReal(data, original.id, app.today)
-      : undefined,
+  const leftNote = $derived(
+    v.type === 'one-off' && data ? leftOnDay(data, original?.id, v.start, app.today) : undefined,
   );
 
   const goal = $derived(v.goalText.trim() === '' ? undefined : parseMoney(v.goalText));
@@ -263,11 +259,9 @@
   const fmt = (units: number) => formatAmount(units, currency, locale);
   const day = (d: string) => dayWithYearPlain(d, locale);
 
-  // The mockups show only the options of each type that matter at first sight; the others (spreading, sharing for
-  // a variable or one-off item, changing the amount from a date, deleting) are in the options sheet.
-  const hasOptions = $derived(
-    original !== undefined || v.type === 'one-off' || v.type === 'variable',
-  );
+  // The mockups show only the options of each type that matter at first sight; the others (spreading, sharing
+  // a one-off item, changing the amount from a date, deleting) are in the options sheet.
+  const hasOptions = $derived(original !== undefined || v.type === 'one-off');
   const sharedInline = $derived(v.type === 'recurring' || v.shared);
   const removable = $derived(
     history.length > 1 ? history.filter((entry) => entry !== history[history.length - 1]) : [],
@@ -318,31 +312,16 @@
       </div>
 
       <div class="pair">
-        <AmountBox
-          label={v.type === 'variable'
-            ? mt('form.budget')
-            : v.type === 'savings' && v.adjustable
-              ? mt('form.amountDefault')
-              : mt('form.amount')}
-          currencySymbol={symbol}
-          bind:value={v.amountText}
+        <AmountBox label={mt('form.amount')} currencySymbol={symbol} bind:value={v.amountText} />
+        <ItemPicker
+          label={mt('form.periodicity')}
+          value={periodicityLabel}
+          line={32}
+          onclick={() => (periodicityOpen = true)}
         />
-        {#if v.type === 'variable'}
-          <div class="fixed">
-            <span class="fixed-label">{mt('form.periodicity')}</span>
-            <span class="fixed-value">{mt('form.periodicity.monthly')}</span>
-          </div>
-        {:else}
-          <ItemPicker
-            label={mt('form.periodicity')}
-            value={periodicityLabel}
-            line={32}
-            onclick={() => (periodicityOpen = true)}
-          />
-        {/if}
       </div>
 
-      {#if v.periodicity === 'every-n-months' && v.type !== 'variable'}
+      {#if v.periodicity === 'every-n-months'}
         <Field label={mt('form.everyN')} inputmode="numeric" bind:value={v.everyNText} />
       {/if}
 
@@ -369,9 +348,9 @@
           {mt('form.oneOffNote', {
             date: dayAndMonthLong(v.start, locale, mt('form.firstOfMonth')),
           })}
-          {#if balanceNote !== undefined}
-            {mt('form.oneOffBalance')}
-            <span class="mark"><Amount units={balanceNote} {currency} {negativeWord} /></span>
+          {#if leftNote !== undefined}
+            {mt('form.oneOffLeft')}
+            <span class="mark"><Amount units={leftNote} {currency} {negativeWord} /></span>
           {/if}
         </div>
         {#if v.spreadOn}
@@ -405,16 +384,6 @@
         </div>
       {/if}
 
-      {#if v.type === 'variable'}
-        <div class="note lilac">{mt('form.variableNote')}</div>
-        {#if lastReal !== undefined}
-          <div class="lastreal">
-            <span>{mt('form.lastMonthReal')}</span>
-            <span class="value"><Amount units={lastReal} {currency} {negativeWord} /></span>
-          </div>
-        {/if}
-      {/if}
-
       {#if v.type === 'savings'}
         <AmountBox label={mt('form.goal')} currencySymbol={symbol} bind:value={v.goalText} />
         {#if plan && goal}
@@ -440,12 +409,6 @@
         {:else}
           <div class="note mint">{mt('form.savingsNote')}</div>
         {/if}
-        <div class="card">
-          <Toggle label={mt('form.adjustable')} bind:checked={v.adjustable} />
-        </div>
-        <div class="hint">
-          {mt(v.adjustable ? 'form.adjustableOn' : 'form.adjustableOff')}
-        </div>
       {/if}
 
       {#if v.type !== 'savings' && sharedInline}
@@ -559,7 +522,7 @@
         {#if v.type === 'one-off'}
           <div class="card"><Toggle label={mt('form.spread')} bind:checked={v.spreadOn} /></div>
         {/if}
-        {#if v.type === 'variable' || v.type === 'one-off'}
+        {#if v.type === 'one-off'}
           <div class="card"><Toggle label={mt('form.shared')} bind:checked={v.shared} /></div>
         {/if}
         {#if v.type !== 'savings' && v.shared}
@@ -786,24 +749,6 @@
     font-weight: 700;
     padding: 0 2px;
   }
-  .fixed {
-    background: var(--card);
-    border: var(--border);
-    border-radius: 1rem;
-    padding: 0.375rem 0.875rem;
-    display: flex;
-    flex-direction: column;
-  }
-  .fixed-label {
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--text-secondary);
-  }
-  .fixed-value {
-    font-size: 1.0625rem;
-    font-weight: 700;
-    line-height: 2rem;
-  }
   .dayrow {
     min-height: 3.5rem;
     background: var(--card);
@@ -849,9 +794,6 @@
   }
   .note.salmon {
     background: var(--coral-light);
-  }
-  .note.lilac {
-    background: var(--violet-light);
   }
   .note.mint {
     background: var(--mint);
@@ -916,19 +858,6 @@
     font-weight: 500;
     color: var(--text-secondary);
     font-size: 0.9375rem;
-  }
-  .lastreal {
-    background: var(--card);
-    border: var(--border);
-    border-radius: 1rem;
-    padding: 0.625rem 0.875rem;
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-  .lastreal .value {
-    font-weight: 700;
   }
   .goal {
     background: var(--mint);

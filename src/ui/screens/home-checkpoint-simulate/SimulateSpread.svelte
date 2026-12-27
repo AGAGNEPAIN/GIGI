@@ -3,14 +3,13 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
-  import { Button, Card, Verdict } from '../../components';
+  import { Button, Card } from '../../components';
   import Amount from '../../components/Amount.svelte';
-  import { amountForScreenReader, formatAmount } from '../../format';
+  import { formatAmount } from '../../format';
   import { formatDay } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import BackLink from './BackLink.svelte';
-  import { wholeUnits } from './money-text';
-  import SimChart from './SimChart.svelte';
+  import SimResult from './SimResult.svelte';
   import Suggestions from './Suggestions.svelte';
   import {
     installmentPlan,
@@ -35,30 +34,13 @@
   let installments = $state<number>(parseQueryInstallments(query.installments));
 
   const input = $derived({ amount, date, mode: 'spread' as const, installments });
-  const outcome = $derived(data ? simulateOutcome(data, input) : undefined);
+  const outcome = $derived(data ? simulateOutcome(data, input, app.today) : undefined);
   const view = $derived(outcome?.kind === 'ready' ? outcome.view : undefined);
-  const suggestions = $derived(data ? simulateSuggestions(data, input, '/simulate/spread') : []);
+  const suggestions = $derived(
+    data ? simulateSuggestions(data, input, app.today, '/simulate/spread') : [],
+  );
   const choices = $derived(installmentChoices(installments));
   const plan = $derived(amount !== undefined ? installmentPlan(amount, installments) : undefined);
-  const lowWhole = $derived(view ? wholeUnits(view.low.balance, currency.exponent) : 0);
-  const title = $derived(
-    view
-      ? view.verdict === 'yes'
-        ? t('hcs.sim.yes')
-        : view.verdict === 'tight'
-          ? t('hcs.sim.tight')
-          : t('hcs.sim.no')
-      : '',
-  );
-  const curveLabel = $derived(
-    view
-      ? t('hcs.spread.curveLabel', {
-          count: installments,
-          amount: amountForScreenReader(lowWhole, currency, negativeWord),
-          date: formatDay(view.low.date),
-        })
-      : '',
-  );
 
   function backToSimulate() {
     router.go(simulateLink({ amount, date, mode: 'once' }));
@@ -124,49 +106,12 @@
       </div>
     </Card>
 
-    <div class="verdict">
-      <Verdict verdict={view.verdict} {title}>
-        {t('hcs.sim.lowest')}
-        <strong><Amount units={lowWhole} {currency} {negativeWord} /></strong>
-        {t('hcs.onDay', { date: formatDay(view.low.date) })}
-      </Verdict>
-    </div>
-
     {#if view.moved}
       <p class="basis">{t('hcs.sim.movedTo', { date: formatDay(view.effectiveDate) })}</p>
     {/if}
 
-    <SimChart
-      {view}
-      {currency}
-      label={curveLabel}
-      withLabel={t('hcs.sim.legendWithSpread')}
-      spread
-    />
-
-    {#if view.verdict === 'no' && view.suggestedDate}
-      <p class="basis">
-        {t('hcs.sim.passesFrom')} <mark>{formatDay(view.suggestedDate)}</mark>
-      </p>
-    {:else if view.verdict === 'no'}
-      <p class="basis">{t('hcs.sim.neverPasses', { date: formatDay(view.horizonEnd) })}</p>
-    {/if}
-
+    <SimResult {view} {currency} mode="spread" />
     <Suggestions {suggestions} {currency} />
-
-    {#if view.savingsCut > 0}
-      <p class="basis">
-        {t('hcs.sim.savingsCut', { amount: formatAmount(view.savingsCut, currency) })}
-      </p>
-    {/if}
-    {#if view.provision !== 'active'}
-      <p class="basis">
-        <b>{t('hcs.sim.unreliable.title')}</b>
-        {view.provision === 'disabled'
-          ? t('hcs.sim.unreliable.disabled')
-          : t('hcs.sim.unreliable.body')}
-      </p>
-    {/if}
   {:else if amount !== undefined && outcome?.kind === 'out-of-range'}
     <p class="basis" role="alert">
       {t('hcs.sim.outOfRange', { date: formatDay(outcome.lastDay) })}
@@ -244,24 +189,12 @@
     font-size: 1.375rem;
     font-weight: 700;
   }
-  /* This screen's mockup sets "Oui, mais juste" in 30 px, not the 32 px of the simulation screen. */
-  .verdict :global(.tight .title) {
-    font-size: 1.875rem;
-    letter-spacing: -0.02em;
-  }
   .basis {
     margin: 0;
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--text-secondary);
     padding: 0 2px;
-  }
-  mark {
-    background: var(--yellow);
-    color: var(--on-accent);
-    font-weight: 700;
-    border-radius: 4px;
-    padding: 0 4px;
   }
   /* 14 px under the button: the frame's footer adds 12. */
   .add {

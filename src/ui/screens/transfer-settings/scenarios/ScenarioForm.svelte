@@ -27,7 +27,7 @@
   import {
     buildScenario,
     currentAmount,
-    formLowPoint,
+    formLiving,
     periodKey,
     removeChange,
     scenarioFormValues,
@@ -53,9 +53,11 @@
 
   const data = $derived(app.data);
   const items = $derived(data?.items ?? []);
+  // Variable items, kept from older versions, count nowhere.
+  const choices = $derived(items.filter((p) => p.type !== 'variable'));
   const currency = $derived(data?.budget.currency ?? EUR);
   const errors = $derived(validateScenarioForm(form));
-  const lowPoint = $derived(data ? formLowPoint(data, form) : undefined);
+  const living = $derived(data ? formLiving(data, form, app.today) : undefined);
   const labelOf = (id: string) => items.find((p) => p.id === id)?.label ?? id;
 
   // The "change an amount or a date" sheet: pick an item, type its new amount, say from when.
@@ -138,7 +140,7 @@
 
   <h2 class="group">{m('scenarios.form.changes')}</h2>
   <Card radius={22} padding="0">
-    {#each items as p, i (p.id)}
+    {#each choices as p, i (p.id)}
       <CheckItem
         first={i === 0}
         label={m('scenarios.form.remove', { label: p.label })}
@@ -168,12 +170,12 @@
 
   <Card radius={22} shadow={0} padding="0 1rem">
     <div class="low">
-      <span>{m('scenarios.form.lowPoint')}</span>
-      <span class="low-value" data-testid="form-low-point">
-        {#if lowPoint === undefined}
-          {m('scenarios.noLowPoint')}
+      <span>{m('scenarios.form.living')}</span>
+      <span class="low-value" data-testid="form-living">
+        {#if living === undefined}
+          {m('scenarios.noLiving')}
         {:else}
-          <Amount units={lowPoint} {currency} negativeWord={m('common.negativeWord')} />
+          <Amount units={living} {currency} negativeWord={m('common.negativeWord')} />
         {/if}
       </span>
     </div>
@@ -204,7 +206,7 @@
   }}
 >
   <div class="pick" role="group" aria-label={m('scenarios.change.item')}>
-    {#each items as p (p.id)}
+    {#each choices as p (p.id)}
       <button
         type="button"
         aria-pressed={changeItem === p.id}

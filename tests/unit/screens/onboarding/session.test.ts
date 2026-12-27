@@ -99,9 +99,12 @@ describe('onboarding session', () => {
   });
   it('skip discards the answers of the step before moving on', async () => {
     const { session } = make();
-    session.change((s) => ({ ...s, earlier: { amount: 5, date: '2026-11-27' } }));
-    await session.skip('provision');
-    expect(session.state.earlier).toBeNull();
+    session.change((s) => ({
+      ...s,
+      sharing: { enabled: true, person: 'Alex', shares: [{ itemId: 'rent', otherRateBp: 5000 }] },
+    }));
+    await session.skip('sharing');
+    expect(session.state.sharing).toMatchObject({ enabled: false, shares: [] });
   });
   const lockSetup = {
     pin: { salt: 'c2FsdA==', hash: 'aGFzaA==', iterations: 210000 },

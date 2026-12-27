@@ -53,12 +53,6 @@ const SCREENS: { name: string; screen: string; seed: string; path: string }[] = 
     path: '/onboarding/sharing',
   },
   {
-    name: 'living envelope',
-    screen: 'OnboardingProvision',
-    seed: 'onboarding-full',
-    path: '/onboarding/provision',
-  },
-  {
     name: 'reminder',
     screen: 'OnboardingReminder',
     seed: 'onboarding-full',
@@ -69,12 +63,6 @@ const SCREENS: { name: string; screen: string; seed: string; path: string }[] = 
     screen: 'OnboardingReview',
     seed: 'onboarding-full',
     path: '/onboarding/review',
-  },
-  {
-    name: 'empty living envelope',
-    screen: 'OnboardingProvision',
-    seed: 'draft-partial',
-    path: '/onboarding/provision',
   },
   { name: 'empty income', screen: 'OnboardingIncome', seed: 'none', path: '/onboarding/income' },
   {

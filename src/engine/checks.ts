@@ -1,6 +1,6 @@
-import type { Day, Month } from './dates';
-import { curve, lowPoint, riskyMonths } from './projection';
-import { median } from './untracked';
+import type { Month } from './dates';
+import { livingNow, monthsAhead, shortages } from './living';
+import { latestCheckpoint } from './projection';
 import type { AmountVersion, BudgetData, Item, Periodicity } from './types';
 
 /**
@@ -13,7 +13,7 @@ export type CheckCode =
   | 'charges-exceed-income'
   | 'salary-day-outside-period'
   | 'amount-outlier'
-  | 'negative-projection';
+  | 'month-short';
 
 export interface Check {
   code: CheckCode;
@@ -29,17 +29,21 @@ export interface Check {
   /** salary-day-outside-period: the salary day and the day the budget month starts. */
   salaryDay?: number;
   periodStartDay?: number;
-  /** negative-projection: first month below the safety threshold, its lowest day and balance, number of months. */
+  /** month-short: the money missing in the first month at risk (no `month`: before the next pay), and how many there are. */
   month?: Month;
-  date?: Day;
-  balance?: number;
+  missing?: number;
   months?: number;
 }
 
 /** An amount this many times the median of its category peers is flagged as an outlier. */
 export const OUTLIER_FACTOR = 10;
-/** Months looked at for the projection check. */
-export const PROJECTION_MONTHS = 12;
+
+export function median(xs: number[]): number {
+  if (xs.length === 0) return 0;
+  const t = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(t.length / 2);
+  return t.length % 2 ? t[m]! : (t[m - 1]! + t[m]!) / 2;
+}
 
 /** The amount currently in force: the latest version. */
 export function currentAmount(versions: AmountVersion[]): number {
@@ -64,7 +68,7 @@ export function monthlyEquivalent(amount: number, periodicity: Periodicity, n?: 
   }
 }
 
-const isTypical = (i: Item) => (i.type === 'recurring' || i.type === 'variable') && !i.spread;
+const isTypical = (i: Item) => i.type === 'recurring' && !i.spread;
 
 /** Items that make up a typical month, with their monthly equivalent. */
 export function typicalCharges(d: BudgetData): { item: Item; monthly: number }[] {
@@ -81,11 +85,9 @@ export function typicalIncome(d: BudgetData): number {
     .reduce((sum, r) => sum + monthlyEquivalent(currentAmount(r.versions), r.periodicity, r.n), 0);
 }
 
-/** Total of the fixed charges (recurring items, not variable envelopes) per month. */
+/** Total of the fixed charges per month. */
 export function fixedChargesPerMonth(d: BudgetData): number {
-  return typicalCharges(d)
-    .filter((c) => c.item.type === 'recurring')
-    .reduce((s, c) => s + c.monthly, 0);
+  return typicalCharges(d).reduce((s, c) => s + c.monthly, 0);
 }
 
 export function checkBudget(d: BudgetData): Check[] {
@@ -94,7 +96,7 @@ export function checkBudget(d: BudgetData): Check[] {
   if (d.items.length === 0) out.push({ code: 'no-item' });
 
   const income = typicalIncome(d);
-  const charges = typicalCharges(d).reduce((s, c) => s + c.monthly, 0);
+  const charges = fixedChargesPerMonth(d);
   if (income > 0 && charges > income) out.push({ code: 'charges-exceed-income', income, charges });
 
   const p = d.budget.periodStartDay;
@@ -125,24 +127,12 @@ export function checkBudget(d: BudgetData): Check[] {
     }
   }
 
-  // Projected balance below the safety threshold in the coming months: a useful result.
-  if (d.checkpoints.length > 0) {
-    const points = curve(d, PROJECTION_MONTHS);
-    if (points.length > 0) {
-      const risky = riskyMonths(points, d.budget.minBalance, d.budget.periodStartDay);
-      const first = risky[0];
-      if (first) {
-        const low = lowPoint(points);
-        out.push({
-          code: 'negative-projection',
-          month: first.month,
-          date: first.lowPoint.date,
-          balance: first.lowPoint.balance,
-          months: risky.length,
-          amount: low.balance,
-        });
-      }
-    }
+  // A month whose income does not cover the charges and the savings: a useful result.
+  const start = latestCheckpoint(d);
+  const now = start && livingNow(d, start.date);
+  if (now) {
+    const short = shortages(now, monthsAhead(d, now));
+    if (short[0]) out.push({ code: 'month-short', ...short[0], months: short.length });
   }
   return out;
 }

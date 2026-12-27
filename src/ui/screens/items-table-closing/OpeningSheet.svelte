@@ -26,8 +26,9 @@
   let busy = $state(false);
   $effect(() => {
     if (!cell) return;
-    text = amountToEntry(Math.abs(cell.value));
-    overdrawn = cell.value < 0;
+    const value = cell.value ?? 0;
+    text = amountToEntry(Math.abs(value));
+    overdrawn = value < 0;
     error = undefined;
   });
 
@@ -61,7 +62,6 @@
         date,
         amount,
         ...(checkpoint ? { id: checkpoint.id } : {}),
-        ...(checkpoint?.exceptional ? { exceptional: checkpoint.exceptional } : {}),
       }),
     );
   }

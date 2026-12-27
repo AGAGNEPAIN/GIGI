@@ -72,7 +72,7 @@ const SCREENS: { id: string; screen: string; seed: string; path: string; heading
     id: 'ViveScenarioNouveau',
     screen: 'ScenarioForm',
     seed: 'transfer-settings',
-    path: '/settings/scenarios/new?name=Sans%20voiture&remove=car,fuel',
+    path: '/settings/scenarios/new?name=Sans%20voiture&remove=car,internet',
   },
   {
     id: 'Modifier un scénario',
