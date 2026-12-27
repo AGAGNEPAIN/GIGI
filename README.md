@@ -111,7 +111,7 @@ src/
 ├── engine/      moteur de trésorerie (pur, sans interface)
 ├── storage/     stockage local et schéma des données
 ├── import-export/  analyse et import des tableaux, sauvegarde
-├── tauri/       verrouillage et adaptateurs natifs (Tauri reporté)
+├── device/      verrouillage (code, biométrie), partage et choix de fichiers
 ├── ui/          écrans, composants, thème et textes en français
 └── design/      jetons de design (couleurs, espacements, typographie)
 ```
@@ -120,4 +120,4 @@ Le code, les fichiers et les tests sont en anglais ; seuls les textes affichés 
 
 ## Statut
 
-Version web complète, testée, installable en PWA. Restent à faire : une version native (Tauri 2, Android et iOS) et des vérifications sur appareils réels.
+Version web complète, testée, installable en PWA. Restent à faire : des vérifications sur davantage d'appareils réels.

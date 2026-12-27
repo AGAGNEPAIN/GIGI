@@ -21,7 +21,7 @@ export default ts.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: ['**/ui/**', '**/storage/**', '**/tauri/**', 'svelte*', 'dinero.js'] },
+        { patterns: ['**/ui/**', '**/storage/**', '**/device/**', 'svelte*', 'dinero.js'] },
       ],
       'no-restricted-globals': [
         'error',

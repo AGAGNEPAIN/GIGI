@@ -26,11 +26,7 @@ class FakeApp {
     isEnabled: vi.fn(async () => this.lockOn),
   };
   unlock = vi.fn();
-  notifications = {
-    requestPermission: vi.fn(async () => 'granted'),
-    scheduleMonthlyReminder: vi.fn(async () => {}),
-  };
-  native = { lock: this.lock, notifications: this.notifications };
+  device = { lock: this.lock };
   async saveDraft(d: Draft) {
     this.draft = d;
   }
@@ -126,7 +122,6 @@ describe('onboarding session', () => {
     expect(app.lock.enable).toHaveBeenCalledWith(lockSetup);
     // This session just created the code: it is open.
     expect(app.unlock).toHaveBeenCalled();
-    expect(app.notifications.scheduleMonthlyReminder).toHaveBeenCalledWith(4, expect.any(String));
     expect(app.settings).toMatchObject({ lockEnabled: true, reminderDay: 4 });
   });
   it('the reminder follows the main income day unless the user picked one', async () => {
@@ -162,7 +157,6 @@ describe('onboarding session', () => {
       reminder: { enabled: false, day: 4 },
     };
     await session.finish();
-    expect(app.notifications.scheduleMonthlyReminder).not.toHaveBeenCalled();
     expect(app.settings.reminderDay).toBeUndefined();
   });
   it('persists the number format with the language at the end', async () => {

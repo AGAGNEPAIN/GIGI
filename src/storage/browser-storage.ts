@@ -4,7 +4,7 @@ type Backend = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'len
 
 export class StorageError extends Error {}
 
-/** Web stand-in implementation (localStorage). Replaced by Tauri's `store` in phase 6. */
+/** Storage of the app, in localStorage. */
 export class BrowserStorage implements AppStorage {
   private readonly backend: () => Backend;
   constructor(

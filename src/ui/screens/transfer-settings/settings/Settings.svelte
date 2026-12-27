@@ -81,7 +81,6 @@
     error = undefined;
     if (!on) {
       try {
-        await app.native.notifications.cancelReminder();
         await app.updateSettings({ reminderDay: undefined });
       } catch {
         error = 'settings.reminder.failed';
@@ -96,10 +95,6 @@
     reminderBusy = true;
     error = undefined;
     try {
-      await app.native.notifications.scheduleMonthlyReminder(
-        reminderDay,
-        m('settings.reminder.message'),
-      );
       await app.updateSettings({ reminderDay });
       close();
     } catch {
@@ -116,7 +111,7 @@
   }
 
   let erasing = $state(false);
-  /** The data goes first: if that fails nothing else is touched. Native cleanup is best effort afterwards. */
+  /** The data goes first: if that fails nothing else is touched. Switching the lock off is best effort afterwards. */
   async function eraseEverything(): Promise<void> {
     if (erasing) return;
     erasing = true;
@@ -130,12 +125,7 @@
     }
     wizard.reset();
     try {
-      await app.native.notifications.cancelReminder();
-    } catch {
-      // nothing left to remind about; the user can remove the reminder in the system settings
-    }
-    try {
-      await app.native.lock.disable();
+      await app.device.lock.disable();
     } catch {
       // the lock only protects data that no longer exists
     }

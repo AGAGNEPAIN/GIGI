@@ -10,7 +10,7 @@
    * biometrics switch (when the device has them) and the honest explanation of what the lock does.
    */
   const app = getApp();
-  const lock = app.native.lock;
+  const lock = app.device.lock;
 
   const on = $derived(app.settings.lock !== undefined);
   const biometricOn = $derived(app.settings.lock?.kind === 'biometric');

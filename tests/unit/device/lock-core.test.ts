@@ -16,7 +16,7 @@ import {
   timingSafeEqual,
   type CryptoDeps,
   type LockSettings,
-} from '../../../src/tauri/lock-core';
+} from '../../../src/device/lock-core';
 import { TEST_LOCK, TEST_LOCK_PIN } from '../../../src/ui/screens/lock/seeds';
 
 // Fast tests: few iterations. The real count is checked once, below.

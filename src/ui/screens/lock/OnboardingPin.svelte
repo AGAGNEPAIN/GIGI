@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { router } from '../../app/router.svelte';
   import { t } from '../../i18n/index.svelte';
-  import type { LockSetup } from '../../../tauri/native';
+  import type { LockSetup } from '../../../device/types';
   import { getSession } from '../onboarding/session.svelte';
   import PinSetup from './PinSetup.svelte';
 

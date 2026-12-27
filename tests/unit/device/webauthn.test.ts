@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { assertionIsValid, fromBase64Url, toBase64Url } from '../../../src/tauri/webauthn';
+import { assertionIsValid, fromBase64Url, toBase64Url } from '../../../src/device/webauthn';
 
 const enc = new TextEncoder();
 const challenge = new Uint8Array([1, 2, 3, 4, 250, 251, 252, 253]);

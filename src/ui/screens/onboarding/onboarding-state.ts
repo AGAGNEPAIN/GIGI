@@ -17,8 +17,8 @@ import {
   type Item,
 } from '../../../engine';
 import { monthlyEquivalent } from '../../../engine/checks';
-import { isPinRecord } from '../../../tauri/lock-core';
-import type { LockSetup } from '../../../tauri/native';
+import { isPinRecord } from '../../../device/lock-core';
+import type { LockSetup } from '../../../device/types';
 
 /**
  * The onboarding state machine: what the user has answered so far, the order of the steps, the validation of each

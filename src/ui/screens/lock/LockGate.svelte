@@ -10,7 +10,7 @@
    * passed it, so nothing of the app is in the page (or focusable) behind it, and the URL stays where it was.
    */
   const app = getApp();
-  const lock = app.native.lock;
+  const lock = app.device.lock;
 
   let biometricFailed = $state(false);
   let biometricBusy = $state(false);
@@ -47,11 +47,6 @@
       return;
     }
     // The settings went with the data, so the lock is gone too (this screen disappears by itself).
-    try {
-      await app.native.notifications.cancelReminder();
-    } catch {
-      // the data is gone; a leftover is only the remembered reminder
-    }
     erasing = false;
     sheet = false;
   }

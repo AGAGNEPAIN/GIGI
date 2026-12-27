@@ -3,7 +3,7 @@
   import { getApp } from '../../app/app.svelte';
   import { t, tp } from '../../i18n/index.svelte';
   import { cue } from '../../feedback';
-  import { FREE_ATTEMPTS, remainingLockoutMs } from '../../../tauri/lock-core';
+  import { FREE_ATTEMPTS, remainingLockoutMs } from '../../../device/lock-core';
   import PinPad from './PinPad.svelte';
   import { delayParts, failureMessage } from './view-model';
 
@@ -50,7 +50,7 @@
 
   async function submit(pin: string): Promise<boolean> {
     now = Date.now();
-    const check = await app.native.lock.verifyPin(pin);
+    const check = await app.device.lock.verifyPin(pin);
     now = Date.now();
     if (check.ok) {
       message = undefined;

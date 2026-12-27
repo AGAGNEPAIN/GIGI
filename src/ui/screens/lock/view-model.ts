@@ -1,4 +1,4 @@
-import type { PinCheck } from '../../../tauri/native';
+import type { PinCheck } from '../../../device/types';
 
 /** Unit and count of a delay, for messages ("30 s", "5 min", "1 h"). Rounds up so it never says 0. */
 export function delayParts(ms: number): { key: string; count: number } {

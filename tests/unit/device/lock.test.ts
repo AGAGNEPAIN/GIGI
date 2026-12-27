@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createPinRecord, type CryptoDeps, type LockSettings } from '../../../src/tauri/lock-core';
-import { MemoryLockStore, WebAppLock } from '../../../src/tauri/lock';
-import type { WebAuthnApi } from '../../../src/tauri/webauthn';
+import { createPinRecord, type CryptoDeps, type LockSettings } from '../../../src/device/lock-core';
+import { MemoryLockStore, WebAppLock } from '../../../src/device/lock';
+import type { WebAuthnApi } from '../../../src/device/webauthn';
 
 function setup(opts: { available?: boolean; auth?: boolean; create?: string | undefined } = {}) {
   const d: CryptoDeps & { time: number } = {

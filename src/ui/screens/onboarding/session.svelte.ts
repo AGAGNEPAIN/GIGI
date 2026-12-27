@@ -155,8 +155,8 @@ export class OnboardingSession {
       const s = $state.snapshot(this.state) as OnboardingState;
       const data = buildBudget(s, this.today, this.app.data);
       await this.app.setData(data);
-      // The phone's lock and reminder are set only now, once the budget exists.
-      const lock = this.app.native.lock;
+      // The lock and the reminder are set only now, once the budget exists.
+      const lock = this.app.device.lock;
       if (s.lock === 'none') await lock.disable();
       else if (s.lockSetup) {
         // The user just chose the code: this session is open (before the lock exists, so no lock screen flashes).
@@ -168,12 +168,6 @@ export class OnboardingSession {
       }
       // Otherwise no code was collected (onboarding started again with a lock already set): the lock stays as it is.
       const reminderOn = s.reminder.enabled;
-      // No-op on the web (the home screen shows the reminder); the native build schedules a real one.
-      if (reminderOn)
-        await this.app.native.notifications.scheduleMonthlyReminder(
-          reminderDay(s),
-          t('onboarding.reminder.message'),
-        );
       await this.app.updateSettings({
         language: s.language,
         numberFormat: s.numberFormat,

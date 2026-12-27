@@ -1,4 +1,4 @@
-import { RELOCK_AFTER_MS } from '../../tauri/lock-core';
+import { RELOCK_AFTER_MS } from '../../device/lock-core';
 import type { App } from './app.svelte';
 
 /**

@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fictionalBudget } from '../../../../src/demo/fiction';
 import { App } from '../../../../src/ui/app/app.svelte';
 import { MemoryStorage } from '../../../../src/ui/app/memory-storage';
-import { createWebNative, WebFileSharing } from '../../../../src/tauri/web';
-import type { FileSharing, NativeServices } from '../../../../src/tauri/native';
+import { createDeviceServices, WebFileSharing } from '../../../../src/device/services';
+import type { FileSharing, DeviceServices } from '../../../../src/device/types';
 
 const TODAY = '2026-11-28';
 
@@ -30,8 +30,8 @@ function fakeSharing(over: Partial<FileSharing> = {}) {
 }
 
 async function appWith(sharing: FileSharing): Promise<App> {
-  const native: NativeServices = { ...createWebNative(), sharing };
-  const app = new App({ storage: new MemoryStorage(), native, today: TODAY });
+  const device: DeviceServices = { ...createDeviceServices(), sharing };
+  const app = new App({ storage: new MemoryStorage(), device, today: TODAY });
   await app.setData(fictionalBudget());
   return app;
 }

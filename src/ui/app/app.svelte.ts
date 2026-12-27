@@ -15,9 +15,9 @@ import {
   type Draft,
 } from '../../storage/repository';
 import type { Storage as AppStorage } from '../../storage/storage';
-import type { NativeServices } from '../../tauri/native';
-import type { LockSettings } from '../../tauri/lock-core';
-import { createWebNative } from '../../tauri/web';
+import type { DeviceServices } from '../../device/types';
+import type { LockSettings } from '../../device/lock-core';
+import { createDeviceServices } from '../../device/services';
 import { applyTheme } from '../theme';
 import { deviceToday } from './clock';
 import { getSeed } from './seeds';
@@ -26,7 +26,7 @@ export type AppStatus = 'loading' | 'ready' | 'incompatible' | 'corrupt';
 
 export interface AppOptions {
   storage?: AppStorage;
-  native?: NativeServices;
+  device?: DeviceServices;
   /** Fixed "today" for tests and demos; real use reads the device clock. */
   today?: Day;
   seed?: string;
@@ -49,13 +49,13 @@ export class App {
   unlocked = $state(false);
 
   readonly repository: BudgetRepository;
-  readonly native: NativeServices;
+  readonly device: DeviceServices;
 
   constructor(private readonly options: AppOptions = {}) {
     this.repository = new BudgetRepository(options.storage ?? new BrowserStorage());
-    this.native =
-      options.native ??
-      createWebNative({
+    this.device =
+      options.device ??
+      createDeviceServices({
         // The app owns the settings document: the lock reads and writes its record through it.
         lockStore: {
           read: () => this.settings.lock && ($state.snapshot(this.settings.lock) as LockSettings),
@@ -137,19 +137,19 @@ export class App {
     await this.repository.clearDraft();
   }
 
-  /** Exports a backup file through the native sharing service, and remembers the day (for the "old backup" banner). */
+  /** Exports a backup file and remembers the day (for the "old backup" banner). */
   async exportBackup(): Promise<void> {
     if (!this.data) return;
     const text = createBackup($state.snapshot(this.data) as BudgetData, this.today);
-    await this.native.sharing.exportFile(backupFileName(this.today), text, 'application/json');
+    await this.device.sharing.exportFile(backupFileName(this.today), text, 'application/json');
     await this.updateSettings({ lastBackupDay: this.today });
     cue('success');
   }
 
-  /** The device can share the backup file (Web Share API with files, or the native share sheet). */
+  /** The device can share the backup file (Web Share API with files). */
   get canShareBackup(): boolean {
     return (
-      this.native.sharing.canShareFile?.(backupFileName(this.today), 'application/json') ?? false
+      this.device.sharing.canShareFile?.(backupFileName(this.today), 'application/json') ?? false
     );
   }
 
@@ -159,7 +159,7 @@ export class App {
    */
   async shareBackup(): Promise<'shared' | 'downloaded' | 'cancelled'> {
     if (!this.data) return 'cancelled';
-    const sharing = this.native.sharing;
+    const sharing = this.device.sharing;
     if (!this.canShareBackup || !sharing.shareFile) {
       await this.exportBackup();
       return 'downloaded';

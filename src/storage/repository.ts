@@ -6,7 +6,7 @@ import {
   type Migrations,
   type StoredDocument,
 } from './schema';
-import type { LockSettings } from '../tauri/lock-core';
+import type { LockSettings } from '../device/lock-core';
 import { CorruptValueError, type Storage } from './storage';
 
 const BUDGET_KEY = 'budget';
@@ -34,7 +34,7 @@ export interface AppSettings {
   reminderDay?: number;
   /** Mirrors `lock !== undefined` (kept for older readers). */
   lockEnabled: boolean;
-  /** The app lock: salted PIN hash, optional WebAuthn credential, failed-attempt counters. See src/tauri/lock-core.ts. */
+  /** The app lock: salted PIN hash, optional WebAuthn credential, failed-attempt counters. See src/device/lock-core.ts. */
   lock?: LockSettings;
   numberFormat?: string;
 }
