@@ -4,8 +4,8 @@
 
   export interface TraceSeries {
     values: number[];
-    /** main: solid dark line; compare: dashed violet; estimate: dashed dark (an estimate, no real balance yet). */
-    style: 'main' | 'compare' | 'estimate';
+    /** main: solid dark line; compare: dashed violet. */
+    style: 'main' | 'compare';
     /** Stroke width; defaults to the mockup's (3, 2.5 for compare). */
     strokeWidth?: number;
   }
@@ -56,8 +56,6 @@
     xLabels?: string[];
     /** Padding above the labels under the drawing, in px. */
     axisGap?: number;
-    /** Height of the picture on screen when it is not `height`: the drawing is then squeezed, as in the mockups. */
-    displayHeight?: number;
     /** Pressing or dragging along the drawing calls this with the nearest point (touch, mouse or pen). */
     onscrub?: (index: number) => void;
   }
@@ -79,7 +77,6 @@
     tooltip,
     xLabels = [],
     axisGap = 3,
-    displayHeight,
     onscrub,
   }: Props = $props();
 
@@ -175,8 +172,7 @@
     bind:this={svgEl}
     viewBox="0 0 {width} {height}"
     width="100%"
-    height={displayHeight ?? height}
-    preserveAspectRatio={displayHeight === undefined ? undefined : 'none'}
+    {height}
     role="img"
     aria-label={label}
   >
@@ -252,11 +248,7 @@
         fill="none"
         stroke={s.style === 'compare' ? 'var(--compare)' : 'var(--ink)'}
         stroke-width={s.strokeWidth ?? (s.style === 'compare' ? 2.5 : 3)}
-        stroke-dasharray={s.style === 'compare'
-          ? '6 4'
-          : s.style === 'estimate'
-            ? '7 5'
-            : undefined}
+        stroke-dasharray={s.style === 'compare' ? '6 4' : undefined}
         stroke-linejoin="round"
       />
     {/each}

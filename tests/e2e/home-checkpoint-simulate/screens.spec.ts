@@ -40,6 +40,7 @@ const CASES: Case[] = [
     path: '/home',
     state: 'first',
   },
+  { name: 'home, falling balances', screen: 'Home', seed: 'fiction-falling', path: '/home' },
   { name: 'today', screen: 'Today', seed: 'fiction', path: '/today' },
   {
     name: 'curve',

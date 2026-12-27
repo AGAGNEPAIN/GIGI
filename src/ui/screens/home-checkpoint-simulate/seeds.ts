@@ -63,6 +63,21 @@ registerSeed('fiction-banners', () => ({
   settings: { lastBackupDay: '2026-10-25' },
 }));
 
+/** The fictional budget with a salary of 2,150 from December on: a little less is left each month, then overdrafts. */
+export function fallingBudget(): BudgetData {
+  const base = fictionalBudget();
+  return {
+    ...base,
+    incomes: base.incomes.map((i) =>
+      i.id === 'salary'
+        ? { ...i, versions: [...i.versions, { effectiveFrom: '2026-12-01', amount: 215000 }] }
+        : i,
+    ),
+  };
+}
+
+registerSeed('fiction-falling', () => ({ data: fallingBudget(), today: '2026-11-28' }));
+
 /**
  * A salary of 2,700 on the 31st with the month starting on the 31st, and 200 on 29 Nov 2026, the last day before the
  * November salary (paid on the 30th in a 30-day month). The balance at the end of the budget period is the one just

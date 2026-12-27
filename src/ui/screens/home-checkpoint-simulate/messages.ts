@@ -26,15 +26,19 @@ export const homeCheckpointSimulateFr = {
   'hcs.home.riskBadge': 'Mois à risque ›',
   'hcs.home.noRisk': 'Aucun mois à risque',
   'hcs.home.lowPoint': 'Point le plus bas',
-  'hcs.home.next12': '12 prochains mois',
+  'hcs.home.months.beforeSalary': 'Ce qui reste avant chaque salaire',
+  'hcs.home.months.lowest': 'Le plus bas de chaque mois',
+  'hcs.home.months.sub': '{count} mois à venir',
+  'hcs.home.months.none': 'Le plus juste : {amount} en {month}.',
+  'hcs.home.months.rising': 'Le plus juste : {amount} en {month}. Ensuite, ça remonte.',
+  'hcs.home.months.falling': 'En baisse : de {first} à {amount} en {month}.',
+  'hcs.home.months.one': '{month} : {amount} le {date}',
+  'hcs.home.months.label': 'Solde le plus bas de chaque mois : {list}.',
+  'hcs.home.months.labelEstimate':
+    'Solde le plus bas de chaque mois, estimé sans les dépenses non suivies : {list}.',
   'hcs.home.seeCurve': 'Voir la courbe ›',
   'hcs.home.estimateSeeCurve': 'Estimation · Voir la courbe ›',
   'hcs.home.estimateChip': 'Estimation',
-  'hcs.home.curveLabel.normal': 'Courbe de trésorerie sur 12 mois, toujours positive.',
-  'hcs.home.curveLabel.risk':
-    'Courbe de trésorerie sur 12 mois : le solde passe sous le seuil, point le plus bas {amount} le {date}.',
-  'hcs.home.curveLabel.estimate':
-    'Courbe de trésorerie estimée sur 12 mois, en pointillés, car les dépenses non suivies ne sont pas encore estimées.',
   // added: in-app monthly reminder (not in the mockups)
   'hcs.home.savings.title': 'Épargne possible',
   'hcs.home.savings.next': '{amount} le {date}',

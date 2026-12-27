@@ -13,6 +13,7 @@ import {
   type RiskyMonth,
 } from '../../../engine';
 import { horizonCurve, todayViewOrHorizon } from './horizon';
+import { monthLows, type MonthLow } from './month-lows';
 import { isReminderDue } from './reminder';
 import { staleDays } from './text';
 import { todayModel, type TodayModel } from './today-model';
@@ -60,10 +61,8 @@ export interface HomeView {
   staleBalanceDays?: number;
   /** Days since the last backup, only when it is older than 30 days (never backed up: no banner). */
   staleBackupDays?: number;
-  /** The next 12 months, day by day, from today. */
-  points: CurvePoint[];
-  /** Index of the lowest point in `points`. */
-  lowIndex: number;
+  /** The lowest balance of each budget month after the current one, over the same 12 months as `lowPoint`. */
+  months: MonthLow[];
 }
 
 /** Everything the home screen shows, from the data alone; undefined while there is no balance to start from. */
@@ -96,8 +95,7 @@ export function homeView(
     // The reminder already asks for a balance: showing "last balance too old" as well would be redundant.
     staleBalanceDays: reminderDue ? undefined : staleDays(anchor.date, today),
     staleBackupDays: staleDays(lastBackupDay, today),
-    points,
-    lowIndex: points.findIndex((p) => p.date === low.date),
+    months: monthLows(points, d.budget.periodStartDay),
   };
 }
 

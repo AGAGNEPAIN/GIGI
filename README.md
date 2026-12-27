@@ -29,7 +29,7 @@ Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas de co
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/accueil-light.png" width="240" alt="Accueil, thème clair" /><br /><sub><b>Accueil</b> : le reste à dépenser et le point le plus bas</sub></td>
+    <td align="center"><img src="docs/screenshots/accueil-light.png" width="240" alt="Accueil, thème clair" /><br /><sub><b>Accueil</b> : le reste à dépenser et ce qui reste avant chaque salaire</sub></td>
     <td align="center"><img src="docs/screenshots/accueil-dark.png" width="240" alt="Accueil, thème sombre" /><br /><sub><b>Thème sombre</b> : suit le réglage du système</sub></td>
   </tr>
   <tr>
