@@ -72,9 +72,9 @@ describe('web app manifest', () => {
     const maskable = find('512x512', 'maskable');
     expect(maskable).toBeTruthy();
     const png = PNG.sync.read(read(maskable!.src));
-    // Every pixel is opaque, and the corners (which the system crops) are the plain background colour.
+    // Every pixel is opaque, and the artwork fills the square up to the corners (which the system crops).
     for (let i = 3; i < png.data.length; i += 4) expect(png.data[i]).toBe(255);
-    expect([...png.data.subarray(0, 3)]).toEqual([0x14, 0x12, 0x1f]);
+    expect([...png.data.subarray(0, 3)]).toEqual([0x6c, 0x4c, 0xf1]);
   });
 
   it('never mixes purposes on one icon ("any maskable")', () => {

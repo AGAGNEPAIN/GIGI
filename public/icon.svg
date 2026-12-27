@@ -1,5 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="GIGI">
-  <rect width="512" height="512" fill="#14121f"/>
-  <circle cx="256" cy="256" r="150" fill="#ffd84d"/>
-  <path d="M338 236h-96v36h52c-8 22-28 36-54 36-36 0-62-27-62-62s26-62 62-62c20 0 36 8 48 22l26-26c-18-20-44-32-74-32-58 0-102 44-102 98s44 98 102 98c56 0 92-38 92-92 0-6 0-12-2-16z" fill="#14121f"/>
+  <!-- A coin watching what comes next over the balance curve. The face stays inside the maskable safe zone (radius 205). -->
+  <rect width="512" height="512" fill="#6c4cf1"/>
+  <g stroke="#14121f" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="256" cy="244" r="164" fill="#ffd84d"/>
+    <path d="M138 214a122 122 0 0 1 66-80" fill="none" stroke="#fff"/>
+    <ellipse cx="216" cy="238" rx="45" ry="55" fill="#fff" stroke-width="18"/>
+    <ellipse cx="326" cy="238" rx="45" ry="55" fill="#fff" stroke-width="18"/>
+    <path d="M-30 392C60 320 130 332 206 368S390 416 542 284V560H-30Z" fill="#a7f0cf"/>
+  </g>
+  <circle cx="234" cy="234" r="25" fill="#14121f"/>
+  <circle cx="344" cy="234" r="25" fill="#14121f"/>
+  <circle cx="243" cy="224" r="8" fill="#fff"/>
+  <circle cx="353" cy="224" r="8" fill="#fff"/>
 </svg>
