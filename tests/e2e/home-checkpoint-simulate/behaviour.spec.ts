@@ -36,7 +36,11 @@ test.describe('home', () => {
     await expect(home).toContainText('le 30 nov.');
     await expect(home).not.toContainText('Vie courante');
     await expect(home).toContainText('Novembre 2026');
-    await expect(home.getByRole('img', { name: /toujours positive/ })).toBeVisible();
+    await expect(home).toContainText('Ce qui reste avant chaque salaire');
+    await expect(
+      home.getByRole('img', { name: /le plus bas de chaque mois : décembre 779 €?/ }),
+    ).toBeVisible();
+    await expect(home).toContainText('Le plus juste : 779 € en décembre. Ensuite, ça remonte.');
     await expect(home.getByRole('button', { name: 'Aujourd’hui' })).toBeVisible();
     await expect(home.getByRole('button', { name: /Voir la courbe/ })).toBeVisible();
   });
@@ -49,20 +53,35 @@ test.describe('home', () => {
   });
 
   for (const width of [320, 390, 505, 900])
-    test(`the curve spans the whole card at ${width} px, like the months under it`, async ({
+    test(`the coming months fill the card at ${width} px, and touching one shows its amount`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
       await open(page, 'fiction', '/home');
-      const chart = screen(page, 'Home').locator('.chart');
+      const home = screen(page, 'Home');
+      const chart = home.locator('.bars');
+      await expect(chart.locator('path.bar')).toHaveCount(11);
       const box = (await chart.boundingBox())!;
-      const line = (await chart.locator('path.draw').boundingBox())!;
-      const axis = (await chart.locator('.axis').boundingBox())!;
-      expect(Math.abs(line.x - axis.x)).toBeLessThanOrEqual(3);
-      expect(Math.abs(line.x + line.width - (axis.x + axis.width))).toBeLessThanOrEqual(3);
-      expect(axis.width).toBeCloseTo(box.width, 0);
-      expect((await chart.locator('svg').boundingBox())!.height).toBe(100);
+      const last = (await chart.locator('path.bar').last().boundingBox())!;
+      expect(last.x + last.width).toBeLessThanOrEqual(box.x + box.width + 1);
+      expect(last.x + last.width).toBeGreaterThan(box.x + box.width - box.width / 11);
+      const second = { position: { x: (box.width * 1.5) / 11, y: 60 } };
+      await chart.click(second);
+      await expect(home).toContainText('Janvier : 861 € le 27 janv.');
+      await chart.click(second);
+      await expect(home).toContainText('Le plus juste : 779 €');
+      expect((await chart.boundingBox())!.y).toBeCloseTo(box.y, 0);
     });
+
+  test('falling balances: months below zero, and the same lowest point as the tile', async ({
+    page,
+  }) => {
+    await open(page, 'fiction-falling', '/home');
+    const home = screen(page, 'Home');
+    await expect(home).toContainText('En baisse : de 779 € à − 703 € en octobre.');
+    await expect(home).toContainText('le 27 oct.');
+    await expect(home.locator('path.bar').last()).toHaveAttribute('fill', 'var(--coral)');
+  });
 
   test('negative projected balance: coral card with a real minus, overdraft line, clickable risk badge', async ({
     page,
@@ -71,9 +90,8 @@ test.describe('home', () => {
     const home = screen(page, 'Home');
     await expect(home).toContainText('− 575 €');
     await expect(home).toContainText('Découvert prévu avant le salaire du 1er déc.');
-    await expect(
-      home.getByRole('img', { name: /point le plus bas −? ?moins 575 €? le 30 nov/i }),
-    ).toBeVisible();
+    // The overdraft is this month's: the bars start with the next one.
+    await expect(home).toContainText('Le plus juste : 107 € en décembre.');
     await home.getByRole('button', { name: 'Mois à risque ›' }).click();
     await expect(page).toHaveURL(/#\/risky-month\/2026-11$/);
     await expect(screen(page, 'RiskyMonth')).toBeVisible();

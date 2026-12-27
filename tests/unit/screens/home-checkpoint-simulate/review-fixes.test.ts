@@ -28,7 +28,7 @@ describe('a last balance more than 13 months old', () => {
     const v = homeView(d, today)!;
     expect(v).toBeDefined();
     expect(v.staleBalanceDays).toBeGreaterThan(30);
-    expect(v.points[0]!.date).toBe(today);
+    expect(v.months.map((m) => m.month)[0]).toBe('2028-04');
     expect(homeStateTokens(v)).toContain('stale-balance');
     const m = todayModel(d, today)!;
     expect(m).toBeDefined();

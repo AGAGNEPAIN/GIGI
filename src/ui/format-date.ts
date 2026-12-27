@@ -31,6 +31,14 @@ export function formatMonthYear(month: Month, locale = 'fr-FR'): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** "novembre": the month alone, for a text where the year is obvious. */
+export function formatMonthName(month: Month, locale = 'fr-FR'): string {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  return new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(
+    atNoonUtc(y, m, 1),
+  );
+}
+
 /** "nov." / "Nov." month abbreviation for table headers and axes. */
 export function formatMonthShort(month: Month, locale = 'fr-FR'): string {
   const [y, m] = month.split('-').map(Number) as [number, number];

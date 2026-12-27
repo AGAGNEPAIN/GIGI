@@ -6,14 +6,14 @@
   import { router } from '../../app/router.svelte';
   import { Badge, Banner, Button, Card, Icon, LogoChip, StatTile } from '../../components';
   import { amountForScreenReader, formatAmount } from '../../format';
-  import { formatDay, formatMonthYear } from '../../format-date';
+  import { formatDay, formatMonthName, formatMonthShort, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
-  import { monthAxis } from './chart-labels';
   import { burst, cue, takeCelebration } from '../../feedback';
   import FitAmount from './FitAmount.svelte';
-  import TraceChart from './TraceChart.svelte';
+  import MonthBars from './MonthBars.svelte';
   import { homeStateTokens, homeView } from './home-model';
   import { incomeWordKey } from './income';
+  import { tightestIndex, trendOf } from './month-lows';
   import { wholeUnits } from './money-text';
   import { agoText } from './text';
   import { todayParts } from './today-model';
@@ -61,30 +61,50 @@
       : t('hcs.today.untilNone');
   });
 
-  const curveLabel = $derived.by(() => {
-    if (!view) return '';
-    if (view.estimate) return t('hcs.home.curveLabel.estimate');
-    if (view.riskyMonths.length === 0) return t('hcs.home.curveLabel.normal');
-    return t('hcs.home.curveLabel.risk', {
-      amount: amountForScreenReader(
-        wholeUnits(view.lowPoint.balance, currency.exponent),
-        currency,
-        negativeWord,
-      ),
-      date: formatDay(view.lowPoint.date),
+  const TREND_KEYS = {
+    none: 'hcs.home.months.none',
+    rising: 'hcs.home.months.rising',
+    falling: 'hcs.home.months.falling',
+  } as const;
+  let selectedMonth: number | undefined = $state();
+  const bars = $derived(
+    (view?.months ?? []).map((m) => {
+      const units = wholeUnits(m.balance, currency.exponent);
+      return {
+        value: units,
+        name: formatMonthName(m.month),
+        letter: formatMonthShort(m.month).charAt(0).toUpperCase(),
+        amount: formatAmount(units, currency),
+        spoken: amountForScreenReader(units, currency, negativeWord),
+        date: formatDay(m.date),
+      };
+    }),
+  );
+  const balances = $derived(bars.map((b) => b.value));
+  const tightest = $derived(tightestIndex(balances));
+  const monthsLabel = $derived(
+    t(view?.estimate ? 'hcs.home.months.labelEstimate' : 'hcs.home.months.label', {
+      list: bars.map((b) => `${b.name} ${b.spoken}`).join(', '),
+    }),
+  );
+  const monthsNote = $derived.by(() => {
+    const chosen = selectedMonth === undefined ? undefined : bars[selectedMonth];
+    if (chosen)
+      return t('hcs.home.months.one', {
+        month: chosen.name.charAt(0).toUpperCase() + chosen.name.slice(1),
+        amount: chosen.amount,
+        date: chosen.date,
+      });
+    const low = bars[tightest];
+    if (!low) return '';
+    return t(TREND_KEYS[trendOf(balances)], {
+      amount: low.amount,
+      month: low.name,
+      first: bars[0]!.amount,
     });
   });
 
   const first = $derived(view?.riskyMonths[0]);
-  // Drawing heights of the mockups: 100 (60 when the two banners take the room, 90 for an estimate); the zero line
-  // sits 10 px above the bottom, 8 px for an estimate, and 34 px above it when a zone below zero is drawn.
-  const chartHeight = $derived(view?.estimate ? 90 : 100);
-  const zeroY = $derived(
-    view && view.lowPoint.balance < 0
-      ? Math.round(chartHeight * 0.66)
-      : chartHeight - (view?.estimate ? 8 : 10),
-  );
-
   let heroEl: HTMLElement | undefined = $state();
   // The first visit after the onboarding is a small party.
   onMount(() => {
@@ -240,38 +260,29 @@
     {/if}
 
     <Card radius={22} padding="0.75rem 0.875rem 0.5rem" element="section">
-      <div class="curve-head" class:est={view.estimate}>
-        <h2>{t('hcs.home.next12')}</h2>
+      <h2>
+        {t(
+          view.today.nextIncome?.type === 'base'
+            ? 'hcs.home.months.beforeSalary'
+            : 'hcs.home.months.lowest',
+        )}
+      </h2>
+      <div class="months-sub">
+        <span>{t('hcs.home.months.sub', { count: bars.length })}</span>
         <button type="button" class="link small" onclick={() => router.go('/curve')}>
           {view.estimate ? t('hcs.home.estimateSeeCurve') : t('hcs.home.seeCurve')}
         </button>
       </div>
-      <TraceChart
-        height={chartHeight}
-        displayHeight={banners ? 60 : undefined}
-        {zeroY}
-        zone={view.lowPoint.balance < 0}
-        zoneLabel={{ text: t('hcs.curve.badge.zero'), size: 11, y: chartHeight - 4 }}
-        series={[
-          {
-            values: view.points.map((p) => p.balance),
-            style: view.estimate ? 'estimate' : 'main',
-          },
-        ]}
-        label={curveLabel}
-        xLabels={monthAxis(view.points)}
-        markers={[
-          {
-            index: view.lowIndex,
-            tone: view.lowPoint.balance < 0 ? 'coral' : 'yellow',
-            text:
-              view.lowPoint.balance < 0
-                ? formatAmount(wholeUnits(view.lowPoint.balance, currency.exponent), currency)
-                : undefined,
-          },
-        ]}
-        area={!view.estimate && view.lowPoint.balance >= 0}
+      <MonthBars
+        {bars}
+        label={monthsLabel}
+        highlight={tightest}
+        selected={selectedMonth}
+        estimate={view.estimate}
+        height={banners ? 104 : 130}
+        onselect={(i) => (selectedMonth = selectedMonth === i ? undefined : i)}
       />
+      <p class="months-note" aria-live="polite">{monthsNote}</p>
     </Card>
 
     {#if view.inviteEnvelope && !inviteDismissed && !view.estimate}
@@ -501,18 +512,23 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0.75rem;
   }
-  .curve-head {
+  .months-sub {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 0.25rem;
+    margin: 2px 0 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
   }
-  .curve-head.est {
-    align-items: baseline;
-  }
-  .curve-head.est .link.small {
-    margin-top: -12px;
-    margin-bottom: -12px;
+  .months-note {
+    /* Room for two lines: choosing a month never moves what is below. */
+    min-height: 2.7em;
+    text-wrap: pretty;
+    margin: 0.375rem 0 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.35;
   }
   h2 {
     margin: 0;

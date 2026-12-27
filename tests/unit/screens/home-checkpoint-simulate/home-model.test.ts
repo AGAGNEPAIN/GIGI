@@ -12,6 +12,7 @@ import {
   homeStateTokens,
   homeView,
 } from '../../../../src/ui/screens/home-checkpoint-simulate/home-model';
+import { horizonCurve } from '../../../../src/ui/screens/home-checkpoint-simulate/horizon';
 import {
   overdraftBudget,
   staleBannersBudget,
@@ -51,10 +52,8 @@ describe('homeView', () => {
     expect(homeStateTokens(v)).toBe('normal');
   });
 
-  it('shows only the days still ahead: the curve starts today, the lowest point is never in the past', () => {
+  it('shows only the days still ahead: the lowest point is never in the past', () => {
     const v = homeView(fictionalBudget(), TODAY)!;
-    expect(v.points[0]!.date).toBe(TODAY);
-    expect(v.points.at(-1)!.date).toBe('2027-10-31');
     expect(v.lowPoint.date >= TODAY).toBe(true);
   });
 
@@ -139,10 +138,8 @@ describe('homeView', () => {
     expect(homeStateTokens(undefined)).toBe('no-balance');
   });
 
-  it('a balance dated after today starts the curve on that day', () => {
-    const d = fictionalBudget();
-    const v = homeView(d, '2026-11-10')!;
-    expect(v.points[0]!.date).toBe('2026-11-15');
+  it('a balance dated after today starts the projection on that day', () => {
+    expect(horizonCurve(fictionalBudget(), '2026-11-10')[0]!.date).toBe('2026-11-15');
   });
 
   it('property: the lowest point is the minimum of the curve and the month end is the last day of the month', () => {
@@ -158,8 +155,9 @@ describe('homeView', () => {
           };
           const today = `2026-11-${day}`;
           const v = homeView(data, today)!;
-          expect(v.lowPoint.balance).toBe(lowPoint(v.points).balance);
-          expect(v.points.every((p) => p.balance >= v.lowPoint.balance)).toBe(true);
+          const points = horizonCurve(data, today);
+          expect(v.lowPoint.balance).toBe(lowPoint(points).balance);
+          expect(points.every((p) => p.balance >= v.lowPoint.balance)).toBe(true);
           expect(v.today.endOfMonth.date).toBe(endOfMonth('2026-11'));
           expect(v.overdraft).toBe(v.today.endOfMonth.balance < 0);
           // Every risky month really dips below the safety minimum.
