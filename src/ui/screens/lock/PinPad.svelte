@@ -3,7 +3,7 @@
   import { Icon, Keypad, ScreenHeader } from '../../components';
   import type { KeypadKey } from '../../components/Keypad.svelte';
   import { t } from '../../i18n/index.svelte';
-  import { PIN_LENGTH } from '../../../tauri/lock-core';
+  import { PIN_LENGTH } from '../../../device/lock-core';
   import { cue, shake } from '../../feedback';
 
   interface Props {

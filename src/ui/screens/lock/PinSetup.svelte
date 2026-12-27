@@ -3,7 +3,7 @@
   import { Button, Icon } from '../../components';
   import { t } from '../../i18n/index.svelte';
   import { getApp } from '../../app/app.svelte';
-  import type { LockSetup } from '../../../tauri/native';
+  import type { LockSetup } from '../../../device/types';
   import PinPad from './PinPad.svelte';
 
   interface Props {
@@ -22,7 +22,7 @@
   }
   let { screen, biometric, title, backLabel, onback, oncomplete }: Props = $props();
 
-  const lock = getApp().native.lock;
+  const lock = getApp().device.lock;
   type Step = 'enter' | 'confirm' | 'bio';
   let step = $state<Step>('enter');
   let first = '';

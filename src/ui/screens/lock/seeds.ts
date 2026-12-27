@@ -1,5 +1,5 @@
 import { fictionalBudget } from '../../../demo/fiction';
-import { PBKDF2_ITERATIONS, type LockSettings } from '../../../tauri/lock-core';
+import { PBKDF2_ITERATIONS, type LockSettings } from '../../../device/lock-core';
 import { registerSeed } from '../../app/seeds';
 import { mockupAnswers } from '../onboarding/seeds';
 

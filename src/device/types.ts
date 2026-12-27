@@ -2,17 +2,7 @@ import type { PinCheck, PinRecord } from './lock-core';
 
 export type { PinCheck, PinRecord };
 
-/** Native capability interfaces. Each has a web implementation (web.ts); Tauri replaces them in phase 6. */
-
-export type NotificationPermission = 'granted' | 'denied' | 'not-requested';
-
-export interface Notifications {
-  permission(): Promise<NotificationPermission>;
-  /** Call only after explaining the request to the user. The web build needs none and answers 'granted'. */
-  requestPermission(): Promise<NotificationPermission>;
-  scheduleMonthlyReminder(dayOfMonth: number, message: string): Promise<void>;
-  cancelReminder(): Promise<void>;
-}
+/** What the app asks of the device (lock, files), behind interfaces so that tests can replace it. */
 
 /** What the lock needs to be switched on: the PIN is already hashed, the clear PIN never travels. */
 export interface LockSetup {
@@ -21,10 +11,7 @@ export interface LockSetup {
   credentialId?: string;
 }
 
-/**
- * The app lock. Web: PIN (salted PBKDF2) plus optional WebAuthn, see lock-core.ts for the security model.
- * Native (Tauri, phase 6): the same interface backed by the OS keystore and biometric prompt.
- */
+/** The app lock: PIN (salted PBKDF2) plus optional WebAuthn, see lock-core.ts for the security model. */
 export interface AppLock {
   isEnabled(): Promise<boolean>;
   /** Switches the lock on with a prepared setup (a lock needs a PIN: calling it without one throws). */
@@ -48,7 +35,7 @@ export interface AppLock {
 }
 
 export interface FileSharing {
-  /** Offers the file to the user (download on the web, native share sheet on mobile). */
+  /** Offers the file to the user as a download. */
   exportFile(name: string, content: string, mimeType: string): Promise<void>;
   /** The system share sheet accepts a file of this kind (Web Share API level 2). Absent: no sharing. */
   canShareFile?(name: string, mimeType: string): boolean;
@@ -63,8 +50,7 @@ export interface FileSharing {
   pickFile(accept: string): Promise<{ name: string; data: Blob } | undefined>;
 }
 
-export interface NativeServices {
-  notifications: Notifications;
+export interface DeviceServices {
   lock: AppLock;
   sharing: FileSharing;
 }

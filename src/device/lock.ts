@@ -8,11 +8,11 @@ import {
   type PinCheck,
   type PinRecord,
 } from './lock-core';
-import type { AppLock, LockSetup } from './native';
+import type { AppLock, LockSetup } from './types';
 import { BrowserWebAuthn, type WebAuthnApi } from './webauthn';
 
 /**
- * Web implementation of the app lock. The security model (what it protects, what it does not) is written at the
+ * The app lock. The security model (what it protects, what it does not) is written at the
  * top of lock-core.ts. The lock record lives in the settings document: this class reads and writes it through a
  * `LockStore` supplied by the app, so there is a single writer of that document.
  */

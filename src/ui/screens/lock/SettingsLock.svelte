@@ -2,12 +2,12 @@
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import { t } from '../../i18n/index.svelte';
-  import type { LockSetup } from '../../../tauri/native';
+  import type { LockSetup } from '../../../device/types';
   import PinSetup from './PinSetup.svelte';
   import PinVerify from './PinVerify.svelte';
 
   const app = getApp();
-  const lock = app.native.lock;
+  const lock = app.device.lock;
   const toSettings = () => router.go('/settings');
   /** The three lock screens reached from the settings (/settings/lock/:mode): create the code, change it, switch the lock off. */
   const mode = router.params.mode;

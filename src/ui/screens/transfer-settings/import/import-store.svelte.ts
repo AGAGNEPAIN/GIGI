@@ -103,7 +103,7 @@ class ImportWizard {
 
   /** Opens the system file picker and reads the file. Cancelling changes nothing. */
   async pickFile(app: App): Promise<void> {
-    const picked = await app.native.sharing.pickFile('.csv,.txt,.xlsx');
+    const picked = await app.device.sharing.pickFile('.csv,.txt,.xlsx');
     if (!picked) return;
     try {
       const isExcel = /\.xlsx$/i.test(picked.name);

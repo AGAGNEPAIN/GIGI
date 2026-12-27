@@ -1,21 +1,5 @@
 import { MemoryLockStore, WebAppLock, type LockStore } from './lock';
-import type { FileSharing, NativeServices, NotificationPermission, Notifications } from './native';
-
-/**
- * The web build (an installable PWA) shows no system notification: a web page cannot schedule one without a push server.
- * The monthly reminder is a banner on the home screen, driven by `settings.reminderDay`, which needs no permission.
- * So nothing here touches the browser's Notification API; the Tauri build will implement the real scheduling.
- */
-export class WebNotifications implements Notifications {
-  async permission(): Promise<NotificationPermission> {
-    return 'granted';
-  }
-  async requestPermission(): Promise<NotificationPermission> {
-    return 'granted';
-  }
-  async scheduleMonthlyReminder(): Promise<void> {}
-  async cancelReminder(): Promise<void> {}
-}
+import type { DeviceServices, FileSharing } from './types';
 
 export class WebFileSharing implements FileSharing {
   async exportFile(name: string, content: string, mimeType: string): Promise<void> {
@@ -83,14 +67,13 @@ export class WebFileSharing implements FileSharing {
   }
 }
 
-export interface WebNativeOptions {
+export interface DeviceServicesOptions {
   /** Where the lock record lives (the app passes its settings document); in memory when omitted. */
   lockStore?: LockStore;
 }
 
-export function createWebNative(options: WebNativeOptions = {}): NativeServices {
+export function createDeviceServices(options: DeviceServicesOptions = {}): DeviceServices {
   return {
-    notifications: new WebNotifications(),
     lock: new WebAppLock(options.lockStore ?? new MemoryLockStore()),
     sharing: new WebFileSharing(),
   };

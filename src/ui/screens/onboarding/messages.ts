@@ -321,7 +321,6 @@ export const onboardingFr: Record<string, string> = {
   // changed: honest about where the reminder shows
   'onboarding.reminder.note':
     'Aucun compte, aucune synchronisation : le rappel s’affiche dans l’application, à son ouverture.',
-  'onboarding.reminder.message': 'C’est le moment de mettre à jour votre solde.',
 
   // Step 13: review
   'onboarding.review.title': 'Tout est prêt',

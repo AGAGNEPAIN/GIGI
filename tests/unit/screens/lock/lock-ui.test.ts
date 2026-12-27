@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { lockFr } from '../../../../src/ui/screens/lock/messages';
 import { delayParts, failureMessage } from '../../../../src/ui/screens/lock/view-model';
 import { autoLock } from '../../../../src/ui/app/auto-lock';
-import { RELOCK_AFTER_MS } from '../../../../src/tauri/lock-core';
+import { RELOCK_AFTER_MS } from '../../../../src/device/lock-core';
 import {
   sanitizeState,
   skipStep,

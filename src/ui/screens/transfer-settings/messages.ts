@@ -178,7 +178,6 @@ const messages: Record<string, string> = {
     'Chaque mois, à partir de ce jour, GIGI vous rappelle de mettre à jour votre solde quand vous ouvrez l’application.',
   'settings.reminder.day': 'Jour du rappel',
   'settings.reminder.enable': 'Activer le rappel',
-  'settings.reminder.message': 'C’est le moment de mettre à jour votre solde.',
   'settings.lock': 'Verrouillage',
   'settings.backup': 'Sauvegarde',
   'settings.backup.ago': 'Dernière sauvegarde : il y a {days} jours',
