@@ -19,6 +19,9 @@
   --border-color: #847c9f;
   --shadow-color: #14121f;
   --surface-2: #e1d8ff;
+  /* Bands that name a group of lines, and the column of the current month. */
+  --band: #f1ecff;
+  --now: #f7f4ff;
   --curve-fill: #cfc3ff;
   --negative-zone: #ffc9b8;
   --focus: #6c4cf1;
@@ -60,6 +63,8 @@
     --violet-text: #b7a6ff;
     --separator: #3a3555;
     --surface-2: #2f2a4d;
+    --band: #2a2645;
+    --now: #2a2645;
     --curve-fill: #2a2645;
     --negative-zone: #5b2f33;
     --focus: #9f88ff;
@@ -89,6 +94,8 @@
   --border-color: #7d75a3;
   --shadow-color: #4a4370;
   --surface-2: #2f2a4d;
+  --band: #2a2645;
+  --now: #2a2645;
   --curve-fill: #2a2645;
   --negative-zone: #5b2f33;
   --focus: #9f88ff;

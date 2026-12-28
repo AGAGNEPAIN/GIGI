@@ -7,6 +7,8 @@ import {
   type Scheme,
 } from './helpers';
 
+test.use({ viewport: { width: 800, height: 844 } });
+
 const SEED = { seed: 'table-closed-years' };
 const heads = (page: Page) => page.getByRole('columnheader');
 const years = (page: Page) =>
@@ -130,4 +132,17 @@ test('pseudo-locale does not overflow', async ({ page }) => {
   await openScreen(page, '/table?from=2026-09', { ...SEED, lang: 'xx' });
   await expectNoSidewaysScroll(page);
   await expectTargetsBigEnough(page);
+});
+
+test('a form opened from another window comes back to it, once', async ({ page }) => {
+  await openScreen(page, '/table?from=2027-04', SEED);
+  await page.getByRole('button', { name: /Loyer.*Mai 2027/ }).click();
+  await expect(page.locator('[data-screen="ItemForm"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.locator('[data-screen="Table"]')).toBeVisible();
+  await expect(heads(page).nth(1)).toContainText('Avr.');
+  await expect(page).toHaveURL(/#\/table\?from=2027-04$/);
+  await page.getByRole('button', { name: 'Accueil' }).click();
+  await page.getByRole('button', { name: 'Tableau' }).click();
+  await expect(heads(page).nth(1)).toContainText('Févr.');
 });

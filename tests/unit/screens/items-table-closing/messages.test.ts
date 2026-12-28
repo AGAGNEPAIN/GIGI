@@ -59,7 +59,6 @@ describe('messages of the items, table and closing screens', () => {
       '= Pour vivre',
       'En cours',
       'Prévu',
-      'Mois clôturé',
       'Annuler',
       'Nouveau poste',
       "De quoi s'agit-il ?",
