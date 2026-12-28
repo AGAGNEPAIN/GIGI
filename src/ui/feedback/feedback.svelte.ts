@@ -53,7 +53,6 @@ const HAPTICS: Partial<Record<CueName, number | number[]>> = {
 const PRIORITY: Record<CueName, number> = {
   tap: 1,
   key: 1,
-  scrub: 1,
   select: 1,
   back: 1,
   tab: 1,
@@ -78,19 +77,19 @@ let lastPriority = 0;
 let lastAt = -Infinity;
 
 /** In test builds every cue that would play is recorded here, so a test can assert on the feedback of an action. */
-function record(name: CueName, n: number): void {
+function record(name: CueName): void {
   if (import.meta.env.VITE_TEST_HOOKS !== '1') return;
   const w = window as unknown as { __cues?: string[] };
-  (w.__cues ??= []).push(n ? `${name}:${n}` : name);
+  (w.__cues ??= []).push(name);
 }
 
 const automated = typeof navigator !== 'undefined' && navigator.webdriver === true;
 
 /**
- * Plays a cue (sound + haptic). `n` picks the note of the cues that have a ladder (tab, key, scrub).
+ * Plays a cue (sound + haptic).
  * Never throws and never blocks: feedback must not be able to break an action.
  */
-export function cue(name: CueName, n = 0): void {
+export function cue(name: CueName): void {
   // Read untracked: a cue fired from an $effect must not make that effect depend on the preference.
   if (!untrack(() => feedbackPrefs.enabled)) return;
   const now = performance.now();
@@ -98,10 +97,10 @@ export function cue(name: CueName, n = 0): void {
   if (priority < lastPriority && now - lastAt < SHADOW_MS) return;
   lastPriority = priority;
   lastAt = now;
-  record(name, n);
+  record(name);
   if (automated) return;
   try {
-    playSound(name, n);
+    playSound(name);
     const pattern = HAPTICS[name];
     if (pattern !== undefined && typeof navigator.vibrate === 'function')
       navigator.vibrate(pattern);

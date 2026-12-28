@@ -48,7 +48,7 @@ test.describe('due month of a periodic entry', () => {
     await dlg.getByRole('button', { name: /^Mois de la prochaine échéance/ }).click();
     await page.getByRole('dialog').last().getByRole('button', { name: 'Mars' }).click();
     await dlg.getByRole('button', { name: 'Enregistrer' }).click();
-    await page.goto('/?storage=local#/onboarding/review');
+    await page.goto('/?storage=local&today=2026-11-28#/onboarding/review');
     await page.getByRole('button', { name: 'Voir mon budget' }).click();
     const saved = (await stored<{ data: { items: { label: string; start: string }[] } }>(
       page,

@@ -28,23 +28,17 @@ const CUE_NAMES: ReadonlySet<string> = new Set<CueName>([
   'verdictYes',
   'verdictNo',
   'unlock',
-  'scrub',
 ]);
 
-function tapCue(el: Element): { name: CueName; n?: number } | undefined {
+function tapCue(el: Element): CueName | undefined {
   const override = el.closest('[data-cue]')?.getAttribute('data-cue');
   if (override === 'none') return undefined;
-  if (override && CUE_NAMES.has(override)) return { name: override as CueName };
-  if (el.closest('nav')) {
-    const nav = el.closest('nav')!;
-    const index = [...nav.querySelectorAll('button')].indexOf(el as HTMLButtonElement);
-    return { name: 'tab', n: Math.max(0, index) };
-  }
+  if (override && CUE_NAMES.has(override)) return override as CueName;
+  if (el.closest('nav')) return 'tab';
   if (el.matches('[role=radio], [role=tab], [aria-pressed]') || el.closest('[role=radiogroup]'))
-    return { name: 'select' };
-  if (el.matches('.btn.primary')) return { name: 'press' };
-  if (el.matches('.btn.link, .btn.chip, .btn.dashed')) return { name: 'tap' };
-  return { name: 'tap' };
+    return 'select';
+  if (el.matches('.btn.primary')) return 'press';
+  return 'tap';
 }
 
 export function installFeedback(root: Document = document): () => void {
@@ -72,7 +66,7 @@ export function installFeedback(root: Document = document): () => void {
       return;
     }
     const hit = tapCue(control);
-    if (hit) cue(hit.name, hit.n);
+    if (hit) cue(hit);
   };
 
   const onInvalid = (records: MutationRecord[]) => {

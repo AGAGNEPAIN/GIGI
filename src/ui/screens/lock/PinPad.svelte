@@ -67,7 +67,7 @@
     // A sheet is open over the pad ("Code oublié"): the keys belong to it.
     if (document.querySelector('dialog[open]')) return;
     if (/^\d$/.test(e.key)) {
-      cue('key', Number(e.key));
+      cue('key');
       void press({ type: 'digit', digit: e.key });
     } else if (e.key === 'Backspace') {
       cue('back');

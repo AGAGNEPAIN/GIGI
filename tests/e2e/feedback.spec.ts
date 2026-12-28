@@ -13,20 +13,20 @@ const open = async (page: Page, query: string, hash: string) => {
 const FICTION = 'seed=fiction&today=2026-11-28';
 
 test.describe('sound and haptic feedback', () => {
-  test('tab bar taps climb the scale, one note per tab', async ({ page }) => {
+  test('tab bar taps have their own sound', async ({ page }) => {
     await open(page, FICTION, '/home');
     const nav = page.getByRole('navigation');
     await nav.getByRole('button').nth(1).click();
     await nav.getByRole('button').nth(3).click();
-    expect(await cues(page)).toEqual(expect.arrayContaining(['tab:1', 'tab:3']));
+    expect((await cues(page)).filter((c) => c === 'tab')).toHaveLength(2);
   });
 
-  test('keypad digits each have their own note, and the tap sound stays out', async ({ page }) => {
+  test('keypad digits have their own sound, and the tap sound stays out', async ({ page }) => {
     await open(page, FICTION, '/checkpoint');
     await page.getByRole('button', { name: '7', exact: true }).click();
     await page.getByRole('button', { name: 'Effacer' }).click();
     const played = await cues(page);
-    expect(played).toContain('key:7');
+    expect(played).toContain('key');
     expect(played).toContain('back');
     expect(played).not.toContain('tap');
   });

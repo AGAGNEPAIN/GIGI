@@ -51,7 +51,7 @@ Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas d'est
 - **Import** de votre tableau existant (CSV ou Excel), avec analyse des anomalies avant import.
 - **Verrouillage** par code à 4 chiffres ou biométrie (WebAuthn).
 - **Installable et hors ligne** : une PWA qui fonctionne sans réseau sur Android et iOS.
-- **Une appli qui répond** : sons synthétisés (une gamme, pas de fichiers), vibrations, animations et confettis après chaque action ; tout se coupe dans Réglages, et le mouvement suit le réglage « réduire les animations » du téléphone.
+- **Une appli qui répond** : sons doux synthétisés (un timbre boisé, pas de fichiers), vibrations, animations et confettis après chaque action ; tout se coupe dans Réglages, et le mouvement suit le réglage « réduire les animations » du téléphone.
 - **Thème clair et sombre**, accessible au clavier, avec tests d'accessibilité automatisés.
 
 ## Principes

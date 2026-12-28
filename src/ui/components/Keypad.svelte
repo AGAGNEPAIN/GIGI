@@ -16,9 +16,9 @@
   }
   let { minusLabel, backspaceLabel, decimalLabel, onpress }: Props = $props();
   const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
-  /** Each key has its own note (the digits climb the scale); the global tap sound stays out (`data-cue`). */
+  /** All digits share one note, so a PIN cannot be heard; the global tap sound stays out (`data-cue`). */
   function press(key: KeypadKey): void {
-    if (key.type === 'digit') cue('key', Number(key.digit));
+    if (key.type === 'digit') cue('key');
     else if (key.type === 'backspace') cue('back');
     else cue('tap');
     onpress(key);
