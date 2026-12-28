@@ -25,21 +25,27 @@ export const homeCheckpointSimulateFr = {
   'hcs.living.shortUntil': 'pour payer ce qui est prévu avant le {income} du {date}',
   'hcs.living.shortUntilNone': 'pour payer ce qui est prévu dans les 12 prochains mois',
   'hcs.living.perDay': '{amount} par jour',
+  'hcs.living.days.one': 'encore {count} jour',
+  'hcs.living.days.other': 'encore {count} jours',
   'hcs.living.total': 'Reste pour vivre',
   'hcs.living.missing': 'Manque',
   'hcs.living.reimbursement': 'Remboursement · {label}',
 
   // Home
-  'hcs.home.from.title': 'D’où vient ce chiffre',
   'hcs.home.from.detail': 'Voir le détail ›',
   'hcs.home.from.balance': 'Solde du {date}',
-  'hcs.home.from.income': 'Revenus prévus',
-  'hcs.home.from.charges': 'Charges à venir',
-  'hcs.home.from.chargesSince': 'Charges prévues',
-  'hcs.home.from.savings': 'Épargne',
+  // One line under the headline: "Solde du 27 déc. : 1 975 € − 887 € de charges"
+  'hcs.home.sum.balance': 'Solde du {date} : {amount}',
+  'hcs.home.sum.income': '{amount} de revenus',
+  'hcs.home.sum.charges': '{amount} de charges',
+  'hcs.home.sum.savings': '{amount} d’épargne',
+  'hcs.home.sum.minBalance': '{amount} de solde minimum',
+  'hcs.home.upcoming.title': 'À venir',
+  'hcs.home.upcoming.today': 'Aujourd’hui',
+  'hcs.home.upcoming.others': 'Puis {count} autres',
+  'hcs.home.upcoming.none': 'Aucune opération prévue d’ici là.',
   'hcs.home.from.minBalance': 'Solde minimum de sécurité',
-  'hcs.home.from.old':
-    'Ce que vous avez dépensé depuis ce solde n’est pas compté : mettez-le à jour pour un chiffre juste.',
+  'hcs.home.from.old': 'Vos dépenses depuis ne sont pas comptées.',
   'hcs.home.next.title': 'Les mois suivants',
   'hcs.home.next.perMonth': 'par mois',
   'hcs.home.next.perMonthShort': 'manquent par mois',
@@ -61,6 +67,9 @@ export const homeCheckpointSimulateFr = {
 
   // Everything behind the headline, one operation per line
   'hcs.today.title': 'Le détail jusqu’au prochain revenu',
+  'hcs.today.later': 'Ensuite, avant ce revenu',
+  'hcs.today.laterNote':
+    'Ces opérations sont couvertes par un revenu prévu entre-temps : elles ne changent pas ce qu’il vous reste.',
   'hcs.today.none': 'Aucune opération prévue d’ici là.',
 
   // One of the coming months

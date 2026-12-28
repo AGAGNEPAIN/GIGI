@@ -60,6 +60,8 @@ export interface LivingNow extends Flows {
   days: number;
   /** What moves the balance down to its lowest point before the next pay, by date. */
   operations: Operation[];
+  /** What comes after that point, before the next pay: it does not change what is left. */
+  later: Operation[];
   /** `balance + income - charges - savings - minBalance`; negative when money is missing. */
   left: number;
 }
@@ -153,6 +155,7 @@ export function livingNow(d: BudgetData, today: Day): LivingNow | undefined {
     until,
     days: Math.max(1, diffDays(from, nextIncome ?? addDays(until, 1))),
     operations,
+    later: all.filter((o) => o.date > low.date),
     ...flowsOf(operations),
     left: low.amount - d.budget.minBalance,
   };
