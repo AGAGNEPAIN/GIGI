@@ -64,9 +64,8 @@
   }
   .art {
     background: var(--card);
-    border: var(--border);
+    border: var(--edge);
     border-radius: var(--radius-l);
-    box-shadow: var(--shadow-5);
     padding: 1rem;
     height: 21.25rem;
     box-sizing: border-box;
@@ -113,11 +112,11 @@
   }
   .next {
     min-height: 3.375rem;
-    border: var(--border);
+    border: var(--outline);
     border-radius: 1rem;
     background: var(--violet);
     color: var(--on-violet);
-    box-shadow: var(--shadow-4);
+    box-shadow: var(--shadow);
     font-family: inherit;
     font-size: 1.0625rem;
     font-weight: 700;

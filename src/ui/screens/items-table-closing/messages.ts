@@ -3,6 +3,7 @@ const prefix = 'itemsTableClosing.';
 const raw: Record<string, string> = {
   // Monthly table
   'table.title': 'Tableau',
+  'table.hint': 'Touchez un montant pour le modifier.',
   'table.close': 'Clôturer',
   'table.addItem': 'Ajouter un poste',
   'table.addItemLabel': 'Poste',
@@ -39,7 +40,6 @@ const raw: Record<string, string> = {
   'table.status.actual': 'Réel',
   'table.status.closed': 'Clôturé',
   'table.legend.actual': 'Réel',
-  'table.legend.planned': 'Prévu',
   'table.legend.closed': 'Mois clôturé',
   'table.reimbursement': 'Remboursement · {label}',
   'table.block.savings': 'Épargne',

@@ -96,7 +96,7 @@
   {/if}
 
   {#if chosen}
-    <Card radius={22} padding="0" shadow={0}>
+    <Card radius={22} padding="0">
       <div class="end">
         <h2>{t('onboarding.loans.endOf', { label: chosen.label.toLowerCase() })}</h2>
         <div class="pickers">

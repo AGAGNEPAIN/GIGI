@@ -62,7 +62,7 @@ test('both panels use their own theme colours whatever the system theme is', asy
   expect(await bg(1)).toBe('rgb(20, 18, 31)');
 });
 
-test('borders and hard shadows follow the panel theme (dark panel uses light ink)', async ({
+test('the hard shadow of the main button follows the panel theme, its outline stays dark', async ({
   page,
 }) => {
   await open(page, 'light');
@@ -73,8 +73,8 @@ test('borders and hard shadows follow the panel theme (dark panel uses light ink
       const s = getComputedStyle(el);
       return { color: s.borderTopColor, shadow: s.boxShadow };
     });
-  expect(border.color).toBe('rgb(246, 243, 255)');
-  expect(border.shadow).toContain('rgb(246, 243, 255)');
+  expect(border.color).toBe('rgb(20, 18, 31)');
+  expect(border.shadow).toContain('rgb(74, 67, 112)');
 });
 
 test('the amount field shows thousands grouped and keeps the typed text raw underneath', async ({

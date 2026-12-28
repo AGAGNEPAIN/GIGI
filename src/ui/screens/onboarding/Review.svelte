@@ -228,7 +228,7 @@
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    border: var(--border);
+    border: var(--edge);
     border-radius: var(--radius-s);
     padding: 0.75rem 0.875rem;
     font-size: 0.9375rem;

@@ -23,7 +23,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 999px;
     padding: 5px 12px 5px 8px;
     font-size: 0.8125rem;
@@ -37,9 +37,8 @@
     background: var(--coral);
   }
   .neutral {
-    background: var(--card);
-    color: var(--ink);
-    padding: 4px 12px;
+    color: var(--text-secondary);
+    padding: 4px 0;
     font-weight: 600;
   }
 </style>

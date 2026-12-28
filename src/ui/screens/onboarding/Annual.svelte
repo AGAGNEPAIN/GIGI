@@ -386,7 +386,7 @@
   .controls button {
     width: var(--min-target);
     height: var(--min-target);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 0.75rem;
     background: var(--card);
     color: var(--ink);

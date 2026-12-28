@@ -55,7 +55,6 @@
   button.on {
     background: var(--yellow);
     color: var(--on-accent);
-    border-color: var(--border-color);
     font-weight: 700;
   }
   @media (prefers-reduced-motion: no-preference) {

@@ -130,7 +130,7 @@
   <p class="intro">{t('hcs.pending.intro')}</p>
 
   {#each awaited as a, i (`${a.itemId}|${a.date}`)}
-    <Card radius={20} shadow={0} padding="0.75rem 0.875rem" element="section">
+    <Card radius={20} padding="0.75rem 0.875rem" element="section">
       <div class="line">
         <h2>{a.label}</h2>
         <span>{money(a.amount)}</span>
@@ -151,7 +151,7 @@
     <Card
       tone={living.left < 0 ? 'coral' : 'yellow'}
       radius={22}
-      shadow={4}
+      raised
       padding="0.75rem 1rem"
       element="section"
     >

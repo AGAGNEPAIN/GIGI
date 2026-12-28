@@ -93,7 +93,7 @@
       {/each}
     </div>
 
-    <Card radius={22} shadow={0} padding="0 1rem" element="section">
+    <Card radius={22} padding="0 1rem" element="section">
       <div class="plan">
         <span>
           {plan.equal
@@ -166,7 +166,6 @@
   .choices button.on {
     background: var(--yellow);
     color: var(--on-accent);
-    box-shadow: var(--shadow-3);
   }
   .n {
     font-size: 1.375rem;

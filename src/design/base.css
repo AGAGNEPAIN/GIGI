@@ -59,7 +59,7 @@ button {
       transform: translateY(6px);
     }
   }
-  /* Pressed: the button sinks into its offset shadow (the shadow tokens shrink by the same distance). */
+  /* Pressed: the button sinks into its offset shadow (the shadow shrinks by the same distance). */
   button {
     transition:
       transform 70ms ease-out,
@@ -68,9 +68,7 @@ button {
   button:active:not(:disabled):not(
       :where(nav, [role='radiogroup'], [role='tablist'], [data-no-press]) *
     ) {
-    --shadow-3: 1px 1px 0 var(--ink);
-    --shadow-4: 2px 2px 0 var(--ink);
-    --shadow-5: 3px 3px 0 var(--ink);
+    --shadow: 2px 2px 0 var(--shadow-color);
     transform: translate(2px, 2px);
   }
 }

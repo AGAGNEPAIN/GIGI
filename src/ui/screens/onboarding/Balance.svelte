@@ -47,7 +47,7 @@
     align-self: flex-start;
     min-height: var(--min-target);
     padding: 0 1rem;
-    border: var(--border);
+    border: var(--edge);
     border-radius: 999px;
     background: var(--card);
     color: var(--ink);

@@ -49,7 +49,6 @@
   }
   button.on {
     color: var(--on-accent);
-    border-color: var(--border-color);
     font-weight: 700;
   }
   .on.on-recurring {

@@ -24,7 +24,7 @@
 <style>
   .track {
     height: 0.75rem;
-    border: 2px solid var(--border-color);
+    border: var(--border);
     border-radius: 999px;
     background: var(--card);
     overflow: hidden;

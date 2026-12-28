@@ -16,7 +16,8 @@
   --mint: #a7f0cf;
   --text-secondary: #4a4658;
   --separator: #e3dcf7;
-  --border-color: #14121f;
+  --border-color: #847c9f;
+  --shadow-color: #14121f;
   --surface-2: #e1d8ff;
   --curve-fill: #cfc3ff;
   --negative-zone: #ffc9b8;
@@ -24,14 +25,20 @@
   --compare: #6c4cf1;
   /* Derived tokens live in each theme block: a custom property is resolved where it is declared,
      so declaring them once on :root would freeze the light colours inside dark panels. */
-  --border: 2.5px solid var(--border-color);
-  --shadow-3: 3px 3px 0 var(--ink);
-  --shadow-4: 4px 4px 0 var(--ink);
-  --shadow-5: 5px 5px 0 var(--ink);
+  --border: 1.5px solid var(--border-color);
+  --shadow: 4px 4px 0 var(--shadow-color);
   color-scheme: light;
 }
 
 :root {
+  /*
+   * Three levels, so that one thing stands out per screen:
+   * - the headline card and the main button: --outline and --shadow;
+   * - what is typed in or chosen: --border, thin, 3:1 against what is around it;
+   * - everything else is flat: --edge draws nothing, except in forced colours where it keeps the blocks apart.
+   */
+  --outline: 2.5px solid #14121f;
+  --edge: 1.5px solid transparent;
   --font-heading: 'Space Grotesk Variable', 'Space Grotesk', Inter, system-ui, sans-serif;
   /* The mockups render all text in Space Grotesk (Inter is only the fallback). */
   --font-body: 'Space Grotesk Variable', 'Space Grotesk', Inter, system-ui, sans-serif;
@@ -47,7 +54,8 @@
     --bg: #14121f;
     --card: #221f36;
     --ink: #f6f3ff;
-    --border-color: #f6f3ff;
+    --border-color: #7d75a3;
+    --shadow-color: #4a4370;
     --text-secondary: #b9b3cc;
     --violet-text: #b7a6ff;
     --separator: #3a3555;
@@ -58,10 +66,8 @@
     --compare: #9f88ff;
     /* Derived tokens live in each theme block: a custom property is resolved where it is declared,
        so declaring them once on :root would freeze the light colours inside dark panels. */
-    --border: 2.5px solid var(--border-color);
-    --shadow-3: 3px 3px 0 var(--ink);
-    --shadow-4: 4px 4px 0 var(--ink);
-    --shadow-5: 5px 5px 0 var(--ink);
+    --border: 1.5px solid var(--border-color);
+    --shadow: 4px 4px 0 var(--shadow-color);
     color-scheme: dark;
   }
 }
@@ -80,7 +86,8 @@
   --mint: #a7f0cf;
   --text-secondary: #b9b3cc;
   --separator: #3a3555;
-  --border-color: #f6f3ff;
+  --border-color: #7d75a3;
+  --shadow-color: #4a4370;
   --surface-2: #2f2a4d;
   --curve-fill: #2a2645;
   --negative-zone: #5b2f33;
@@ -88,9 +95,7 @@
   --compare: #9f88ff;
   /* Derived tokens live in each theme block: a custom property is resolved where it is declared,
      so declaring them once on :root would freeze the light colours inside dark panels. */
-  --border: 2.5px solid var(--border-color);
-  --shadow-3: 3px 3px 0 var(--ink);
-  --shadow-4: 4px 4px 0 var(--ink);
-  --shadow-5: 5px 5px 0 var(--ink);
+  --border: 1.5px solid var(--border-color);
+  --shadow: 4px 4px 0 var(--shadow-color);
   color-scheme: dark;
 }

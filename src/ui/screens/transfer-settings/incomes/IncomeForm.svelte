@@ -173,7 +173,7 @@
   {#if failed}<Note role="alert">{m('incomes.error.save')}</Note>{/if}
 
   {#if lines.length > 1}
-    <Card radius={22} shadow={0} padding="0.625rem 1rem">
+    <Card radius={22} padding="0.625rem 1rem">
       <h2 class="history-title">{m('incomes.history')}</h2>
       {#each lines as line (line.from)}
         <div class="line">
@@ -325,7 +325,7 @@
     color: var(--text-secondary);
   }
   .alert {
-    border: 2px dashed var(--border-color);
+    border: 1.5px dashed var(--border-color);
     border-radius: 0.875rem;
     background: var(--yellow);
     color: var(--on-accent);
@@ -356,11 +356,11 @@
   }
   .confirm {
     min-height: 3.375rem;
-    border: var(--border);
+    border: var(--outline);
     border-radius: 1rem;
     background: var(--coral);
     color: var(--on-accent);
-    box-shadow: var(--shadow-4);
+    box-shadow: var(--shadow);
     font-family: inherit;
     font-size: 1.0625rem;
     font-weight: 700;

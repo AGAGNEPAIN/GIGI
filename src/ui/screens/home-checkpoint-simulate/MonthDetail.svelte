@@ -50,7 +50,7 @@
     <Card
       tone={left < 0 ? 'coral' : 'yellow'}
       radius={24}
-      shadow={5}
+      raised
       padding="0.875rem 1.125rem"
       element="section"
     >
@@ -65,7 +65,7 @@
       />
       <p>{t(left < 0 ? 'hcs.month.shortNote' : 'hcs.month.leftNote')}</p>
     </Card>
-    <Card radius={22} shadow={0} padding="0.25rem 1rem" element="section">
+    <Card radius={22} padding="0.25rem 1rem" element="section">
       <OperationRows operations={detail.operations} total={detail.left} {currency} />
     </Card>
   {:else}
@@ -83,7 +83,7 @@
   .badge {
     background: var(--coral-light);
     color: var(--on-accent);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 999px;
     padding: 3px 10px;
     font-size: 0.8125rem;

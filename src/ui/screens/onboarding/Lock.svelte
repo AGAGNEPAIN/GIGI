@@ -122,7 +122,8 @@
     padding: 0.625rem 1rem;
   }
   .choice.on {
-    box-shadow: var(--shadow-4);
+    border-color: var(--ink);
+    outline: 1px solid var(--ink);
   }
   .icon {
     width: 2.75rem;
@@ -130,7 +131,7 @@
     box-sizing: border-box;
     border-radius: 0.75rem;
     background: var(--surface-2);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -150,7 +151,7 @@
   .tag {
     background: var(--yellow);
     color: var(--on-accent);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 999px;
     padding: 1px 0.5625rem;
     font-size: 0.75rem;

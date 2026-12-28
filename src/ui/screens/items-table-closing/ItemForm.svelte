@@ -773,7 +773,7 @@
   .chip {
     background: var(--violet);
     color: var(--on-violet);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 10px;
     min-width: 2.25rem;
     padding: 2px 0.375rem;
@@ -784,7 +784,7 @@
     padding: 2px 10px;
   }
   .note {
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1rem;
     padding: 0.75rem 0.875rem;
     font-size: 0.875rem;
@@ -816,7 +816,7 @@
   }
   .card {
     background: var(--card);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1rem;
     padding: 0 0.875rem;
     box-sizing: content-box;
@@ -862,7 +862,7 @@
   .goal {
     background: var(--mint);
     color: var(--on-accent);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1rem;
     padding: 0.75rem 0.875rem;
     display: flex;
@@ -877,7 +877,7 @@
     height: 14px;
     border-radius: 999px;
     background: var(--card);
-    border: 2px solid var(--border-color);
+    border: var(--border);
     overflow: hidden;
     box-sizing: content-box;
   }
@@ -893,7 +893,7 @@
   }
   .share {
     background: var(--card);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1rem;
     padding: 0.375rem 0.875rem;
     display: flex;
@@ -951,7 +951,7 @@
   .errors {
     background: var(--coral);
     color: var(--on-accent);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1rem;
     padding: 0.625rem 0.875rem;
     font-size: 0.875rem;

@@ -19,12 +19,12 @@
     height="52"
     rx="14"
     fill="var(--mint)"
-    stroke="var(--border-color)"
+    stroke="var(--on-accent)"
     stroke-width="3.5"
   />
   <path
     d="M72 98 V122 M216 98 V122"
-    stroke="var(--border-color)"
+    stroke="var(--ink)"
     stroke-width="3"
     stroke-dasharray="4 5"
     stroke-linecap="round"
@@ -36,7 +36,7 @@
     height="64"
     rx="14"
     fill="var(--violet-light)"
-    stroke="var(--border-color)"
+    stroke="var(--on-accent)"
     stroke-width="3.5"
   />
   <rect
@@ -46,7 +46,7 @@
     height="64"
     rx="14"
     fill="var(--yellow)"
-    stroke="var(--border-color)"
+    stroke="var(--on-accent)"
     stroke-width="3.5"
   />
   {@render label(12, 220, 'charges', 15)}

@@ -28,7 +28,7 @@
     box-sizing: content-box;
     height: 4.75rem;
     background: var(--card);
-    border-top: var(--border);
+    border-top: 1px solid var(--separator);
     display: flex;
     align-items: center;
     padding: 0 8px;
@@ -52,7 +52,6 @@
     cursor: pointer;
   }
   button.on {
-    border-color: var(--border-color);
     background: var(--yellow);
     color: var(--on-accent);
     font-weight: 700;

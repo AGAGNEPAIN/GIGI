@@ -64,7 +64,7 @@
     }}
   />
 
-  <Card tone="yellow" radius={16} shadow={0} padding="0.75rem 0.875rem">
+  <Card tone="yellow" radius={16} padding="0.75rem 0.875rem">
     <div class="sample">
       <span class="caption">{t('onboarding.language.preview')}</span>
       <span class="preview">{preview}</span>

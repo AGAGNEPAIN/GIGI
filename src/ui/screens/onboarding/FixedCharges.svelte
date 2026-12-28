@@ -201,7 +201,7 @@
     letter-spacing: -0.02em;
     background: var(--yellow);
     color: var(--on-accent);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 0.75rem;
     padding: 0.125rem 0.625rem;
     white-space: nowrap;

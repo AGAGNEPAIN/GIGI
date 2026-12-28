@@ -202,7 +202,7 @@
   .card {
     margin: 0;
     background: var(--card);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 18px;
     padding: 0.75rem 1rem;
     font-size: 0.9375rem;
@@ -210,7 +210,7 @@
   }
   .help {
     background: var(--card);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 18px;
     padding: 0.75rem 1rem;
   }
@@ -239,7 +239,7 @@
   }
   .quick button {
     min-height: var(--min-target);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 12px;
     background: var(--card);
     color: var(--ink);
@@ -247,7 +247,6 @@
     font-size: 1rem;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: var(--shadow-3);
   }
   .basis {
     margin: 0;

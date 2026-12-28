@@ -34,13 +34,13 @@
     <Card
       tone={living.left < 0 ? 'coral' : 'mint'}
       radius={26}
-      shadow={5}
+      raised
       padding="1rem 1.25rem"
       element="section"
     >
       <LivingHero {living} {currency} />
     </Card>
-    <Card radius={22} shadow={0} padding="0.25rem 1rem" element="section">
+    <Card radius={22} padding="0.25rem 1rem" element="section">
       <OperationRows
         first={{
           label: t('hcs.home.from.balance', { date: formatDay(living.now.balance.date) }),
@@ -53,7 +53,7 @@
       />
     </Card>
     {#if living.now.later.length > 0}
-      <Card radius={22} shadow={0} padding="0.75rem 1rem 0.25rem" element="section">
+      <Card radius={22} padding="0.75rem 1rem 0.25rem" element="section">
         <h2>{t('hcs.today.later')}</h2>
         <p class="note">{t('hcs.today.laterNote')}</p>
         <SumRows rows={living.now.later.map(operationRow)} {currency} decimals />

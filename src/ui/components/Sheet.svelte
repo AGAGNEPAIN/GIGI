@@ -76,7 +76,7 @@
   }
   .panel {
     background: var(--bg);
-    border: var(--border);
+    border: var(--edge);
     border-bottom: 0;
     border-radius: 26px 26px 0 0;
     padding: 0.75rem 1.125rem 1.5rem;

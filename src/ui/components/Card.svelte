@@ -2,7 +2,8 @@
   import type { Snippet } from 'svelte';
   interface Props {
     tone?: 'white' | 'yellow' | 'coral' | 'mint' | 'violet-soft';
-    shadow?: 0 | 3 | 4 | 5;
+    /** The headline of the screen: outlined, on a hard shadow. One per screen at most. */
+    raised?: boolean;
     radius?: number;
     padding?: string;
     element?: 'div' | 'section' | 'article';
@@ -10,7 +11,7 @@
   }
   let {
     tone = 'white',
-    shadow = 4,
+    raised = false,
     radius = 20,
     padding = '0.75rem 0.875rem',
     element = 'div',
@@ -21,18 +22,22 @@
 <svelte:element
   this={element}
   class="card {tone}"
+  class:raised
   style:border-radius="{radius / 16}rem"
   style:padding
-  style:box-shadow={shadow ? `${shadow}px ${shadow}px 0 var(--ink)` : 'none'}
 >
   {@render children()}
 </svelte:element>
 
 <style>
   .card {
-    border: var(--border);
+    border: var(--edge);
     color: var(--ink);
     min-width: 0;
+  }
+  .raised {
+    border: var(--outline);
+    box-shadow: var(--shadow);
   }
   .white {
     background: var(--card);

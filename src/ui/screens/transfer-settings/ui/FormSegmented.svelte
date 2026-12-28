@@ -50,7 +50,6 @@
   button.on {
     background: var(--yellow);
     color: #14121f;
-    border-color: var(--border-color);
     font-weight: 700;
   }
 </style>

@@ -36,7 +36,6 @@
     color: var(--ink);
     border: var(--border);
     border-radius: 1.375rem;
-    box-shadow: var(--shadow-4);
     padding: 0.625rem 1.125rem;
     display: flex;
     flex-direction: column;

@@ -10,7 +10,7 @@
   let { name, detail, children }: Props = $props();
 </script>
 
-<Card radius={22} padding="0" shadow={4}>
+<Card radius={22} padding="0">
   <div class="file">
     <span class="chip" aria-hidden="true">
       <svg
@@ -48,7 +48,7 @@
     flex: none;
     border-radius: 0.75rem;
     background: var(--surface-2);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     display: flex;
     align-items: center;
     justify-content: center;

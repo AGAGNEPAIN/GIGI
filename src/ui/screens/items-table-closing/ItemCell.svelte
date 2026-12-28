@@ -16,7 +16,7 @@
 -->
 <button type="button" class="cell {status}" aria-label={label} {onclick}>
   <span class="amount">{@render children()}</span>
-  {#if status !== 'closed'}<span class="bar" aria-hidden="true"></span>{/if}
+  {#if status === 'actual'}<span class="bar" aria-hidden="true"></span>{/if}
 </button>
 
 <style>
@@ -43,16 +43,13 @@
   .actual {
     font-weight: 700;
   }
-  /* The line under the amount: solid violet for a real amount, dotted for a planned one. */
+  /* The line under the amount: a real amount is underlined in violet, a planned one is left plain. */
   .bar {
     display: block;
     width: 26px;
     height: 0;
     margin: 2px 0 0 auto;
     border-top: 3px solid var(--violet);
-  }
-  .planned .bar {
-    border-top: 3px dotted var(--text-secondary);
   }
   .closed {
     font-weight: 700;
