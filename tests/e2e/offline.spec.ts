@@ -73,7 +73,7 @@ test.describe('offline', () => {
     await page.goto('about:blank');
     await page.goto('/?seed=fiction&today=2026-11-28&storage=local#/table');
     await expect(page.locator('[data-screen="Table"]')).toBeVisible();
-    await expect(page.getByRole('rowheader', { name: /Loyer ou crédit/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Loyer ou crédit/ })).toBeVisible();
     await expectNoAxeViolation(page);
     // Same without any query string, as when the installed app is opened from the home screen.
     await page.goto('about:blank');

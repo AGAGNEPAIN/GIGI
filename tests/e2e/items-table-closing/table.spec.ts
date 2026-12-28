@@ -8,6 +8,9 @@ import {
   type Scheme,
 } from './helpers';
 
+/** The table with its twelve months is the one of wide screens; phones have the list (table-phone.spec.ts). */
+test.use({ viewport: { width: 800, height: 844 } });
+
 for (const scheme of ['light', 'dark'] as Scheme[]) {
   test.describe(`monthly table, ${scheme}`, () => {
     test('renders the blocks, the calculation and the current tab, with no accessibility violation', async ({
@@ -56,36 +59,52 @@ test('planned, actual and closed cells are told apart by text and not only by co
   await openScreen(page, '/table');
   await expect(page.getByRole('button', { name: /:\s800\s€, Réel$/ }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /:\s800\s€, Prévu$/ }).first()).toBeVisible();
-  // Only a real amount is underlined.
-  const underline = (name: RegExp) => page.getByRole('button', { name }).first().locator('.bar');
-  await expect(underline(/:\s800\s€, Réel$/)).toHaveCount(1);
-  await expect(underline(/:\s800\s€, Prévu$/)).toHaveCount(0);
   // A closed month shows as such, with a lock mark: October closed, seen from October.
   await openScreen(page, '/table', { seed: 'fiction-closed', today: '2026-10-20' });
   await expect(page.getByRole('columnheader').nth(1)).toContainText('Clôturé');
   await expect(page.getByRole('button', { name: /:\s800\s€, Clôturé$/ }).first()).toBeVisible();
 });
 
-test('names are written in full, stay in place while the months scroll, and the months follow the page', async ({
+test('a real amount typed ahead has a check mark among the forecasts, explained under the table', async ({
+  page,
+}) => {
+  await openScreen(page, '/table');
+  const row = page.getByRole('row', { name: /Électricité/ });
+  await expect(row.locator('.check')).toHaveCount(0);
+  await expect(page.locator('.legend')).toHaveCount(0);
+  await row.getByRole('button').nth(1).click();
+  await page.getByLabel('Montant réel').fill('104');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(row.getByRole('button', { name: /Décembre 2026 : 104\s€, Réel$/ })).toBeVisible();
+  await expect(row.locator('.check')).toHaveCount(1);
+  await expect(page.locator('.legend')).toContainText('Montant réel déjà saisi');
+  await expectNoAxeViolation(page);
+});
+
+test('names stay in place, beside their amounts, while the months scroll; the months follow the page', async ({
   page,
 }) => {
   await openScreen(page, '/table');
   const cut = await page
     .locator('th.rowlabel .name')
-    .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).length);
+    .evaluateAll((els) => els.filter((el) => el.scrollHeight > el.clientHeight + 1).length);
   expect(cut).toBe(0);
-  const name = page.locator('th.rowlabel .name').first();
-  const before = await name.boundingBox();
-  const amount = page.locator('td.num .amount').first();
-  expect((await amount.boundingBox())!.y).toBeGreaterThanOrEqual(before!.y + before!.height);
+  const name = (await page.locator('th.rowlabel').first().boundingBox())!;
+  const amount = (await page.locator('.item .amount').first().boundingBox())!;
+  expect(amount.x).toBeGreaterThanOrEqual(name.x + name.width);
+  expect(amount.y).toBeGreaterThanOrEqual(name.y);
+  expect(amount.y + amount.height).toBeLessThanOrEqual(name.y + name.height);
 
   const bar = page.locator('.months .track');
   await expect(bar).toBeHidden();
   await page.locator('.scroller').evaluate((el) => (el.scrollLeft = 200));
-  expect(Math.round((await name.boundingBox())!.x)).toBe(Math.round(before!.x));
+  expect(Math.round((await page.locator('th.rowlabel').first().boundingBox())!.x)).toBe(
+    Math.round(name.x),
+  );
+  await page.setViewportSize({ width: 800, height: 600 });
   await page.locator('.content').evaluate((el) => (el.scrollTop = 400));
   await expect(bar).toBeVisible();
-  // Each month of the bar is above its column.
+  // Each month of the bar is above its column, and its corner stays above the names.
   const right = async (selector: string) => {
     const box = (await page.locator(selector).nth(3).boundingBox())!;
     return Math.round(box.x + box.width);
@@ -93,10 +112,13 @@ test('names are written in full, stay in place while the months scroll, and the 
   await expect
     .poll(async () => Math.abs((await right('.track span')) - (await right('th.month'))))
     .toBeLessThanOrEqual(1);
+  const corner = (await page.locator('.track i').boundingBox())!;
+  expect(Math.abs(corner.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(corner.width - name.width)).toBeLessThanOrEqual(1);
   await expectNoAxeViolation(page);
 });
 
-for (const width of [390, 605, 1400])
+for (const width of [560, 605, 1400])
   test(`the table goes from one edge of a ${width} px screen to the other`, async ({ page }) => {
     await page.setViewportSize({ width, height: 600 });
     await openScreen(page, '/table');
@@ -235,7 +257,7 @@ test('the opening balance of the current month can be typed, changed and removed
   await expect(cell).toContainText('estimé');
 });
 
-test('no sideways overflow: 390 px, pseudo-locale, 125 % text', async ({ page }) => {
+test('no sideways overflow: pseudo-locale, 125 % text', async ({ page }) => {
   await openScreen(page, '/table');
   await expectNoSidewaysScroll(page);
   await openScreen(page, '/table', { lang: 'xx' });

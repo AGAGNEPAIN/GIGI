@@ -56,6 +56,9 @@ for (const [name, path] of FORMS) {
   });
 }
 
+/** Wide enough for the table with its months side by side, where the result of a form is checked. */
+const TABLE_SCREEN = { width: 800, height: 844 };
+
 test.describe('new item', () => {
   test('offers the three types and each leads to its form', async ({ page }) => {
     await openScreen(page, '/items/new');
@@ -123,6 +126,7 @@ test.describe('item form', () => {
   });
 
   test('creates a recurring item and keeps it after a reload', async ({ page }) => {
+    await page.setViewportSize(TABLE_SCREEN);
     await openScreen(page, '/items/new/recurring', { storage: 'local' });
     await page.getByLabel('Libellé').fill('Salle de sport');
     await page.getByLabel('Montant').fill('35');
@@ -192,6 +196,7 @@ test.describe('item form', () => {
   });
 
   test('amount history: a change at a date leaves the earlier months alone', async ({ page }) => {
+    await page.setViewportSize(TABLE_SCREEN);
     await openScreen(page, '/items/rent');
     await expect(page.getByText('Historique des montants')).toBeVisible();
     await openOptions(page);
@@ -230,6 +235,7 @@ test.describe('item form', () => {
   test('sharing: "Ma part" gives what you pay, and the other share comes back as a reimbursement', async ({
     page,
   }) => {
+    await page.setViewportSize(TABLE_SCREEN);
     await openScreen(page, '/items/rent');
     await page.getByRole('switch', { name: 'Charge partagée' }).click();
     await page.getByLabel('Partagé avec').fill('Camille');
@@ -250,6 +256,7 @@ test.describe('item form', () => {
   });
 
   test('deleting an item asks for a confirmation first', async ({ page }) => {
+    await page.setViewportSize(TABLE_SCREEN);
     await openScreen(page, '/items/power');
     await openOptions(page);
     await page.getByRole('button', { name: 'Supprimer ce poste' }).click();
@@ -274,6 +281,7 @@ test.describe('item form', () => {
 
 test.describe('types', () => {
   test('one-off: the amount is counted once, in the month of its date', async ({ page }) => {
+    await page.setViewportSize(TABLE_SCREEN);
     await openScreen(
       page,
       '/items/new/one-off?label=Réparation voiture&category=Transport&amount=45000&date=2026-12-12',
@@ -291,6 +299,7 @@ test.describe('types', () => {
   test('one-off spread over 3 installments puts a third in each of three months', async ({
     page,
   }) => {
+    await page.setViewportSize(TABLE_SCREEN);
     await openScreen(
       page,
       '/items/new/one-off?label=Ordinateur&category=Loisirs&amount=60000&date=2026-11-20&mode=spread&installments=3',
@@ -317,6 +326,7 @@ test.describe('types', () => {
   test('savings: the goal gives the month it is reached, the months and the progress', async ({
     page,
   }) => {
+    await page.setViewportSize(TABLE_SCREEN);
     await openScreen(
       page,
       '/items/new/savings?label=Voyage&category=Épargne&amount=10000&date=2026-12-28',
@@ -334,6 +344,7 @@ test.describe('types', () => {
   });
 
   test('savings are taken off what is left to live on, not off the charges', async ({ page }) => {
+    await page.setViewportSize(TABLE_SCREEN);
     await openScreen(page, '/table');
     const charges = page.getByRole('row', { name: /− Charges/ });
     const left = page.getByRole('row', { name: /= Pour vivre/ });
@@ -349,6 +360,7 @@ test.describe('types', () => {
 
 test.describe('real amount of a month (optional)', () => {
   test('the item opened from a cell offers the real amount of that month', async ({ page }) => {
+    await page.setViewportSize(TABLE_SCREEN);
     await openScreen(page, '/table');
     await page
       .getByRole('row', { name: /Électricité/ })
@@ -365,6 +377,7 @@ test.describe('real amount of a month (optional)', () => {
   test('saving without a real amount changes nothing; entering one replaces the planned amount of that month only', async ({
     page,
   }) => {
+    await page.setViewportSize(TABLE_SCREEN);
     await openScreen(page, '/items/power?month=2026-12');
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     const row = () => page.getByRole('row', { name: /Électricité/ }).getByRole('button');
@@ -425,6 +438,7 @@ test.describe('review fixes', () => {
   test('editing the amount of an item with several versions adds a version from the viewed month', async ({
     page,
   }) => {
+    await page.setViewportSize(TABLE_SCREEN);
     await openScreen(page, '/items/rent');
     await openOptions(page);
     await page.getByRole('button', { name: /Changer le montant/ }).click();
