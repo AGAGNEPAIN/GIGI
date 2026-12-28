@@ -171,9 +171,36 @@ describe('due month of quarterly and yearly entries', () => {
     expect(data.items.find((i) => i.id === 'ins')).toBeUndefined();
     expect(validateBudgetData(data)).toEqual([]);
   });
+  it.each(['monthly', 'quarterly', 'yearly'] as const)(
+    'leaves out a %s charge that ended before the budget starts',
+    (periodicity) => {
+      const month = periodicity === 'monthly' ? undefined : 3;
+      const s = setEnd(withCharge(baseState(), periodicity, month, 15), 'ins', '2026-10-15');
+      const data = buildBudget(s, TODAY);
+      expect(data.items.find((i) => i.id === 'ins')).toBeUndefined();
+      expect(validateBudgetData(data)).toEqual([]);
+    },
+  );
 
   describe('existing budget', () => {
     const settings = { language: 'fr', lockEnabled: false };
+    it.each(['monthly', 'yearly'] as const)(
+      'keeps a finished %s charge finished, with its history',
+      (periodicity) => {
+        const month = periodicity === 'monthly' ? undefined : 12;
+        const first = setEnd(withCharge(baseState(), periodicity, month, 15), 'ins', '2027-01-31');
+        const data = buildBudget(first, TODAY);
+        const before = data.items.find((i) => i.id === 'ins')!;
+        const later = '2027-06-10';
+        const state = stateFromBudget(data, settings, 'fr-FR', undefined, later);
+        const again = buildBudget(state, later, data);
+        expect(again.items.find((i) => i.id === 'ins')).toMatchObject({
+          start: before.start,
+          end: '2027-01-31',
+        });
+        expect(validateBudgetData(again)).toEqual([]);
+      },
+    );
     it('reads the due month back and rebuilds the same schedule', () => {
       const data = buildBudget(withCharge(baseState(), 'yearly', 3, 15), TODAY);
       const state = stateFromBudget(data, settings, 'fr-FR', undefined, TODAY);
