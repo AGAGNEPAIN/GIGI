@@ -56,7 +56,7 @@
     color: var(--text-secondary);
   }
   .shared {
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 999px;
     padding: 1px 8px;
     font-size: 0.75rem;

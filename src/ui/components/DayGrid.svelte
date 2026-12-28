@@ -33,7 +33,7 @@
   }
   button {
     min-height: 2.75rem;
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 0.75rem;
     background: var(--card);
     color: var(--ink);

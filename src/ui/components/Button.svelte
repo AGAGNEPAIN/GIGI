@@ -42,7 +42,7 @@
 
 <style>
   .btn {
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1rem;
     font-family: inherit;
     font-weight: 700;
@@ -60,43 +60,43 @@
     min-height: 3.375rem;
     font-size: 1.0625rem;
     width: 100%;
-    box-shadow: var(--shadow-4);
   }
   .md {
     min-height: 3rem;
     font-size: 1rem;
     width: 100%;
-    box-shadow: var(--shadow-4);
   }
   .sm {
     min-height: 2.75rem;
     font-size: 0.875rem;
     padding: 0 0.75rem;
-    border-width: 2px;
     border-radius: 0.75rem;
-    box-shadow: none;
   }
   .primary {
     background: var(--violet);
     color: var(--on-violet);
   }
+  .primary.lg,
+  .primary.md {
+    border: var(--outline);
+    box-shadow: var(--shadow);
+  }
   .secondary,
   .chip {
     background: var(--card);
     color: var(--ink);
+    border: var(--border);
   }
   .dashed {
     background: transparent;
     color: var(--ink);
-    border-style: dashed;
-    box-shadow: none;
+    border: 1.5px dashed var(--border-color);
     font-size: 0.9375rem;
   }
   .link {
     border: 0;
     background: transparent;
     color: var(--violet-text);
-    box-shadow: none;
     min-height: var(--min-target);
     width: auto;
     padding: 0 0.5rem;

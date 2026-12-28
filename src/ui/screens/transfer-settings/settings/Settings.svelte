@@ -226,7 +226,7 @@
     </section>
 
     <section class="last">
-      <Card radius={20} shadow={0} padding="0">
+      <Card radius={20} padding="0">
         <ValueRow compact first label={m('settings.redo')} onclick={() => router.go('/start')} />
         <button
           type="button"
@@ -374,7 +374,7 @@
   }
   .backup {
     background: var(--card);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1rem;
     padding: 0.625rem 0.875rem;
     display: flex;
@@ -401,7 +401,6 @@
     min-height: 3rem;
     height: 3rem;
     border-radius: 0.875rem;
-    box-shadow: var(--shadow-3);
     font-size: 0.9375rem;
   }
   .tiles {
@@ -441,7 +440,7 @@
     width: 100%;
     min-height: 3rem;
     border: 0;
-    border-top: 2px solid var(--border-color);
+    border-top: 1px solid var(--separator);
     /* The card does not clip its content: the last row follows the card's inner corners (20 px radius, 2.5 px border). */
     border-radius: 0 0 17.5px 17.5px;
     background: var(--coral-light);
@@ -492,11 +491,11 @@
   }
   .confirm {
     min-height: 3.375rem;
-    border: var(--border);
+    border: var(--outline);
     border-radius: 1rem;
     background: var(--coral);
     color: var(--on-accent);
-    box-shadow: var(--shadow-4);
+    box-shadow: var(--shadow);
     font-family: inherit;
     font-size: 1.0625rem;
     font-weight: 700;

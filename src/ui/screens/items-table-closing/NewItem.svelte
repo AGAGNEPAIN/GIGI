@@ -75,9 +75,8 @@
     padding: 0.75rem 0.875rem;
     background: var(--card);
     color: var(--ink);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1.25rem;
-    box-shadow: var(--shadow-4);
     font-family: inherit;
     text-align: left;
     cursor: pointer;
@@ -87,7 +86,7 @@
     box-sizing: content-box;
     width: 3rem;
     height: 3rem;
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 0.875rem;
     color: var(--on-accent);
     display: grid;

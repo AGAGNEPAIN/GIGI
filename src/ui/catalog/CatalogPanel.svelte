@@ -74,13 +74,13 @@
 
   <div class="block">
     <SectionTitle>Cartes et chiffres</SectionTitle>
-    <Card tone="yellow" radius={26} shadow={5} padding="1.25rem 1.25rem 1.125rem">
+    <Card tone="yellow" radius={26} raised padding="1.25rem 1.25rem 1.125rem">
       <div class="small">Il vous reste</div>
       <div class="hero"><Amount units={246000} currency={EUR} negativeWord="moins" /></div>
       <div class="small">pour vivre jusqu’au salaire du 28 déc.</div>
       <div class="gap"><Badge tone="ok">Aucun mois à risque</Badge></div>
     </Card>
-    <Card tone="yellow" radius={26} shadow={5} padding="1.25rem">
+    <Card tone="yellow" radius={26} raised padding="1.25rem">
       <div class="hero"><Amount units={-28000} currency={EUR} negativeWord="moins" /></div>
       <div class="gap"><Badge tone="risk">Mois à risque</Badge></div>
     </Card>
@@ -124,13 +124,13 @@
         { value: 'savings', label: 'Épargne' },
       ]}
     />
-    <Card padding="0 0.875rem" radius={16} shadow={0}>
+    <Card padding="0 0.875rem" radius={16}>
       <Toggle label="Rappel mensuel" bind:checked={notifications} />
     </Card>
-    <Card padding="0 0.875rem" radius={16} shadow={0}>
+    <Card padding="0 0.875rem" radius={16}>
       <Toggle label="Verrouillage" bind:checked={lock} />
     </Card>
-    <Card padding="0 0.875rem" radius={16} shadow={0}>
+    <Card padding="0 0.875rem" radius={16}>
       <Toggle
         controlled
         label="Mode contrôlé"

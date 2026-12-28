@@ -74,7 +74,7 @@
     margin-top: -0.9375rem;
     box-sizing: border-box;
     border-radius: 999px;
-    border: 2px solid var(--border-color);
+    border: var(--border);
     background: var(--card);
   }
   .track.on::before {
@@ -94,7 +94,7 @@
   .on .knob {
     transform: translateX(1.625rem);
     background: var(--yellow);
-    border: 2px solid var(--border-color);
+    border: var(--border);
   }
   @media (prefers-reduced-motion: no-preference) {
     .knob {

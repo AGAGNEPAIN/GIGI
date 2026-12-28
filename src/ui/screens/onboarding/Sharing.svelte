@@ -66,7 +66,6 @@
     />
     <Rows
       chevron
-      shadow={false}
       rows={shared.map(({ share, item }) => ({
         id: item.id,
         label: item.label,

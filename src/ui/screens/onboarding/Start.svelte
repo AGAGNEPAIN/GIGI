@@ -193,8 +193,7 @@
     border-radius: 1.5rem;
     background: var(--violet);
     color: var(--yellow);
-    border: var(--border);
-    box-shadow: var(--shadow-4);
+    border: var(--edge);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -235,11 +234,10 @@
   }
   .path {
     min-height: 4.125rem;
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1.25rem;
     background: var(--card);
     color: var(--ink);
-    box-shadow: var(--shadow-4);
     display: flex;
     align-items: center;
     gap: 0.875rem;
@@ -255,6 +253,8 @@
     color: var(--violet-text);
   }
   .path.violet {
+    border: var(--outline);
+    box-shadow: var(--shadow);
     background: var(--violet);
     color: var(--on-violet);
   }
@@ -290,7 +290,7 @@
     gap: 0.5rem;
     background: var(--mint);
     color: var(--on-accent);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 999px;
     padding: 0.375rem 0.875rem 0.375rem 0.625rem;
     font-size: 0.8125rem;
@@ -305,9 +305,8 @@
   }
   .card {
     background: var(--card);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1.375rem;
-    box-shadow: var(--shadow-4);
     padding: 0.875rem 1rem;
     display: flex;
     flex-direction: column;
@@ -346,7 +345,7 @@
     gap: 0.25rem;
     background: var(--mint);
     color: var(--on-accent);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 999px;
     padding: 0.1875rem 0.625rem;
     font-size: 0.8125rem;
@@ -372,19 +371,19 @@
     font-weight: 700;
     cursor: pointer;
   }
-  .primary {
+  .actions .primary {
+    border: var(--outline);
     min-height: 3.375rem;
     font-size: 1.0625rem;
     background: var(--violet);
     color: var(--on-violet);
-    box-shadow: var(--shadow-4);
+    box-shadow: var(--shadow);
   }
   .secondary {
     min-height: 3rem;
     font-size: 1rem;
     background: var(--card);
     color: var(--ink);
-    box-shadow: var(--shadow-4);
   }
   .note {
     margin: 0;

@@ -20,7 +20,7 @@
 
 <style>
   .banner {
-    border: var(--border);
+    border: var(--edge);
     border-radius: 14px;
     padding: 0.5rem 0.75rem;
     display: flex;

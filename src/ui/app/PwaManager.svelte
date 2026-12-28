@@ -39,7 +39,7 @@
     left: 0.75rem;
     right: 0.75rem;
     top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
-    box-shadow: 3px 3px 0 var(--ink);
+    box-shadow: var(--shadow);
     border-radius: 14px;
   }
 </style>

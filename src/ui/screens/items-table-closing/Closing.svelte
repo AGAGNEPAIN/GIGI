@@ -183,9 +183,8 @@
   }
   .card {
     background: var(--card);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1.375rem;
-    box-shadow: var(--shadow-4);
     overflow: hidden;
   }
   table {
@@ -260,7 +259,7 @@
   }
   tr.final th,
   tr.final td {
-    border-top-color: var(--border-color);
+    border-top-color: var(--separator);
   }
   tr.final .first {
     font-size: 1rem;
@@ -284,7 +283,7 @@
     align-items: center;
     gap: 6px;
     background: var(--card);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 999px;
     padding: 4px 12px;
     font-size: 0.8125rem;
@@ -292,7 +291,7 @@
   }
   .unknown {
     background: var(--card);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1rem;
     padding: 0.625rem 0.875rem;
     font-size: 0.875rem;
@@ -301,7 +300,7 @@
   }
   .warning {
     background: var(--card);
-    border: 2.5px dashed var(--border-color);
+    border: 1.5px dashed var(--border-color);
     border-radius: 1rem;
     padding: 0.75rem 0.875rem;
     font-size: 0.875rem;
@@ -311,7 +310,7 @@
   .error {
     background: var(--coral);
     color: var(--on-accent);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1rem;
     padding: 0.625rem 0.875rem;
     font-size: 0.875rem;
@@ -321,18 +320,18 @@
     margin: -0.75rem -1.125rem;
     padding: 0.875rem 1.125rem 1.75rem;
     background: var(--card);
-    border-top: var(--border);
+    border-top: 1px solid var(--separator);
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
   }
   .primary {
     min-height: 3.375rem;
-    border: var(--border);
+    border: var(--outline);
     border-radius: 1rem;
     background: var(--violet);
     color: var(--on-violet);
-    box-shadow: var(--shadow-4);
+    box-shadow: var(--shadow);
     font-family: inherit;
     font-size: 1.0625rem;
     font-weight: 700;

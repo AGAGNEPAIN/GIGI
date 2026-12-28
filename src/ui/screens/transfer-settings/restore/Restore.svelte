@@ -184,7 +184,7 @@
     gap: 0.625rem;
     background: var(--mint);
     color: #14121f;
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1rem;
     padding: 0.75rem 0.875rem;
     font-size: 0.875rem;
@@ -200,7 +200,7 @@
     gap: 0.625rem;
     background: var(--coral-light);
     color: #14121f;
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1rem;
     padding: 0.75rem 0.875rem;
     font-size: 0.875rem;

@@ -120,7 +120,7 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem 1rem;
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1.25rem;
     background: var(--card);
     color: var(--ink);

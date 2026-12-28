@@ -14,7 +14,7 @@
 <style>
   .note {
     background: var(--card);
-    border: 2.5px dashed var(--border-color);
+    border: 1.5px dashed var(--border-color);
     border-radius: var(--radius-s);
     padding: 0.75rem 0.875rem;
     font-size: 0.875rem;
@@ -25,6 +25,6 @@
   .yellow {
     background: var(--yellow);
     color: var(--on-accent);
-    border-style: solid;
+    border: var(--edge);
   }
 </style>

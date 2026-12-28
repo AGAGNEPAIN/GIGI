@@ -46,9 +46,8 @@
     padding: 0.5rem 0.25rem 0.5rem 0.75rem;
     background: var(--card);
     color: var(--ink);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1.125rem;
-    box-shadow: var(--shadow-3);
   }
   .spaced {
     margin-bottom: 1rem;
@@ -84,7 +83,7 @@
     padding: 0 0.75rem;
     background: var(--violet);
     color: var(--on-violet);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 0.875rem;
     font-size: 0.875rem;
     font-weight: 700;

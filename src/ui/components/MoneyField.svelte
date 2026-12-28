@@ -71,8 +71,9 @@
   }
   .hero {
     background: var(--yellow);
+    border: var(--outline);
     border-radius: 26px;
-    box-shadow: var(--shadow-5);
+    box-shadow: var(--shadow);
     padding: 0.875rem 1.25rem 1rem;
   }
   .compact {

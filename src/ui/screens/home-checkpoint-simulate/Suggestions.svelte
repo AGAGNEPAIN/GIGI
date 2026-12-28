@@ -47,7 +47,7 @@
 <style>
   .advice {
     background: var(--card);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 18px;
     padding: 0.625rem 0.5rem 0.5rem;
   }
@@ -73,7 +73,7 @@
     align-items: flex-start;
     justify-content: center;
     gap: 0.0625rem;
-    border: 2px solid var(--border-color);
+    border: var(--border);
     border-radius: 12px;
     background: var(--card);
     color: var(--ink);

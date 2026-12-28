@@ -143,10 +143,9 @@
     width: 4rem;
     height: 4rem;
     border-radius: 1.25rem;
-    border: var(--border);
+    border: var(--edge);
     background: var(--violet);
     color: var(--on-violet);
-    box-shadow: var(--shadow-4);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -215,7 +214,7 @@
   .status.shown {
     background: var(--yellow);
     color: var(--on-accent);
-    border: var(--border);
+    border: var(--edge);
     padding: 0.5rem 0.875rem;
   }
   .status :global(svg) {

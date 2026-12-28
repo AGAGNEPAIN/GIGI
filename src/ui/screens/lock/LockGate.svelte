@@ -94,11 +94,11 @@
   }
   .confirm {
     min-height: 3.375rem;
-    border: var(--border);
+    border: var(--outline);
     border-radius: 1rem;
     background: var(--coral);
     color: var(--on-accent);
-    box-shadow: var(--shadow-4);
+    box-shadow: var(--shadow);
     font-family: inherit;
     font-size: 1.0625rem;
     font-weight: 700;

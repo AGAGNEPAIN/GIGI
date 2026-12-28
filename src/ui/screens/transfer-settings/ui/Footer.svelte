@@ -16,7 +16,7 @@
     margin: -0.75rem -1.125rem;
     padding: 0.875rem 1.125rem 1.75rem;
     background: var(--card);
-    border-top: var(--border);
+    border-top: 1px solid var(--separator);
     display: flex;
     flex-direction: column;
     gap: 0.625rem;

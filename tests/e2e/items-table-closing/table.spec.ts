@@ -56,13 +56,10 @@ test('planned, actual and closed cells are told apart by text and not only by co
   await openScreen(page, '/table');
   await expect(page.getByRole('button', { name: /:\s800\s€, Réel$/ }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /:\s800\s€, Prévu$/ }).first()).toBeVisible();
-  const style = (name: RegExp) =>
-    page
-      .getByRole('button', { name })
-      .first()
-      .evaluate((el) => getComputedStyle(el.querySelector('.bar')!).borderTopStyle);
-  expect(await style(/:\s800\s€, Réel$/)).toBe('solid');
-  expect(await style(/:\s800\s€, Prévu$/)).toBe('dotted');
+  // Only a real amount is underlined.
+  const underline = (name: RegExp) => page.getByRole('button', { name }).first().locator('.bar');
+  await expect(underline(/:\s800\s€, Réel$/)).toHaveCount(1);
+  await expect(underline(/:\s800\s€, Prévu$/)).toHaveCount(0);
   // A closed month shows as such, with a lock mark: October closed, seen from October.
   await openScreen(page, '/table', { seed: 'fiction-closed', today: '2026-10-20' });
   await expect(page.getByRole('columnheader').nth(1)).toContainText('Clôturé');
@@ -97,6 +94,39 @@ test('names are written in full, stay in place while the months scroll, and the 
     .poll(async () => Math.abs((await right('.track span')) - (await right('th.month'))))
     .toBeLessThanOrEqual(1);
   await expectNoAxeViolation(page);
+});
+
+for (const width of [390, 605, 1400])
+  test(`the table goes from one edge of a ${width} px screen to the other`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 600 });
+    await openScreen(page, '/table');
+    const card = (await page.locator('.content > .card').boundingBox())!;
+    expect([Math.round(card.x), Math.round(card.width)]).toEqual([0, width]);
+    const table = (await page.locator('.scroller table').boundingBox())!;
+    expect(Math.round(table.width)).toBeGreaterThanOrEqual(width);
+    await expectNoSidewaysScroll(page);
+    // The bar of the months that follows the page stays above the columns, even when they are stretched.
+    await page.locator('.content').evaluate((el) => (el.scrollTop = 400));
+    await expect(page.locator('.months .track')).toBeVisible();
+    for (const i of [0, 3, 11]) {
+      const label = (await page.locator('.track span').nth(i).boundingBox())!;
+      const column = (await page.locator('th.month').nth(i).boundingBox())!;
+      expect(Math.abs(label.x + label.width - column.x - column.width)).toBeLessThanOrEqual(1);
+    }
+  });
+
+test('says that an amount can be edited, until one has been opened', async ({ page }) => {
+  await openScreen(page, '/table');
+  const hint = page.getByText('Touchez un montant pour le modifier.');
+  await expect(hint).toBeVisible();
+  await page
+    .getByRole('button', { name: /:\s800\s€, Prévu$/ })
+    .first()
+    .click();
+  await expect(page.locator('[data-screen="ItemForm"]')).toBeVisible();
+  await openScreen(page, '/table');
+  await expect(page.getByRole('heading', { level: 1, name: 'Tableau' })).toBeVisible();
+  await expect(hint).toHaveCount(0);
 });
 
 test('horizontal scroll keeps the first column in place (sticky)', async ({ page }) => {

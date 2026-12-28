@@ -44,7 +44,7 @@
     margin-top: -0.9375rem;
     box-sizing: border-box;
     border-radius: 999px;
-    border: 2px solid var(--border-color);
+    border: var(--border);
     background: var(--card);
   }
   .track.on::before {
@@ -60,12 +60,12 @@
     border-radius: 50%;
     box-sizing: border-box;
     background: #c9bdfb;
-    border: 2px solid var(--border-color);
+    border: var(--border);
   }
   .on .knob {
     left: auto;
     right: 0.125rem;
     background: var(--yellow);
-    border: 2px solid var(--border-color);
+    border: var(--border);
   }
 </style>

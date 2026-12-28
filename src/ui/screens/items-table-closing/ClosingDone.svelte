@@ -174,8 +174,7 @@
     border-radius: 50%;
     background: var(--mint);
     color: var(--on-accent);
-    border: var(--border);
-    box-shadow: var(--shadow-4);
+    border: var(--edge);
     display: grid;
     place-items: center;
   }
@@ -204,9 +203,8 @@
   }
   .card {
     background: var(--card);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1.375rem;
-    box-shadow: var(--shadow-4);
     overflow: hidden;
   }
   .row {
@@ -232,7 +230,7 @@
     align-items: center;
     gap: 0.5rem;
     background: var(--card);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 999px;
     padding: 0.375rem 0.875rem 0.375rem 0.625rem;
     font-size: 0.8125rem;
@@ -241,7 +239,7 @@
   .error {
     background: var(--coral);
     color: var(--on-accent);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 1rem;
     padding: 0.625rem 0.875rem;
     font-size: 0.875rem;
@@ -251,18 +249,18 @@
     margin: -0.75rem -1.125rem;
     padding: 0.875rem 1.125rem 1.75rem;
     background: var(--card);
-    border-top: var(--border);
+    border-top: 1px solid var(--separator);
     display: flex;
     flex-direction: column;
     gap: 0.625rem;
   }
   .primary {
     min-height: 3.375rem;
-    border: var(--border);
+    border: var(--outline);
     border-radius: 1rem;
     background: var(--violet);
     color: var(--on-violet);
-    box-shadow: var(--shadow-4);
+    box-shadow: var(--shadow);
     font-family: inherit;
     font-size: 1.0625rem;
     font-weight: 700;

@@ -102,7 +102,7 @@
     </div>
 
     <div class="cards">
-      <Card radius={22} shadow={4} padding="0.875rem 1rem" element="section">
+      <Card radius={22} padding="0.875rem 1rem" element="section">
         <div class="figure">
           <span class="label semi">{t('hcs.confirm.expected')}</span>
           <span class="value">
@@ -111,7 +111,7 @@
           <span class="label">{t('hcs.onDay', { date: formatDay(validDate) })}</span>
         </div>
       </Card>
-      <Card tone="yellow" radius={22} shadow={4} padding="0.875rem 1rem" element="section">
+      <Card tone="yellow" radius={22} padding="0.875rem 1rem" element="section">
         <div class="figure">
           <span class="label strong">{t('hcs.confirm.entered')}</span>
           <span class="value"><Amount units={amount} {currency} {negativeWord} /></span>
@@ -141,8 +141,7 @@
     border-radius: 50%;
     background: var(--yellow);
     color: var(--on-accent);
-    border: var(--border);
-    box-shadow: var(--shadow-3);
+    border: var(--edge);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -195,7 +194,7 @@
   .note {
     margin: 0;
     background: var(--card);
-    border: 2px dashed var(--border-color);
+    border: 1.5px dashed var(--border-color);
     border-radius: 16px;
     padding: 0.75rem 0.875rem;
     font-size: 0.875rem;

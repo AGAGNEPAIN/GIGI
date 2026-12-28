@@ -27,6 +27,7 @@
   import { tick } from 'svelte';
   import { addMonths, periodOf, type Month } from '../../../engine';
   import { mt } from './t';
+  import { tableHint } from './table-hint.svelte';
 
   const locale = 'fr-FR';
   const app = getApp();
@@ -178,11 +179,13 @@
   </div>
 
   {#if view && currency}
+    {#if tableHint.visible}<p class="hint">{mt('table.hint')}</p>{/if}
     <div class="card">
       <div class="months" class:shown={headGone} aria-hidden="true">
         <div class="track" style:transform="translateX({-scrollX}px)">
+          <i style:flex="{LABEL_COL_REM} 0 {LABEL_COL_REM}rem"></i>
           {#each view.columns as col, i (col.month)}
-            <span class:now={col.isToday} style:width="{colWidths[i]}rem">
+            <span class:now={col.isToday} style:flex="{colWidths[i]} 0 {colWidths[i]}rem">
               {columnLabel(col.month, locale)}
             </span>
           {/each}
@@ -266,7 +269,10 @@
                       <ItemCell
                         {status}
                         label={cellLabel(row, col.month, value, status)}
-                        onclick={() => router.go(row.target(col.month))}
+                        onclick={() => {
+                          tableHint.learnt();
+                          router.go(row.target(col.month));
+                        }}
                       >
                         {#if value === 0}
                           <span aria-hidden="true">–</span><span class="sr">
@@ -367,19 +373,6 @@
           <line x1="0" y1="3" x2="22" y2="3" stroke="var(--violet)" stroke-width="3"></line>
         </svg>{mt('table.legend.actual')}
       </li>
-      <li>
-        <svg width="22" height="6" aria-hidden="true">
-          <line
-            x1="0"
-            y1="3"
-            x2="22"
-            y2="3"
-            stroke="currentColor"
-            stroke-width="3"
-            stroke-dasharray="1.5 3"
-          ></line>
-        </svg>{mt('table.legend.planned')}
-      </li>
       <li><Icon name="lock" size={14} stroke={2.2} />{mt('table.legend.closed')}</li>
     </ul>
 
@@ -436,11 +429,10 @@
   }
   .action {
     min-height: 2.75rem;
-    border: var(--border);
+    border: var(--edge);
     border-radius: 0.875rem;
     background: var(--card);
     color: var(--ink);
-    box-shadow: var(--shadow-3);
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
@@ -451,18 +443,18 @@
     cursor: pointer;
   }
   .action.primary {
+    border: var(--outline);
+    box-shadow: var(--shadow);
     background: var(--violet);
     color: var(--on-violet);
     font-size: 0.9375rem;
     padding: 0 0.875rem 0 0.625rem;
   }
   .card {
-    margin: 0 -0.375rem;
+    /* From one edge of the screen to the other: the page's own side padding is taken back. */
+    margin: 0 -1.125rem;
     min-width: 0;
     background: var(--card);
-    border: var(--border);
-    border-radius: 1.375rem;
-    box-shadow: var(--shadow-5);
     /* Not `hidden`: the bar of the months sticks to the top of the page, not to the card. */
     overflow: clip;
   }
@@ -482,13 +474,13 @@
     display: flex;
     box-sizing: border-box;
     width: max-content;
+    min-width: 100%;
     height: 2.25rem;
-    padding-left: 0.25rem;
     background: var(--card);
-    border-bottom: 2px solid var(--border-color);
+    border-bottom: 1px solid var(--separator);
   }
   .track span {
-    flex: none;
+    flex-shrink: 0;
     box-sizing: border-box;
     padding-right: 0.625rem;
     line-height: 2.125rem;
@@ -509,6 +501,8 @@
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
+    /* On a wide screen the months share the room that is left (the bar of the months does the same). */
+    min-width: 100%;
   }
   col.firstcol {
     width: 0.25rem;
@@ -554,7 +548,7 @@
   }
   .head {
     height: 3.625rem;
-    border-bottom: 2px solid var(--border-color);
+    border-bottom: 1px solid var(--separator);
     vertical-align: bottom;
     padding-bottom: 0.5rem;
   }
@@ -577,11 +571,10 @@
   .today {
     min-width: 2.75rem;
     min-height: 2.75rem;
-    border: var(--border);
+    border: var(--edge);
     border-radius: 0.875rem;
     background: var(--card);
     color: var(--ink);
-    box-shadow: var(--shadow-3);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -596,7 +589,6 @@
   }
   .step[aria-disabled='true'] {
     opacity: 0.4;
-    box-shadow: none;
     cursor: default;
   }
   .flip {
@@ -648,26 +640,14 @@
     margin-left: auto;
     font-size: 0.6875rem;
     font-weight: 700;
-    border-radius: 999px;
-    padding: 0 0.5rem;
     white-space: nowrap;
   }
   .badge.current {
-    background: var(--ink);
-    color: var(--bg);
-    padding: 1px 0.5rem;
+    color: var(--violet-text);
   }
   .badge.planned {
-    border: 1.5px dashed var(--text-secondary);
     color: var(--text-secondary);
     font-weight: 600;
-  }
-  .badge.actual {
-    border: 1.5px solid var(--border-color);
-  }
-  .badge.closed {
-    border: 1.5px solid var(--border-color);
-    background: var(--surface-2);
   }
   .block th,
   .block td {
@@ -724,7 +704,7 @@
   .opening td,
   .rest th,
   .rest td {
-    border-top: 2px solid var(--border-color);
+    border-top: 2px solid var(--separator);
   }
   .opening td.num {
     --label-space: 2.375rem;
@@ -745,7 +725,7 @@
     padding: 0 calc(0.625rem - 5px) 0 0;
     background: var(--surface-2);
     color: var(--ink);
-    border: 2px solid var(--border-color);
+    border: var(--border);
     border-radius: 0.625rem;
     font: inherit;
     font-variant-numeric: tabular-nums;
@@ -772,6 +752,12 @@
     align-items: center;
     gap: 0.25rem;
     white-space: nowrap;
+  }
+  .hint {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
   }
   .legend {
     margin: 0;
@@ -817,7 +803,7 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0 0.875rem;
-    border: var(--border);
+    border: var(--edge);
     border-radius: 0.875rem;
     background: var(--card);
     color: var(--ink);

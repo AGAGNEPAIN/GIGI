@@ -76,7 +76,7 @@
     <Card
       tone={living.left < 0 ? 'coral' : 'yellow'}
       radius={26}
-      shadow={5}
+      raised
       padding="1rem 1.25rem"
       element="section"
     >
@@ -86,7 +86,7 @@
 
   <section class="history">
     <h2>{t('hcs.saved.history')}</h2>
-    <Card radius={20} shadow={4} padding="0" element="div">
+    <Card radius={20} padding="0" element="div">
       <ul>
         {#each rows as r (r.id)}
           <li>
@@ -149,11 +149,10 @@
     box-sizing: content-box;
     width: 3.5rem;
     height: 3.5rem;
-    box-shadow: var(--shadow-3);
     border-radius: 50%;
     background: var(--mint);
     color: var(--on-accent);
-    border: var(--border);
+    border: var(--edge);
     display: flex;
     align-items: center;
     justify-content: center;

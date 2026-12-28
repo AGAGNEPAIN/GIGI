@@ -49,7 +49,7 @@
   </div>
 
   {#if list && currency}
-    <Card tone="mint" radius={26} shadow={5} padding="1rem 1.125rem">
+    <Card tone="mint" radius={26} raised padding="1rem 1.125rem">
       <div class="total">
         <span class="caption">{m('incomes.month')}</span>
         <span class="big" data-testid="month-total">
@@ -64,7 +64,7 @@
     {#if list.recurring.length > 0}
       <section>
         <SectionTitle>{m('incomes.recurring')}</SectionTitle>
-        <Card radius={20} shadow={0} padding="0">
+        <Card radius={20} padding="0">
           {#each list.recurring as r, i (r.id)}
             <ListRow
               first={i === 0}
@@ -81,7 +81,7 @@
     {#if list.upcoming.length > 0}
       <section>
         <SectionTitle>{m('incomes.upcoming')}</SectionTitle>
-        <Card radius={20} shadow={0} padding="0">
+        <Card radius={20} padding="0">
           {#each list.upcoming as r, i (r.id)}
             <ListRow
               first={i === 0}
@@ -113,11 +113,11 @@
   }
   .add {
     min-height: var(--min-target);
-    border: var(--border);
+    border: var(--outline);
     border-radius: 0.875rem;
     background: var(--violet);
     color: var(--on-violet);
-    box-shadow: var(--shadow-3);
+    box-shadow: var(--shadow);
     display: flex;
     align-items: center;
     gap: 0.375rem;

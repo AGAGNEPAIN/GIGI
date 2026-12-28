@@ -119,7 +119,7 @@
     <Card
       tone={view.living.left < 0 ? 'coral' : 'yellow'}
       radius={26}
-      shadow={5}
+      raised
       padding="1.125rem 1.25rem"
       element="section"
     >
@@ -195,7 +195,7 @@
       </Card>
     {/if}
   {:else}
-    <Card tone="mint" radius={20} shadow={4} padding="0.75rem 1rem" element="section">
+    <Card tone="mint" radius={20} raised padding="0.75rem 1rem" element="section">
       <div class="ask">
         <h1>{t('hcs.noBalance.title')}</h1>
         <p>{t('hcs.noBalance.body')}</p>
@@ -281,10 +281,10 @@
     align-items: center;
     gap: 0.625rem;
     margin-top: 0.625rem;
-    padding: 0.5rem 0.625rem;
-    border: 2px solid var(--border-color);
-    border-radius: 14px;
-    background: var(--card);
+    padding: 0.5rem 0 0;
+    border: 0;
+    border-top: 2px solid var(--separator);
+    background: transparent;
     color: var(--ink);
     font-family: inherit;
     font-size: 0.875rem;
@@ -292,6 +292,9 @@
     cursor: pointer;
   }
   .tight.risk {
+    padding: 0.5rem 0.625rem;
+    border: 0;
+    border-radius: 14px;
     background: var(--coral);
     color: var(--on-accent);
   }

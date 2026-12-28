@@ -166,10 +166,9 @@
     width: 4rem;
     height: 4rem;
     border-radius: 1.25rem;
-    border: var(--border);
+    border: var(--edge);
     background: var(--violet);
     color: var(--on-violet);
-    box-shadow: var(--shadow-4);
     display: flex;
     align-items: center;
     justify-content: center;

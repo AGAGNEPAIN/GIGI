@@ -53,9 +53,9 @@
 
 <style>
   .verdict {
-    border: var(--border);
+    border: var(--outline);
     border-radius: 24px;
-    box-shadow: var(--shadow-5);
+    box-shadow: var(--shadow);
     padding: 1rem 1.125rem;
     display: flex;
     gap: 0.875rem;

@@ -33,7 +33,7 @@
     text-align: right;
   }
   .planned {
-    border-bottom: 2px dashed var(--border-color);
+    border-bottom: 1.5px dashed var(--border-color);
     border-radius: 0;
     color: var(--text-secondary);
     font-weight: 500;

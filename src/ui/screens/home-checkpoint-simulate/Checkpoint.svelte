@@ -200,7 +200,7 @@
     margin: 0;
     padding: 0.625rem 0.875rem;
     background: var(--card);
-    border: 2.5px dashed var(--border-color);
+    border: 1.5px dashed var(--border-color);
     border-radius: 14px;
     font-size: 0.875rem;
     font-weight: 600;
@@ -211,7 +211,7 @@
     padding: 0.5rem 0.75rem;
     background: var(--coral-light);
     color: var(--on-accent);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 12px;
     font-size: 0.875rem;
     font-weight: 700;

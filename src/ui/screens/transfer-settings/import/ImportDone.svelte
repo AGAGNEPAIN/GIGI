@@ -90,7 +90,7 @@
     width: 1.8125rem;
     height: 1.8125rem;
     border-radius: 50%;
-    border: var(--border);
+    border: var(--edge);
     background: var(--mint);
     color: #14121f;
     display: flex;

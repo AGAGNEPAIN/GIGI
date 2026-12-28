@@ -131,7 +131,7 @@
   />
 
   <FormField label={m('scenarios.form.name')} bind:value={form.name} />
-  <Card radius={22} shadow={0} padding="0 1rem">
+  <Card radius={22} padding="0 1rem">
     <div class="start">
       <span class="start-title">{m('scenarios.form.start')}</span>
       <span class="start-sub">{m('scenarios.form.startSub')}</span>
@@ -168,7 +168,7 @@
   </Card>
   <Button variant="dashed" size="md" onclick={openChange}>{m('scenarios.form.change')}</Button>
 
-  <Card radius={22} shadow={0} padding="0 1rem">
+  <Card radius={22} padding="0 1rem">
     <div class="low">
       <span>{m('scenarios.form.living')}</span>
       <span class="low-value" data-testid="form-living">
@@ -305,7 +305,7 @@
     white-space: nowrap;
     background: var(--mint);
     color: var(--on-accent);
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 0.625rem;
     padding: 0.125rem 0.5rem;
   }
@@ -316,7 +316,7 @@
   }
   .pick button {
     min-height: var(--min-target);
-    border: 2px solid var(--border-color);
+    border: var(--border);
     border-radius: 0.75rem;
     background: var(--card);
     color: var(--ink);
@@ -332,11 +332,11 @@
   }
   .confirm {
     min-height: 3.375rem;
-    border: var(--border);
+    border: var(--outline);
     border-radius: 1rem;
     background: var(--coral);
     color: var(--on-accent);
-    box-shadow: var(--shadow-4);
+    box-shadow: var(--shadow);
     font-family: inherit;
     font-size: 1.0625rem;
     font-weight: 700;

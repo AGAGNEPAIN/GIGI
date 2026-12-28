@@ -186,7 +186,7 @@
     max-width: 40%;
     background: var(--coral-light);
     color: #14121f;
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 999px;
     padding: 0.125rem 0.625rem;
     font-size: 0.75rem;

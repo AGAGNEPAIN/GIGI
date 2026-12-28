@@ -104,7 +104,7 @@
   .nav button {
     min-width: var(--min-target);
     min-height: var(--min-target);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 12px;
     background: var(--card);
     color: var(--ink);
@@ -130,7 +130,7 @@
   .grid button {
     min-width: 0;
     min-height: 2.75rem;
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 0.625rem;
     background: var(--card);
     color: var(--ink);
@@ -147,7 +147,7 @@
   }
   .clear {
     min-height: var(--min-target);
-    border: 2px dashed var(--border-color);
+    border: 1.5px dashed var(--border-color);
     border-radius: 1rem;
     background: transparent;
     color: var(--ink);

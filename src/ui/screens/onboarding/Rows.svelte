@@ -17,8 +17,6 @@
     selected?: string;
     /** Minimum height of a row, in rem (the mockups use 3.125 to 4). */
     height?: number;
-    /** The offset shadow of the card (some mockups draw the list flat). */
-    shadow?: boolean;
     /** Tints the selected row (a list that edits the picked row below; the mockup of the loans shows none). */
     highlight?: boolean;
   }
@@ -28,13 +26,12 @@
     chevron = false,
     selected,
     height = 3.125,
-    shadow = true,
     highlight = true,
   }: Props = $props();
 </script>
 
 {#if rows.length > 0}
-  <Card radius={22} padding="0" shadow={shadow ? 4 : 0}>
+  <Card radius={22} padding="0">
     <div class="list">
       {#each rows as row, i (row.id)}
         <button

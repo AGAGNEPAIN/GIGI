@@ -101,7 +101,7 @@
     </ul>
   </Card>
 
-  <Card radius={22} padding="0" shadow={0}>
+  <Card radius={22} padding="0">
     <div class="preview">
       <h2>{m('import.columns.preview')}</h2>
       {#each rows as r, i (i)}

@@ -63,7 +63,7 @@
 <style>
   .keypad {
     background: var(--surface-2);
-    border-top: var(--border);
+    border-top: 1px solid var(--separator);
     padding: 10px 10px 22px;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -72,7 +72,7 @@
   button {
     grid-column: span 4;
     min-height: 3.25rem;
-    border: 2px solid var(--border-color);
+    border: var(--edge);
     border-radius: 14px;
     background: var(--card);
     font-family: inherit;

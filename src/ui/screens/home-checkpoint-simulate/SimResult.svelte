@@ -127,13 +127,13 @@
   }
   .share {
     background: var(--card);
-    border: var(--border);
+    border: var(--edge);
     border-radius: 18px;
     padding: 0.75rem 1rem 0.625rem;
   }
   .bar {
     height: 1.375rem;
-    border: 2px solid var(--border-color);
+    border: var(--border);
     border-radius: 8px;
     overflow: hidden;
     background: var(--mint);
