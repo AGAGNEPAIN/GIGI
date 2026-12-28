@@ -2,7 +2,7 @@
   import type { Currency } from '../../../engine';
   import { formatAmount } from '../../format';
   import { formatDay } from '../../format-date';
-  import { t } from '../../i18n/index.svelte';
+  import { t, tp } from '../../i18n/index.svelte';
   import FitAmount from './FitAmount.svelte';
   import { incomeWordKey } from './income';
   import type { LivingView } from './living-model';
@@ -14,8 +14,17 @@
     max?: string;
     heading?: 'h1' | 'h2';
     intro?: boolean;
+    /** Draws the time left before the next pay. */
+    timeline?: boolean;
   }
-  let { living, currency, max = '3.25rem', heading = 'h2', intro = false }: Props = $props();
+  let {
+    living,
+    currency,
+    max = '3.25rem',
+    heading = 'h2',
+    intro = false,
+    timeline = false,
+  }: Props = $props();
   const short = $derived(living.left < 0);
   const until = $derived.by(() => {
     const income = living.nextIncome;
@@ -41,9 +50,21 @@
     {intro}
   />
   <p>{until}</p>
-  {#if living.perDay > 0 && living.nextIncome}
+  {#if timeline && living.remaining !== undefined}
+    <div class="track" aria-hidden="true">
+      <div class="fill" style:width="{living.remaining * 100}%"></div>
+    </div>
+  {/if}
+  {#if living.nextIncome && (living.perDay > 0 || timeline)}
     <p class="day">
-      {t('hcs.living.perDay', { amount: formatAmount(living.perDay, currency) })}
+      {#if living.perDay > 0}
+        <span>{t('hcs.living.perDay', { amount: formatAmount(living.perDay, currency) })}</span>
+      {/if}
+      {#if timeline}
+        <span class="days">
+          {tp('hcs.living.days', living.now.days)}
+        </span>
+      {/if}
     </p>
   {/if}
 </div>
@@ -67,6 +88,27 @@
     line-height: 1.35;
   }
   .day {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 0.75rem;
     font-weight: 700;
+  }
+  .days {
+    font-weight: 500;
+  }
+  .track {
+    box-sizing: border-box;
+    height: 0.875rem;
+    margin: 0.5rem 0 0.25rem;
+    padding: 2px;
+    border: 2px solid var(--on-accent);
+    border-radius: 999px;
+  }
+  .fill {
+    height: 100%;
+    min-width: 0.375rem;
+    border-radius: 999px;
+    background: var(--on-accent);
   }
 </style>

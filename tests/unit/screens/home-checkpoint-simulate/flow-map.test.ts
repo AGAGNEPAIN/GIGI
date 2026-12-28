@@ -191,9 +191,11 @@ describe('messages', () => {
     const used = new Set<string>();
     for (const m of source.matchAll(/'((?:hcs|common|nav)\.[A-Za-z0-9.]+)'/g)) used.add(m[1]!);
     // tp('hcs.ago', n) reads hcs.ago.one / hcs.ago.other.
-    for (const k of ['hcs.ago.one', 'hcs.ago.other']) used.add(k);
+    for (const k of ['hcs.ago', 'hcs.living.days']) {
+      used.delete(k);
+      used.add(`${k}.one`).add(`${k}.other`);
+    }
     for (const key of used) {
-      if (key === 'hcs.ago') continue;
       expect(catalogue[key], `missing message ${key}`).toBeDefined();
     }
     const unused = Object.keys(homeCheckpointSimulateFr).filter((k) => !used.has(k));
@@ -203,7 +205,7 @@ describe('messages', () => {
   it('keeps the mockups’ wording for the key texts', () => {
     const fr = homeCheckpointSimulateFr;
     expect(fr['hcs.living.until']).toBe('pour vivre jusqu’au {income} du {date}');
-    expect(fr['hcs.home.from.title']).toBe('D’où vient ce chiffre');
+    expect(fr['hcs.home.upcoming.title']).toBe('À venir');
     expect(fr['hcs.home.next.title']).toBe('Les mois suivants');
     expect(fr['hcs.home.next.tight']).toBe('Plus serré : {month}');
     expect(fr['hcs.home.staleBackup']).toBe('Dernière sauvegarde {ago}.');

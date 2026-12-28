@@ -1,6 +1,10 @@
 import {
+  addMonths,
+  clampedDay,
+  diffDays,
   extraExpense,
   livingNow,
+  monthOf,
   monthsAhead,
   shortages,
   tightestMonth,
@@ -27,6 +31,8 @@ export interface LivingView {
   /** Rounded down, 0 when nothing is left. */
   perDay: number;
   nextIncome?: IncomeInfo;
+  /** Share (0 to 1) of the pay month still to live; absent without a next pay. */
+  remaining?: number;
   /** `balance + income - charges - savings - minBalance = left`, once rounded. */
   rows: { balance: number; income: number; charges: number; savings: number; minBalance: number };
   /** Days since the balance the figure starts from, only when it is not recent. */
@@ -43,12 +49,13 @@ export function livingView(d: BudgetData, today: Day): LivingView | undefined {
   const income = nearest(now.income);
   const savings = nearest(now.savings);
   const minBalance = nearest(d.budget.minBalance);
+  const next = now.nextIncome;
   const age = daysSince(now.balance.date, today);
   return {
     now,
     left,
     perDay: perDay(now.left, now.days, exponent),
-    nextIncome: now.nextIncome ? incomeOn(d, now.nextIncome) : undefined,
+    ...(next ? { nextIncome: incomeOn(d, next), remaining: remainingShare(now, next) } : {}),
     // The charges take the rounding, so that the rows add up to the headline.
     rows: {
       balance,
@@ -58,6 +65,31 @@ export function livingView(d: BudgetData, today: Day): LivingView | undefined {
       minBalance,
     },
     ...(age >= OLD_BALANCE_DAYS ? { oldBalanceDays: age } : {}),
+  };
+}
+
+/** Days left out of the days between two pays; 1 when the next pay is more than a month away. */
+function remainingShare(now: LivingNow, next: Day): number {
+  const previous = clampedDay(addMonths(monthOf(next), -1), now.payDay);
+  return Math.min(1, now.days / diffDays(previous, next));
+}
+
+/** How many operations the home screen lists; one more is shown rather than announced as "1 autre". */
+const UPCOMING_ROWS = 3;
+
+/** "À venir": the next operations before the pay, then how many follow and what they add up to. */
+export interface Upcoming {
+  next: Operation[];
+  others: { count: number; total: number };
+}
+
+export function upcoming(now: LivingNow): Upcoming {
+  const all = [...now.operations, ...now.later].filter((o) => o.date >= now.from);
+  const shown = all.length <= UPCOMING_ROWS + 1 ? all.length : UPCOMING_ROWS;
+  const rest = all.slice(shown);
+  return {
+    next: all.slice(0, shown),
+    others: { count: rest.length, total: rest.reduce((sum, o) => sum + o.amount, 0) },
   };
 }
 

@@ -12,8 +12,9 @@
   import { homeStateTokens, homeView } from './home-model';
   import LivingHero from './LivingHero.svelte';
   import { wholeUnits } from './money-text';
-  import SumRows, { type SumRow } from './SumRows.svelte';
   import { agoText } from './text';
+  import UpcomingRows from './UpcomingRows.svelte';
+  import { upcoming } from './living-model';
 
   const app = getApp();
   const data = $derived(app.data);
@@ -30,33 +31,32 @@
         view.staleBackupDays !== undefined),
   );
 
-  /** "D'où vient ce chiffre": the rows add up to the headline. Empty rows are left out. */
-  const rows = $derived.by((): SumRow[] => {
-    if (!view) return [];
+  /** The sum behind the headline, on one line: "Solde du 27 déc. : 1 975 €", "− 887 € de charges". */
+  const sum = $derived.by(() => {
+    if (!view) return '';
     const { rows: r, now } = view.living;
-    const saves = data?.items.some((i) => i.type === 'savings') ?? false;
+    // Each term stays in one piece when the line wraps.
+    const part = (key: string, units: number) =>
+      units === 0
+        ? []
+        : [
+            `${units < 0 ? '−' : '+'} ${t(key, { amount: formatAmount(Math.abs(units), currency) })}`.replaceAll(
+              ' ',
+              '\u00a0',
+            ),
+          ];
     return [
-      {
-        label: t('hcs.home.from.balance', { date: formatDay(now.balance.date) }),
-        units: r.balance,
-      },
-      ...(r.income !== 0
-        ? [{ label: t('hcs.home.from.income'), units: r.income, signed: true }]
-        : []),
-      {
-        label: t(
-          now.balance.date < app.today ? 'hcs.home.from.chargesSince' : 'hcs.home.from.charges',
-        ),
-        units: 0 - r.charges,
-      },
-      ...(saves || r.savings !== 0
-        ? [{ label: t('hcs.home.from.savings'), units: 0 - r.savings }]
-        : []),
-      ...(r.minBalance !== 0
-        ? [{ label: t('hcs.home.from.minBalance'), units: 0 - r.minBalance }]
-        : []),
-    ];
+      t('hcs.home.sum.balance', {
+        date: formatDay(now.balance.date),
+        amount: formatAmount(r.balance, currency),
+      }),
+      ...part('hcs.home.sum.income', r.income),
+      ...part('hcs.home.sum.charges', 0 - r.charges),
+      ...part('hcs.home.sum.savings', 0 - r.savings),
+      ...part('hcs.home.sum.minBalance', 0 - r.minBalance),
+    ].join(' ');
   });
+  const next = $derived(view ? upcoming(view.living.now) : undefined);
 
   const months = $derived(view?.months);
   const whole = (units: number) => wholeUnits(units, currency.exponent);
@@ -130,20 +130,26 @@
           heading="h1"
           max={banners ? '3.75rem' : '4.25rem'}
           intro
+          timeline
         />
+        <p class="sum">{sum}</p>
+        {#if view.living.oldBalanceDays !== undefined}
+          <p class="sum">{t('hcs.home.from.old')}</p>
+        {/if}
       </div>
     </Card>
 
     <Card radius={22} padding="0.75rem 1rem 0.25rem" element="section">
       <div class="head">
-        <h2>{t('hcs.home.from.title')}</h2>
+        <h2>{t('hcs.home.upcoming.title')}</h2>
         <button type="button" class="link" onclick={() => router.go('/today')}>
           {t('hcs.home.from.detail')}
         </button>
       </div>
-      <SumRows {rows} {currency} />
-      {#if view.living.oldBalanceDays !== undefined}
-        <p class="old">{t('hcs.home.from.old')}</p>
+      {#if next && next.next.length > 0}
+        <UpcomingRows upcoming={next} today={app.today} {currency} />
+      {:else}
+        <p class="none">{t('hcs.home.upcoming.none')}</p>
       {/if}
     </Card>
 
@@ -236,7 +242,7 @@
     font-size: 0.9375rem;
     font-weight: 700;
   }
-  .old,
+  .none,
   .note {
     margin: 0;
     font-size: 0.8125rem;
@@ -244,9 +250,14 @@
     line-height: 1.4;
     color: var(--text-secondary);
   }
-  .old {
-    border-top: 2px solid var(--separator);
-    padding: 0.5rem 0;
+  .none {
+    padding: 0.25rem 0 0.5rem;
+  }
+  .sum {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
   }
   .usual {
     display: flex;

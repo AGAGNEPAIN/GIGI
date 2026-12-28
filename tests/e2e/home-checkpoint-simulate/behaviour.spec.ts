@@ -38,16 +38,23 @@ test.describe('home', () => {
     await expect(home).toContainText('pour vivre jusqu’au salaire du 28 déc.');
     await expect(home).toContainText(/86\s€ par jour/);
     await expect(home).toContainText('Décembre 2026');
-    expect(await sumRows(home)).toEqual([
-      ['Solde du 15 nov.', '1 200 €'],
-      ['Revenus prévus', '+ 2 400 €'],
-      ['Charges prévues', '− 1 010 €'],
-    ]);
+    await expect(home).toContainText('encore 30 jours');
+    await expect(home).toContainText(
+      /Solde du 15 nov\. : 1\s200\s€ \+\s2\s400\s€\sde\srevenus −\s1\s010\s€\sde\scharges/,
+    );
     // The balance is 13 days old: what was spent since then is not in it.
-    await expect(home).toContainText('mettez-le à jour pour un chiffre juste');
+    await expect(home).toContainText('Vos dépenses depuis ne sont pas comptées');
     await expect(home.getByTestId('usual-month')).toContainText(/1\s415\s€\s*par mois/);
     await expect(home).toContainText(/pour vivre, après 985\s€ de charges/);
     await expect(home.getByRole('button', { name: /Plus serré|Mois à risque/ })).toHaveCount(0);
+  });
+
+  test('"À venir" lists the next dated operations', async ({ page }) => {
+    await open(page, 'fiction-short-month', '/home');
+    const card = screen(page, 'Home').locator('section').filter({ hasText: 'À venir' });
+    await expect(card.getByRole('listitem').first()).toContainText('Aujourd’hui');
+    await expect(card.getByRole('listitem').first()).toContainText('Salaire');
+    await expect(card.getByRole('listitem').last()).toContainText(/^Puis \d+ autres/);
   });
 
   test('"Voir le détail" lists the operations behind the figure', async ({ page }) => {
