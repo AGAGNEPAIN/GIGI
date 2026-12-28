@@ -230,7 +230,7 @@ test.describe('month start and charge end', () => {
     await expect(box).toBeChecked();
     await box.uncheck();
     await next(page).click();
-    await page.goto('/?storage=local#/onboarding/review');
+    await page.goto('/?storage=local&today=2026-11-28#/onboarding/review');
     await page.getByRole('button', { name: 'Voir mon budget' }).click();
     await expect(page).toHaveURL(/#\/home$/);
     const { data } = (await stored<StoredBudget>(page, 'budget'))!;
@@ -257,7 +257,7 @@ test.describe('month start and charge end', () => {
     await page.getByRole('dialog').last().getByRole('button', { name: '15', exact: true }).click();
     await expect(dlg.getByRole('button', { name: 'Retirer la date de fin' })).toBeVisible();
     await dlg.getByRole('button', { name: 'Enregistrer' }).click();
-    await page.goto('/?storage=local#/onboarding/review');
+    await page.goto('/?storage=local&today=2026-11-28#/onboarding/review');
     await page.getByRole('button', { name: 'Voir mon budget' }).click();
     const { data } = (await stored<StoredBudget>(page, 'budget'))!;
     expect(data.items.find((i) => i.label === 'Prêt auto')!.end).toBe('2026-12-15');
@@ -611,7 +611,7 @@ test.describe('review: coherence warnings never block', () => {
     await dlg.getByLabel('Montant').fill('2400');
     await dlg.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.locator('.total').first()).toContainText('3 410 €');
-    await page.goto('/?storage=local#/onboarding/review');
+    await page.goto('/?storage=local&today=2026-11-28#/onboarding/review');
     await expect(
       page.getByText(
         /« Gaz » \(2\s400\s€ par mois\) est bien plus élevé que les autres postes de la catégorie Énergie/,
