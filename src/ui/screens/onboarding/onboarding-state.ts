@@ -664,8 +664,6 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
   for (const e of s.charges) {
     const end = s.ends[e.id];
     const from = entryStart(e, start, anchor);
-    // A charge that ends before its first due date never costs anything: it is left out.
-    if (end !== undefined && end >= start && end < from) continue;
     items.push(
       withSharing({
         id: e.id,
@@ -675,7 +673,7 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
         periodicity: e.periodicity,
         dayOfMonth: e.day,
         start: from,
-        ...(end !== undefined && end >= start ? { end } : {}),
+        ...(end !== undefined ? { end } : {}),
         versions: [{ effectiveFrom: from, amount: e.amount }],
       }),
     );
@@ -713,10 +711,14 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
 
   const prevItems = new Map(existing?.items.map((i) => [i.id, i]));
   const prevIncomes = new Map(existing?.incomes.map((i) => [i.id, i]));
-  const mergedItems = items.map((i) => {
-    const old = prevItems.get(i.id);
-    return old ? mergeSchedule(old, i, today) : i;
-  });
+  const mergedItems = items
+    .map((i) => {
+      const old = prevItems.get(i.id);
+      return old ? mergeSchedule(old, i, today) : i;
+    })
+    // A charge that ends before it starts never costs anything: it is left out. One that already ran keeps its old
+    // start, so it stays with its history.
+    .filter((i) => i.end === undefined || i.end >= i.start);
   const mergedIncomes = incomes.map((i) => {
     const old = prevIncomes.get(i.id);
     return old ? mergeSchedule(old, i, today) : i;
