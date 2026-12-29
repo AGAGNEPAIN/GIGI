@@ -22,6 +22,16 @@ export function subText(sub: RowSub): string | undefined {
   }
 }
 
+/** The name of a category; the ones of an import have no name of their own. */
+export const categoryName = (category: string): string =>
+  category === 'imported' ? mt('category.imported') : category;
+
+/** "le 5", or "Logement · le 5" for a row that is alone in its category. */
+export const subLine = (row: TableRow, category?: string): string =>
+  [category === undefined ? undefined : categoryName(category), subText(row.sub)]
+    .filter((part) => part !== undefined)
+    .join(' · ');
+
 export const rowLabel = (r: TableRow): string =>
   r.special === 'reimbursement'
     ? mt('table.reimbursement', { label: r.of ?? '' })

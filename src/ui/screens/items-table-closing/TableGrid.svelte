@@ -11,7 +11,8 @@
   import { columnLabel } from './names';
   import { mt } from './t';
   import { yearBands, type OpeningCell, type TableView } from './table-model';
-  import { cellLabel, rowLabel, subText } from './table-text';
+  import { tableOrder } from './table-order.svelte';
+  import { categoryName, cellLabel, rowLabel, subLine } from './table-text';
 
   /** The monthly table of wide screens: the names stay in place on the left, the months scroll beside them. */
   interface Props {
@@ -157,31 +158,62 @@
             <th scope="rowgroup" class="stick">{mt(`table.block.${block.id}`)}</th>
             <td colspan={view.columns.length}></td>
           </tr>
-          {#each block.rows as row (row.key)}
-            {@const sub = subText(row.sub)}
-            <tr class="item">
-              <th scope="row" class="stick rowlabel">
-                <span class="name" title={rowLabel(row)}>{rowLabel(row)}</span>
-                {#if sub}<span class="sub">{sub}</span>{/if}
-              </th>
-              {#each view.columns as col, i (col.month)}
-                {@const value = row.values[i] ?? 0}
-                {@const status = row.statuses[i] ?? col.cellStatus}
-                <td class="num" class:now={col.isToday} class:closed={status === 'closed'}>
-                  <ItemCell
-                    typedAhead={col.cellStatus === 'planned' && status === 'actual'}
-                    label={cellLabel(row, col.month, value, status, currency)}
-                    onclick={() => onopen(row.target(col.month))}
+          {#each tableOrder.entriesOf(block) as entry (entry.key)}
+            {#if entry.kind === 'category'}
+              <tr class="category">
+                <th scope="row" class="stick">
+                  <button
+                    type="button"
+                    aria-expanded={entry.open}
+                    onclick={() => tableOrder.toggle(entry.category)}
                   >
-                    {#if value === 0}
-                      <span class="none">–</span>
-                    {:else}
-                      <TableAmount units={value} {currency} {negativeWord} />
-                    {/if}
-                  </ItemCell>
-                </td>
-              {/each}
-            </tr>
+                    <span>
+                      <span class="name">
+                        {categoryName(entry.category)}<span class="chevron">
+                          <Icon name="chevron" size={14} stroke={3} />
+                        </span>
+                      </span>
+                      <span class="sub">{mt('table.category.count', { count: entry.count })}</span>
+                    </span>
+                  </button>
+                </th>
+                {#each entry.values as value, i (view.columns[i]!.month)}
+                  <td
+                    class="num"
+                    class:now={view.columns[i]!.isToday}
+                    class:closed={view.columns[i]!.cellStatus === 'closed'}
+                  >
+                    <TableAmount units={value} {currency} {negativeWord} />
+                  </td>
+                {/each}
+              </tr>
+            {:else}
+              {@const row = entry.row}
+              {@const sub = subLine(row, entry.category)}
+              <tr class="item" class:child={entry.child}>
+                <th scope="row" class="stick rowlabel">
+                  <span class="name" title={rowLabel(row)}>{rowLabel(row)}</span>
+                  {#if sub}<span class="sub">{sub}</span>{/if}
+                </th>
+                {#each view.columns as col, i (col.month)}
+                  {@const value = row.values[i] ?? 0}
+                  {@const status = row.statuses[i] ?? col.cellStatus}
+                  <td class="num" class:now={col.isToday} class:closed={status === 'closed'}>
+                    <ItemCell
+                      typedAhead={col.cellStatus === 'planned' && status === 'actual'}
+                      label={cellLabel(row, col.month, value, status, currency)}
+                      onclick={() => onopen(row.target(col.month))}
+                    >
+                      {#if value === 0}
+                        <span class="none">–</span>
+                      {:else}
+                        <TableAmount units={value} {currency} {negativeWord} />
+                      {/if}
+                    </ItemCell>
+                  </td>
+                {/each}
+              </tr>
+            {/if}
           {/each}
         </tbody>
       {/each}
@@ -391,6 +423,42 @@
     font-weight: 500;
     color: var(--text-secondary);
   }
+  /* The total of a category; the rows under it are set back from it. */
+  .category .stick {
+    position: sticky;
+    padding: 0;
+    height: 3.25rem;
+  }
+  .category button {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0.5rem 0 1.125rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .chevron {
+    display: inline-flex;
+    margin-left: 0.25rem;
+    vertical-align: -0.125rem;
+    color: var(--violet-text);
+  }
+  [aria-expanded='true'] .chevron {
+    transform: rotate(90deg);
+  }
+  .child .stick {
+    padding-left: 1.75rem;
+  }
+  .child .name {
+    font-weight: 500;
+  }
   .num {
     position: relative;
     height: 3.25rem;
@@ -402,6 +470,7 @@
     white-space: nowrap;
   }
   .num.now,
+  .category .num,
   tfoot .num {
     font-weight: 700;
   }
@@ -410,11 +479,12 @@
     font-weight: 500;
   }
   .item > *,
+  .category > *,
   .opening > *,
   .total > * {
     border-bottom: 1px solid var(--separator);
   }
-  .item:last-child > * {
+  tbody tr:last-child > * {
     border-bottom: 0;
   }
   /* A thick rule opens the calculation; the lines inside it are thin. */

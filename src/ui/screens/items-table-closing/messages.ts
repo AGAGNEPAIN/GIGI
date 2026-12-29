@@ -5,6 +5,10 @@ const raw: Record<string, string> = {
   'table.title': 'Tableau',
   'table.hint': 'Touchez un montant pour le modifier.',
   'table.hintRow': 'Touchez une ligne pour la modifier.',
+  'table.order.label': 'Ordre des charges',
+  'table.order.category': 'Par catégorie',
+  'table.order.date': 'Par date',
+  'table.category.count': '{count} postes',
   'table.close': 'Clôturer',
   'table.addItem': 'Ajouter un poste',
   'table.addItemLabel': 'Poste',
@@ -140,6 +144,7 @@ const raw: Record<string, string> = {
   'category.suggestions':
     'Logement|Énergie|Télécom|Assurances|Abonnements|Alimentation|Transport|Santé|Loisirs|Épargne|Autre',
   'category.other': 'Autre',
+  'category.imported': 'Importé',
   'category.savings': 'Épargne',
 
   // Validation messages

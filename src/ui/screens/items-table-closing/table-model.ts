@@ -33,6 +33,8 @@ export interface TableRow {
   special?: 'reimbursement';
   /** The label of the item a reimbursement refers to. */
   of?: string;
+  /** The category of a charge. */
+  category?: string;
   sub: RowSub;
   /** One amount per column (positive minor units; the block gives the direction). */
   values: number[];
@@ -183,6 +185,8 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
       row.special = 'reimbursement';
       row.of = item?.label ?? line.label.replace(/^[^·]*·\s*/, '');
     } else row.label = item?.label ?? income?.label ?? line.label;
+    const category = reimbursement ? '' : (item?.category.trim() ?? '');
+    if (category !== '') row.category = category;
     // The engine counts savings with the fixed charges but not in their total: they get a block of their own.
     rows[item?.type === 'savings' && line.block === 'fixed' ? 'savings' : line.block].push(row);
   }
@@ -236,6 +240,92 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
       ({ summary: s }, i) => (openings[i]!.value ?? 0) + s.income - s.fixedCharges - s.savings,
     ),
   };
+}
+
+/** A line of a block: a row, or the total of a category followed by its rows. */
+export type TableEntry =
+  | {
+      kind: 'row';
+      key: string;
+      row: TableRow;
+      /** Under the total of its category. */
+      child: boolean;
+      /** The category to write beside the row: it is alone in it, so there is no line for the category. */
+      category?: string;
+    }
+  | {
+      kind: 'category';
+      key: string;
+      category: string;
+      count: number;
+      /** The sum of its rows, one per column. */
+      values: number[];
+      open: boolean;
+    };
+
+/** "Logement" and "logement " are the same category. */
+export const categoryKey = (category: string): string => category.trim().toLocaleLowerCase('fr');
+
+export const plainEntries = (rows: TableRow[]): TableEntry[] =>
+  rows.map((row) => ({ kind: 'row', key: row.key, row, child: false }));
+
+/**
+ * The rows gathered by category, in the order they come in: first the categories with several rows, each with its
+ * total, then the rows that are alone in theirs. The rows of a folded category are left out; its total stays.
+ */
+export function categoryEntries(
+  rows: TableRow[],
+  isFolded: (key: string) => boolean = () => false,
+): TableEntry[] {
+  const groups = new Map<string, TableRow[]>();
+  for (const row of rows) {
+    if (row.category === undefined) continue;
+    const key = categoryKey(row.category);
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  const entries: TableEntry[] = [];
+  for (const [key, members] of groups) {
+    if (members.length < 2) continue;
+    const open = !isFolded(key);
+    entries.push({
+      kind: 'category',
+      key: `category|${key}`,
+      category: members[0]!.category!,
+      count: members.length,
+      values: members[0]!.values.map((_, i) =>
+        members.reduce((sum, r) => sum + (r.values[i] ?? 0), 0),
+      ),
+      open,
+    });
+    if (open)
+      entries.push(
+        ...members.map((row): TableEntry => ({ kind: 'row', key: row.key, row, child: true })),
+      );
+  }
+  for (const row of rows) {
+    if (row.category !== undefined && groups.get(categoryKey(row.category))!.length > 1) continue;
+    entries.push({
+      kind: 'row',
+      key: row.key,
+      row,
+      child: false,
+      ...(row.category === undefined ? {} : { category: row.category }),
+    });
+  }
+  return entries;
+}
+
+/** Whether a category gathers several charges: otherwise there is nothing to group. */
+export function hasSharedCategory(items: Item[]): boolean {
+  const seen = new Set<string>();
+  for (const item of items) {
+    if (item.type === 'variable' || item.type === 'savings' || item.category.trim() === '')
+      continue;
+    const key = categoryKey(item.category);
+    if (seen.has(key)) return true;
+    seen.add(key);
+  }
+  return false;
 }
 
 /** Number of months shown, and how far the arrows move the window. */
