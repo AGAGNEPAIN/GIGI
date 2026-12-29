@@ -57,5 +57,4 @@ export {
   type MonthStatus,
 } from './closing';
 export { median } from './checks';
-export { applyScenario, effectiveItems } from './variants';
 export { validateBudgetData, isBudgetData, normalizeBudgetData } from './validation';

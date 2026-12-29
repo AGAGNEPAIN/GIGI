@@ -598,7 +598,7 @@ describe('redoing the configuration keeps the data', () => {
     expect(s.currency).toEqual(EUR);
     expect(s.monthStart).toEqual({ mode: 'first', day: 28 });
   });
-  it('keeps checkpoints, history, closed months, events and unmanaged items', () => {
+  it('keeps checkpoints, history, closed months and unmanaged items', () => {
     const fiction = fictionalBudget();
     const extra: BudgetData = {
       ...fiction,
@@ -613,15 +613,6 @@ describe('redoing the configuration keeps the data', () => {
           dayOfMonth: 2,
           start: '2026-01-01',
           versions: [{ effectiveFrom: '2026-01-01', amount: 5000 }],
-        },
-      ],
-      events: [
-        {
-          id: 'ev',
-          name: 'Voyage',
-          date: '2026-12-01',
-          activates: ['subs', 'savings'],
-          stops: ['fuel'],
         },
       ],
       actuals: [{ itemId: 'power', month: '2026-10', amount: 9500 }],
@@ -646,10 +637,7 @@ describe('redoing the configuration keeps the data', () => {
       { effectiveFrom: TODAY, amount: 85000 },
     ]);
     expect(d.items.find((i) => i.id === 'power')!.versions).toHaveLength(1);
-    // The removed item disappears from the events.
     expect(d.items.find((i) => i.id === 'subs')).toBeUndefined();
-    expect(d.events[0]!.activates).toEqual(['savings']);
-    expect(d.events[0]!.stops).toEqual(['fuel']);
     expect(d.budget.startMonth).toBe('2026-01');
   });
   it('keeps the currency of the existing budget', () => {

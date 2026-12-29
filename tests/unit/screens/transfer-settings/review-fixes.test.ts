@@ -11,12 +11,6 @@ import type { App } from '../../../../src/ui/app/app.svelte';
 import { frenchKeys, registerMessages } from '../../../../src/ui/i18n/index.svelte';
 import { demoImportCsv } from '../../../../src/ui/screens/transfer-settings/demo-files';
 import {
-  NoItemsError,
-  buildEvent,
-  eventFormValues,
-  isRealDay,
-} from '../../../../src/ui/screens/transfer-settings/events/event-model';
-import {
   budgetDuplicates,
   describeAnomaly,
   sourceFromCsv,
@@ -30,57 +24,9 @@ import {
   nextVersions,
 } from '../../../../src/ui/screens/transfer-settings/incomes/income-model';
 import { transferSettingsFr } from '../../../../src/ui/screens/transfer-settings/messages';
-import { buildScenario } from '../../../../src/ui/screens/transfer-settings/scenarios/scenario-model';
 
 const TODAY = '2026-11-28';
 registerMessages('fr', transferSettingsFr);
-
-describe('events (review 2)', () => {
-  const base = fictionalBudget();
-  const itemId = base.items[0]!.id;
-  it('a switched-off event survives an edit switched off', () => {
-    const f = { ...eventFormValues(undefined, TODAY), name: 'X', activates: [itemId], stops: [] };
-    const built = buildEvent(
-      f,
-      { id: 'x', name: 'X', date: TODAY, activates: [], stops: [], enabled: false },
-      [itemId],
-      [],
-    );
-    expect(built.enabled).toBe(false);
-    expect(buildEvent(f, undefined, [itemId], []).enabled).toBeUndefined();
-  });
-  it('a budget with a switched-off event is valid', () => {
-    const off = {
-      id: 'trip',
-      name: 'Trip',
-      date: '2027-01-01',
-      activates: [itemId],
-      stops: [],
-      enabled: false,
-    };
-    expect(validateBudgetData({ ...base, events: [off] })).toEqual([]);
-    expect(validateBudgetData({ ...base, events: [{ ...off, enabled: 'no' }] })).not.toEqual([]);
-  });
-  it('buildEvent refuses to build an event with no existing item', () => {
-    const f = { ...eventFormValues(undefined, TODAY), name: 'X', activates: ['gone'], stops: [] };
-    expect(() => buildEvent(f, undefined, ['rent'], [])).toThrow(NoItemsError);
-  });
-});
-
-describe('dates from the address (review 8)', () => {
-  it('accepts real days only', () => {
-    expect(isRealDay('2026-02-28')).toBe(true);
-    expect(isRealDay('2026-13-45')).toBe(false);
-    expect(isRealDay('2026-02-30')).toBe(false);
-    expect(isRealDay('hello')).toBe(false);
-    expect(isRealDay(undefined)).toBe(false);
-  });
-  it('falls back to today / no end for an impossible date in the query', () => {
-    const v = eventFormValues(undefined, TODAY, { date: '2026-13-45', end: '2026-02-30' });
-    expect(v.date).toBe(TODAY);
-    expect(v.end).toBeUndefined();
-  });
-});
 
 describe('income versions (review 6)', () => {
   const income: Income = {
@@ -132,13 +78,6 @@ describe('income versions (review 6)', () => {
   });
 });
 
-describe('scenarios (review 7)', () => {
-  it('a scenario named "Current" does not get the reserved id', () => {
-    const f = { name: 'Current', remove: ['rent'], changes: [] };
-    expect(buildScenario(f, undefined, ['rent'], []).id).toBe('current-2');
-  });
-});
-
 describe('messages (review 8)', () => {
   it('has the names and notes moved out of the components', () => {
     const keys = frenchKeys();
@@ -148,7 +87,6 @@ describe('messages (review 8)', () => {
       'import.columns.roleValue',
       'import.done.dayNote',
       'import.anomaly.inBudget.badge',
-      'events.refused',
     ])
       expect(keys).toContain(`transferSettings.${k}`);
   });

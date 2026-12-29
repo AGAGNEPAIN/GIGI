@@ -21,7 +21,6 @@ import type {
   PendingOperation,
   Schedule,
 } from './types';
-import { effectiveItems } from './variants';
 
 const STEP: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
 
@@ -132,7 +131,7 @@ function actualOn(d: BudgetData, p: Item, date: Day): number | undefined {
  */
 export function plannedOccurrences(d: BudgetData, from: Day, to: Day): Occurrence[] {
   const out: Occurrence[] = [];
-  for (const p of effectiveItems(d)) {
+  for (const p of d.items) {
     if (p.type === 'variable') continue;
     const nature: Nature = p.type === 'savings' ? 'savings' : 'expense';
     const adjusted = new Map(

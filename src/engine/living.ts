@@ -13,7 +13,6 @@ import { periodEnd, periodOf, periodStart } from './periods';
 import { latestCheckpoint, type KnownBalance } from './projection';
 import { occurrencesBetween, signOf } from './recurrence';
 import type { BudgetData, Nature, Occurrence } from './types';
-import { effectiveItems } from './variants';
 
 /**
  * What is left to live on: the money the dated charges and the savings do not take. Day-to-day spending is never
@@ -75,7 +74,7 @@ export interface MonthLiving extends Flows {
 }
 
 function toOperations(d: BudgetData, occurrences: Occurrence[]): Operation[] {
-  const labels = new Map([...effectiveItems(d), ...d.incomes].map((x) => [x.id, x.label]));
+  const labels = new Map([...d.items, ...d.incomes].map((x) => [x.id, x.label]));
   return occurrences
     .map((o) => ({
       itemId: o.itemId,

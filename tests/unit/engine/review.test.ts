@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  applyScenario,
-  balanceAt,
-  closeMonth,
-  flowBetween,
-  monthSummary,
-  occurrencesBetween,
-} from '../../../src/engine';
+import { balanceAt, closeMonth, monthSummary, occurrencesBetween } from '../../../src/engine';
 import { cents, cp, datasetA, empty, item } from './fixtures';
 
 const spreadItem = (extra = {}) =>
@@ -22,18 +15,6 @@ describe('spread items', () => {
     const d = empty({ items: [spreadItem({ end: '2026-03-31' })] });
     expect(
       occurrencesBetween(d, '2026-01-01', '2026-12-31').filter((o) => o.itemId === 't'),
-    ).toHaveLength(3);
-  });
-  it('are removed from the future by a scenario and stopped by an event', () => {
-    const base = empty({ items: [spreadItem()], checkpoints: [cp('a', '2026-02-01', 0)] });
-    const removed = applyScenario(base, { id: 's', name: 's', remove: ['t'], changes: [] });
-    expect(flowBetween(removed, '2026-02-01', '2026-12-31').expenses).toBe(0);
-    const stopped = {
-      ...base,
-      events: [{ id: 'e', name: 'e', date: '2026-04-01', activates: [], stops: ['t'] }],
-    };
-    expect(
-      occurrencesBetween(stopped, '2026-01-01', '2026-12-31').filter((o) => o.itemId === 't'),
     ).toHaveLength(3);
   });
   it('never date an installment before the start date', () => {

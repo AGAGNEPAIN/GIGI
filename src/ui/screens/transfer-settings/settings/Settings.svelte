@@ -24,7 +24,7 @@
 
   const app = getApp();
   const data = $derived(app.data);
-  const activeEvents = $derived(data?.events.filter((e) => e.enabled !== false).length ?? 0);
+  const categories = $derived(categoryList(data?.items ?? []).filter((c) => c.key !== '').length);
   $effect(() => {
     if (app.status === 'ready' && !app.data) router.replace('/start');
   });
@@ -130,29 +130,15 @@
             <span class="tile-title">{m('settings.incomes')}</span>
             <span class="tile-sub">{mp('settings.incomes.count', data.incomes.length)}</span>
           </button>
-          <button type="button" onclick={() => router.go('/settings/events')}>
-            <span class="tile-title">{m('settings.events')}</span>
+          <button type="button" onclick={() => router.go('/settings/categories')}>
+            <span class="tile-title">{m('settings.categories')}</span>
             <span class="tile-sub">
-              {activeEvents === 0
-                ? m('settings.events.none')
-                : mp('settings.events.count', activeEvents)}
-            </span>
-          </button>
-          <button type="button" onclick={() => router.go('/settings/scenarios')}>
-            <span class="tile-title">{m('settings.scenarios')}</span>
-            <span class="tile-sub">
-              {(app.data?.scenarios.length ?? 0) === 0
-                ? m('settings.scenarios.none')
-                : mp('settings.scenarios.count', app.data?.scenarios.length ?? 0)}
+              {categories === 0
+                ? m('settings.categories.none')
+                : mp('settings.categories.count', categories)}
             </span>
           </button>
         </div>
-        <ValueRow
-          compact
-          label={m('settings.categories')}
-          value={String(categoryList(data.items).filter((c) => c.key !== '').length)}
-          onclick={() => router.go('/settings/categories')}
-        />
       </Card>
     </section>
 
@@ -412,7 +398,7 @@
   }
   .tiles {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .tiles button {
     min-height: 4rem;

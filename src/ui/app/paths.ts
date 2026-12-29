@@ -17,7 +17,7 @@ export const TAB_PATHS: Record<TabId, string> = {
 
 /**
  * The tab bar of the screens that show it, by `data-screen` name, as in the mockups: sub-screens highlight the tab
- * they belong to (the incomes list under "Tableau", the scenarios under "Simuler"). When a screen is listed here,
+ * they belong to (the incomes list under "Tableau"). When a screen is listed here,
  * ScreenFrame uses this table instead of the `tab` it is given.
  */
 export const SCREEN_TABS: Record<string, TabId> = {
@@ -28,9 +28,7 @@ export const SCREEN_TABS: Record<string, TabId> = {
   Incomes: 'table',
   Simulate: 'simulate',
   SimulateSpread: 'simulate',
-  Scenarios: 'simulate',
   Settings: 'settings',
-  Events: 'settings',
   Categories: 'settings',
 };
 

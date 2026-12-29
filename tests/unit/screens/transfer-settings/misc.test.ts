@@ -117,11 +117,9 @@ describe('restore', () => {
 });
 
 describe('seed', () => {
-  it('is valid budget data with a switched-off event and scenarios in the data', () => {
+  it('is valid budget data', () => {
     const s = transferSettingsSeed();
     expect(validateBudgetData(s.data)).toEqual([]);
-    expect(s.data.scenarios).toHaveLength(2);
-    expect(s.data.events.filter((e) => e.enabled === false)).toHaveLength(1);
   });
 });
 
@@ -210,9 +208,6 @@ describe('messages', () => {
     );
     expect(t('restore.error.advice.update')).toBe(
       'Mettez GIGI à jour, puis réessayez. Aucune donnée n’a été modifiée.',
-    );
-    expect(t('events.example')).toBe(
-      'Exemple : « Déménagement » remplace l’ancien loyer par le nouveau à la date choisie.',
     );
     expect(t('incomes.form.hint')).toBe(
       'Un montant très éloigné des mois précédents sera signalé pour éviter une faute de frappe.',

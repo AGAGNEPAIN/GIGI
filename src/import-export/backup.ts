@@ -82,7 +82,7 @@ export function inspectBackup(
   const issues = validateBudgetData(migrated.data);
   if (issues.length > 0)
     return fail('invalid-data', { fileVersion: file.schemaVersion, details: issues });
-  // A backup written before scenarios existed has none; the format stays version-compatible (no schema bump).
+  // A backup of an older version may hold events and scenarios: they are read as this version reads them.
   const data = normalizeBudgetData(migrated.data as BudgetData);
   return {
     ok: true,

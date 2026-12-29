@@ -822,13 +822,8 @@ export const FLOWS: Flow[] = [
             k: 'branch',
           },
           {
-            l: 'Événements',
-            to: 'ViveEvenements',
-            k: 'branch',
-          },
-          {
-            l: 'Scénarios',
-            to: 'ViveScenarios',
+            l: 'Catégories',
+            to: 'ViveCategories',
             k: 'branch',
           },
         ],
@@ -864,56 +859,11 @@ export const FLOWS: Flow[] = [
         ],
       },
       {
-        id: 'ViveEvenements',
+        id: 'ViveCategories',
         out: [
           {
-            l: 'Nouvel événement',
-            to: 'ViveEvenementNouveau',
-            k: 'next',
-          },
-          {
-            l: 'Déménagement',
-            to: 'ViveEvenementNouveau',
-            k: 'branch',
-          },
-        ],
-      },
-      {
-        id: 'ViveEvenementNouveau',
-        out: [
-          {
-            l: 'Créer l’événement',
-            to: 'ViveEvenements',
-            k: 'next',
-          },
-          {
-            l: 'Annuler',
-            to: 'ViveEvenements',
-            k: 'back',
-          },
-        ],
-      },
-      {
-        id: 'ViveScenarios',
-        out: [
-          {
-            l: 'Nouveau scénario',
-            to: 'ViveScenarioNouveau',
-            k: 'next',
-          },
-        ],
-      },
-      {
-        id: 'ViveScenarioNouveau',
-        out: [
-          {
-            l: 'Créer le scénario',
-            to: 'ViveScenarios',
-            k: 'next',
-          },
-          {
-            l: 'Annuler',
-            to: 'ViveScenarios',
+            l: 'Retour',
+            to: 'ViveReglages',
             k: 'back',
           },
         ],

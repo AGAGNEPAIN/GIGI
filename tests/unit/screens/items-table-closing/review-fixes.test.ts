@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fictionalBudget } from '../../../../src/demo/fiction';
-import {
-  closeMonth,
-  occurrencesBetween,
-  validateBudgetData,
-  type BudgetData,
-} from '../../../../src/engine';
+import { closeMonth, occurrencesBetween, type BudgetData } from '../../../../src/engine';
 import {
   buildItem,
-  deleteItem,
   newItemId,
   newValues,
   parsePrefill,
@@ -160,60 +154,6 @@ describe('savings plan', () => {
   });
   it('gives no plan when the end date comes before the goal', () => {
     expect(savingsPlan(d, { ...savings({}), end: '2027-02-28' }, 100000, TODAY)).toBeUndefined();
-  });
-});
-
-describe('deleting an item', () => {
-  it('drops events left with nothing to do', () => {
-    const data = {
-      ...fictionalBudget(),
-      events: [
-        { id: 'e1', name: 'Seul', date: '2026-12-01', activates: ['rent'], stops: [] },
-        { id: 'e2', name: 'Double', date: '2026-12-01', activates: ['rent'], stops: ['power'] },
-      ],
-    };
-    const after = deleteItem(data, 'rent');
-    expect(after.events.map((e) => e.id)).toEqual(['e2']);
-    expect(after.events[0]!.activates).toEqual([]);
-  });
-  it('prunes the scenarios inside the data, in the pure function', () => {
-    const scenarios = [
-      {
-        id: 's1',
-        name: 'A',
-        remove: ['rent', 'power'],
-        changes: [
-          { itemId: 'rent', amount: 1 },
-          { itemId: 'power', amount: 2 },
-        ],
-      },
-      { id: 's2', name: 'B', remove: ['power'], changes: [] },
-    ];
-    const data = { ...fictionalBudget(), scenarios };
-    const after = deleteItem(data, 'rent');
-    expect(after.scenarios[0]).toMatchObject({
-      remove: ['power'],
-      changes: [{ itemId: 'power', amount: 2 }],
-    });
-    expect(after.scenarios[1]).toBe(scenarios[1]);
-    expect(validateBudgetData(after)).toEqual([]);
-    expect(deleteItem(data, 'unknown').scenarios).toEqual(scenarios);
-  });
-  it('also drops a switched-off event left with nothing to do', () => {
-    const data = {
-      ...fictionalBudget(),
-      events: [
-        {
-          id: 'e1',
-          name: 'Off',
-          date: '2026-12-01',
-          activates: ['rent'],
-          stops: [],
-          enabled: false,
-        },
-      ],
-    };
-    expect(deleteItem(data, 'rent').events).toEqual([]);
   });
 });
 

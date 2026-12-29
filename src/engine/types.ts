@@ -137,7 +137,7 @@ export interface ClosedMonth {
   living?: { budget: number; spent: number };
 }
 
-/** A saved variant of the budget: items removed and items changed. */
+/** Written by older versions only: a saved variant of the budget, with items removed and items changed. */
 export interface Scenario {
   id: string;
   name: string;
@@ -158,8 +158,10 @@ export interface BudgetData {
   incomes: Income[];
   checkpoints: Checkpoint[];
   closedMonths: ClosedMonth[];
+  /** Older versions only, emptied when the data is read (`withoutEvents`); kept so that the format stays the same. */
   events: BudgetEvent[];
   actuals: ActualOverride[];
+  /** Older versions only, like `events`. */
   scenarios: Scenario[];
 }
 

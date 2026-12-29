@@ -1,13 +1,17 @@
 import { addDays } from './dates';
-import type { BudgetData, Item, Scenario } from './types';
+import type { BudgetData, Item } from './types';
 
-/** Items as modified by events (an event activates or stops items at a date). */
-export function effectiveItems(d: BudgetData): Item[] {
-  const events = d.events.filter((e) => e.enabled !== false);
-  if (events.length === 0) return d.items;
-  const items = d.items.map((p) => ({ ...p }));
-  for (const e of events) {
-    for (const p of items) {
+/**
+ * Older versions had events (from a date, items start or stop) and scenarios (variants to compare). The app has
+ * neither any more. What an active event did is written in the dates of its items, so that every figure stays the
+ * same; the events and the scenarios are then dropped. An item stopped before it started never counted: it goes.
+ */
+export function withoutEvents(d: BudgetData): BudgetData {
+  if (d.events.length === 0 && d.scenarios.length === 0) return d;
+  const dated = d.items.map((item) => {
+    const p: Item = { ...item };
+    for (const e of d.events) {
+      if (e.enabled === false) continue;
       if (e.activates.includes(p.id)) {
         p.start = e.date;
         if (e.end !== undefined) p.end = e.end;
@@ -17,42 +21,15 @@ export function effectiveItems(d: BudgetData): Item[] {
         p.end = p.end !== undefined && p.end < eve ? p.end : eve;
       }
     }
-  }
-  return items;
-}
-
-/**
- * A variant of the budget; never mutates the original. Scenarios apply from the last checkpoint on,
- * so the past is unchanged.
- */
-export function applyScenario(d: BudgetData, s: Scenario): BudgetData {
-  const anchor = d.checkpoints.reduce<string | undefined>(
-    (m, c) => (m === undefined || c.date > m ? c.date : m),
-    undefined,
-  );
-  const items = d.items
-    .map((p) => {
-      if (!s.remove.includes(p.id)) return p;
-      return anchor === undefined
-        ? undefined
-        : { ...p, end: p.end !== undefined && p.end < anchor ? p.end : anchor };
-    })
-    .filter((p): p is Item => p !== undefined)
-    .map((p) => {
-      const c = s.changes.find((x) => x.itemId === p.id);
-      if (!c) return p;
-      const q: Item = { ...p };
-      if (c.amount !== undefined) {
-        const from = c.effectiveFrom ?? (anchor === undefined ? p.start : addDays(anchor, 1));
-        q.versions = [
-          ...p.versions.filter((v) => v.effectiveFrom < from),
-          { effectiveFrom: from, amount: c.amount },
-        ];
-      }
-      if (c.dayOfMonth !== undefined) q.dayOfMonth = c.dayOfMonth;
-      if (c.start !== undefined) q.start = c.start;
-      if (c.end !== undefined) q.end = c.end;
-      return q;
-    });
-  return { ...d, items };
+    return p;
+  });
+  const items = dated.filter((p) => p.end === undefined || p.end >= p.start);
+  const ids = new Set(items.map((p) => p.id));
+  return {
+    ...d,
+    items,
+    actuals: d.actuals.filter((a) => ids.has(a.itemId)),
+    events: [],
+    scenarios: [],
+  };
 }
