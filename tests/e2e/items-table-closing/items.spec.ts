@@ -255,6 +255,20 @@ test.describe('item form', () => {
     await expect(page.getByRole('alert')).toContainText('avec qui');
   });
 
+  test('the name of the person is typed letter by letter, and can be changed later', async ({
+    page,
+  }) => {
+    await openScreen(page, '/items/power');
+    await page.getByRole('switch', { name: 'Charge partagée' }).click();
+    const person = page.getByLabel('Partagé avec');
+    await person.pressSequentially('Camille');
+    await expect(person).toBeFocused();
+    await expect(person).toHaveValue('Camille');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await go(page, '/items/power');
+    await expect(person).toHaveValue('Camille');
+  });
+
   test('deleting an item asks for a confirmation first', async ({ page }) => {
     await page.setViewportSize(TABLE_SCREEN);
     await openScreen(page, '/items/power');

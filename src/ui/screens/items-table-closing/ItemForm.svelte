@@ -417,9 +417,7 @@
           <Toggle label={mt('form.shared')} bind:checked={v.shared} />
         </div>
         {#if v.shared}
-          {#if v.person.trim() === ''}
-            <Field label={mt('form.person')} bind:value={v.person} />
-          {/if}
+          <Field label={mt('form.person')} bind:value={v.person} />
           <div class="share">
             <div class="share-field">
               <label for="share-input">{mt('form.myShare')}</label>
@@ -526,7 +524,7 @@
         {#if v.type === 'one-off'}
           <div class="card"><Toggle label={mt('form.shared')} bind:checked={v.shared} /></div>
         {/if}
-        {#if v.type !== 'savings' && v.shared}
+        {#if v.type === 'one-off' && v.shared}
           <Field label={mt('form.person')} bind:value={v.person} />
         {/if}
         {#if original && history.length > 0}
