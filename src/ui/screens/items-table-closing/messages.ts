@@ -145,6 +145,31 @@ const raw: Record<string, string> = {
     'Logement|Énergie|Télécom|Assurances|Abonnements|Alimentation|Transport|Santé|Loisirs|Épargne|Autre',
   'category.other': 'Autre',
   'category.imported': 'Importé',
+  'category.none': 'Sans catégorie',
+
+  // Management of the categories
+  'categories.title': 'Catégories',
+  'categories.back': 'Retour',
+  'categories.manage': 'Gérer les catégories',
+  'categories.hint':
+    'Touchez une catégorie pour la renommer, ou un poste pour le changer de place.',
+  'categories.empty': 'Aucune charge à ranger pour le moment.',
+  'categories.count.one': '1 poste',
+  'categories.count.many': '{count} postes',
+  'categories.edit': 'Modifier la catégorie {name}, {count}',
+  'categories.move': 'Changer la catégorie de {item}',
+  'categories.editTitle': 'Modifier la catégorie',
+  'categories.name': 'Nom',
+  'categories.save': 'Enregistrer',
+  'categories.merge': 'Réunir les deux',
+  'categories.mergeHint': '« {name} » existe déjà : leurs postes seront réunis.',
+  'categories.delete': 'Supprimer la catégorie',
+  'categories.deleteHint': 'Ses postes ne sont pas supprimés : ils passent dans « {name} ».',
+  'categories.moveTitle': 'Catégorie de {item}',
+  'categories.add': 'Nouvelle catégorie',
+  'categories.pick': 'Postes à y mettre',
+  'categories.create': 'Créer la catégorie',
+  'categories.exists': '« {name} » existe déjà : les postes choisis y seront ajoutés.',
   'category.savings': 'Épargne',
 
   // Validation messages

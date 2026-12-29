@@ -31,6 +31,7 @@ export const SCREEN_TABS: Record<string, TabId> = {
   Scenarios: 'simulate',
   Settings: 'settings',
   Events: 'settings',
+  Categories: 'settings',
 };
 
 /** Splits "/simulate?amount=100" into a path and its query parameters. */

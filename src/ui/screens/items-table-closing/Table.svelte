@@ -4,7 +4,7 @@
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
-  import { Icon, Segmented } from '../../components';
+  import { Button, Icon, Segmented } from '../../components';
   import { defaultClosingMonth } from './closing-model';
   import MonthList from './MonthList.svelte';
   import OpeningSheet from './OpeningSheet.svelte';
@@ -17,6 +17,7 @@
     WINDOW_STEP,
     buildTableView,
     hasSharedCategory,
+    isCharge,
     shiftWindowStart,
     windowBounds,
     windowStart,
@@ -204,6 +205,13 @@
         </ul>
       </section>
     {/if}
+    {#if app.data?.items.some(isCharge)}
+      <div class="manage">
+        <Button variant="link" size="sm" onclick={() => open('/settings/categories?back=table')}>
+          {mt('categories.manage')}
+        </Button>
+      </div>
+    {/if}
     <OpeningSheet cell={editing} onclose={() => (editing = undefined)} />
   {/if}
 </ScreenFrame>
@@ -243,6 +251,11 @@
     color: var(--on-violet);
     font-size: 0.9375rem;
     padding: 0 0.875rem 0 0.625rem;
+  }
+  .manage {
+    display: flex;
+    justify-content: center;
+    padding-bottom: 0.75rem;
   }
   .order {
     max-width: 24rem;
