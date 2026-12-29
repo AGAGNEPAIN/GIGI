@@ -315,12 +315,15 @@ export function categoryEntries(
   return entries;
 }
 
+/** The items that show under the charges of the table, the only ones gathered by category. */
+export const isCharge = (item: Item): boolean =>
+  item.type !== 'variable' && item.type !== 'savings';
+
 /** Whether a category gathers several charges: otherwise there is nothing to group. */
 export function hasSharedCategory(items: Item[]): boolean {
   const seen = new Set<string>();
   for (const item of items) {
-    if (item.type === 'variable' || item.type === 'savings' || item.category.trim() === '')
-      continue;
+    if (!isCharge(item) || item.category.trim() === '') continue;
     const key = categoryKey(item.category);
     if (seen.has(key)) return true;
     seen.add(key);

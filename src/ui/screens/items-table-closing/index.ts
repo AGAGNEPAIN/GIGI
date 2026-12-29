@@ -4,6 +4,7 @@ import { registerMessages } from '../../i18n/index.svelte';
 import { registerSeed } from '../../app/seeds';
 import { fictionalBudget } from '../../../demo/fiction';
 import { closeMonth, type BudgetData } from '../../../engine';
+import Categories from './Categories.svelte';
 import Closing from './Closing.svelte';
 import ClosingDone from './ClosingDone.svelte';
 import ItemForm from './ItemFormPage.svelte';
@@ -99,6 +100,7 @@ registerSeed('table-long', () => {
 
 const patterns: RouteDef[] = [
   { path: '/table', screen: 'Table', component: Table },
+  { path: '/settings/categories', screen: 'Categories', component: Categories },
   { path: '/items/new', screen: 'NewItem', component: NewItem },
   { path: '/items/new/recurring', screen: 'ItemForm', component: ItemForm },
   { path: '/items/new/one-off', screen: 'ItemForm', component: ItemForm },

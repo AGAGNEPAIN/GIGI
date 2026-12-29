@@ -144,6 +144,7 @@ const messages: Record<string, string> = {
   'settings.incomes': 'Revenus',
   'settings.incomes.count.one': '{count} revenu',
   'settings.incomes.count.other': '{count} revenus',
+  'settings.categories': 'Catégories',
   'settings.events': 'Événements',
   'settings.events.none': 'Aucun',
   'settings.events.count.one': '{count} actif',

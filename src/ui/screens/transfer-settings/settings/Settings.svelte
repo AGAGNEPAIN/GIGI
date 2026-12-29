@@ -12,6 +12,7 @@
   import AmountSheet from '../ui/AmountSheet.svelte';
   import Note from '../ui/Note.svelte';
   import ValueRow from '../ui/ValueRow.svelte';
+  import { categoryList } from '../../items-table-closing/category-model';
   import { wizard } from '../import/import-store.svelte';
   import {
     backupMessage,
@@ -146,6 +147,12 @@
             </span>
           </button>
         </div>
+        <ValueRow
+          compact
+          label={m('settings.categories')}
+          value={String(categoryList(data.items).filter((c) => c.key !== '').length)}
+          onclick={() => router.go('/settings/categories')}
+        />
       </Card>
     </section>
 
