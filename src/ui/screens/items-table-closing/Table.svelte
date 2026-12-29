@@ -4,7 +4,7 @@
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
-  import { Icon } from '../../components';
+  import { Icon, Segmented } from '../../components';
   import { defaultClosingMonth } from './closing-model';
   import MonthList from './MonthList.svelte';
   import OpeningSheet from './OpeningSheet.svelte';
@@ -16,11 +16,13 @@
     WINDOW_MONTHS,
     WINDOW_STEP,
     buildTableView,
+    hasSharedCategory,
     shiftWindowStart,
     windowBounds,
     windowStart,
     type OpeningCell,
   } from './table-model';
+  import { tableOrder } from './table-order.svelte';
   import { rememberPlace, takePlace } from './table-place';
 
   const locale = 'fr-FR';
@@ -80,6 +82,7 @@
       ),
     ) ?? false,
   );
+  const canGroup = $derived(hasSharedCategory(app.data?.items ?? []));
   const currency = $derived(app.data?.budget.currency);
   /** The opening balance being edited. */
   let editing = $state<OpeningCell>();
@@ -127,6 +130,19 @@
   {#if view && currency}
     {#if tableHint.visible}
       <p class="hint">{mt(wide.current ? 'table.hint' : 'table.hintRow')}</p>
+    {/if}
+    {#if canGroup}
+      <div class="order">
+        <Segmented
+          label={mt('table.order.label')}
+          options={[
+            { value: 'category', label: mt('table.order.category') },
+            { value: 'date', label: mt('table.order.date') },
+          ]}
+          value={tableOrder.current}
+          onchange={(order) => tableOrder.set(order)}
+        />
+      </div>
     {/if}
     {#if wide.current}
       <TableGrid {view} {currency} onopen={openAmount} onedit={(cell) => (editing = cell)} />
@@ -227,6 +243,9 @@
     color: var(--on-violet);
     font-size: 0.9375rem;
     padding: 0 0.875rem 0 0.625rem;
+  }
+  .order {
+    max-width: 24rem;
   }
   .nav {
     display: flex;

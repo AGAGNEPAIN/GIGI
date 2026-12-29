@@ -9,7 +9,8 @@
   import { columnLabel } from './names';
   import { mt } from './t';
   import type { BlockId, OpeningCell, TableView } from './table-model';
-  import { cellLabel, rowLabel, subText } from './table-text';
+  import { tableOrder } from './table-order.svelte';
+  import { categoryName, cellLabel, rowLabel, subLine } from './table-text';
 
   /** The monthly table of phones: one month at a time, each amount on the line of its name. */
   interface Props {
@@ -105,25 +106,58 @@
         <TableAmount units={totals[block.id]} {currency} {negativeWord} />
       </div>
       <ul>
-        {#each block.rows as row (row.key)}
-          {@const value = row.values[0] ?? 0}
-          {@const status = row.statuses[0] ?? column.cellStatus}
-          {@const sub = subText(row.sub)}
-          <li>
-            <button type="button" class="row" onclick={() => onopen(row.target(month))}>
-              <span class="sr">{cellLabel(row, month, value, status, currency)}</span>
-              <span class="what" aria-hidden="true">
-                <span class="name">{rowLabel(row)}</span>
-                {#if sub}<span class="sub">{sub}</span>{/if}
-              </span>
-              <span class="value" aria-hidden="true">
-                {#if column.cellStatus === 'planned' && status === 'actual'}
-                  <span class="check"><Icon name="check" size={15} stroke={3} /></span>
-                {/if}
-                <TableAmount units={value} {currency} {negativeWord} />
-              </span>
-            </button>
-          </li>
+        {#each tableOrder.entriesOf(block) as entry (entry.key)}
+          {#if entry.kind === 'category'}
+            <li>
+              <button
+                type="button"
+                class="row category"
+                aria-expanded={entry.open}
+                onclick={() => tableOrder.toggle(entry.category)}
+              >
+                <span class="what">
+                  <span class="name">
+                    {categoryName(entry.category)}<span class="chevron">
+                      <Icon name="chevron" size={14} stroke={3} />
+                    </span>
+                  </span>
+                  <span class="sub">{mt('table.category.count', { count: entry.count })}</span>
+                </span>
+                <span class="value">
+                  <TableAmount units={entry.values[0] ?? 0} {currency} {negativeWord} />
+                </span>
+              </button>
+            </li>
+          {:else}
+            {@const row = entry.row}
+            {@const value = row.values[0] ?? 0}
+            {@const status = row.statuses[0] ?? column.cellStatus}
+            {@const sub = subLine(row, entry.category)}
+            <li>
+              <button
+                type="button"
+                class="row"
+                class:child={entry.child}
+                onclick={() => onopen(row.target(month))}
+              >
+                <span class="sr">
+                  {cellLabel(row, month, value, status, currency)}{entry.category === undefined
+                    ? ''
+                    : `, ${categoryName(entry.category)}`}
+                </span>
+                <span class="what" aria-hidden="true">
+                  <span class="name">{rowLabel(row)}</span>
+                  {#if sub}<span class="sub">{sub}</span>{/if}
+                </span>
+                <span class="value" aria-hidden="true">
+                  {#if column.cellStatus === 'planned' && status === 'actual'}
+                    <span class="check"><Icon name="check" size={15} stroke={3} /></span>
+                  {/if}
+                  <TableAmount units={value} {currency} {negativeWord} />
+                </span>
+              </button>
+            </li>
+          {/if}
         {/each}
       </ul>
     </section>
@@ -297,6 +331,26 @@
     font-family: inherit;
     text-align: left;
     cursor: pointer;
+  }
+  /* The total of a category; the rows under it are set back from it, and lighter. */
+  .category .name {
+    font-weight: 700;
+  }
+  .category .chevron {
+    margin-left: 0.25rem;
+    vertical-align: -0.125rem;
+    color: var(--violet-text);
+    transform: none;
+  }
+  .category[aria-expanded='true'] .chevron {
+    transform: rotate(90deg);
+  }
+  .child {
+    padding-left: 1.75rem;
+  }
+  .child .name,
+  .child .value {
+    font-weight: 500;
   }
   .what {
     min-width: 0;

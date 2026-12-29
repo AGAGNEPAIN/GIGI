@@ -25,7 +25,7 @@ for (const scheme of ['light', 'dark'] as Scheme[])
     await expect(chip(page, 'Novembre 2026')).toBeInViewport({ ratio: 1 });
     // The name and its amount are on the same line.
     const row = page.getByRole('button', {
-      name: /^Loyer ou crédit, Novembre 2026 : 800\s€, Réel$/,
+      name: /^Loyer ou crédit, Novembre 2026 : 800\s€, Réel, Logement$/,
     });
     await expect(row).toContainText('le 5');
     await expectNoAxeViolation(page);
@@ -72,7 +72,7 @@ test('an amount opens its form for that month, which comes back to the same mont
   await page.getByLabel('Montant réel').fill('104');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(heading(page)).toHaveText('Février 2027');
-  await expect(electricity).toHaveAccessibleName(/104\s€, Réel$/);
+  await expect(electricity).toHaveAccessibleName(/104\s€, Réel, Énergie$/);
   await expect(electricity.locator('.check')).toHaveCount(1);
   await expect(page.locator('.legend')).toContainText('Montant réel déjà saisi');
   await expectNoAxeViolation(page);
@@ -116,7 +116,7 @@ test('a negative month has a minus sign and a warning mark', async ({ page }) =>
 test('a closed month says so', async ({ page }) => {
   await openScreen(page, '/table?from=2026-12', { seed: 'table-closed-years' });
   await expect(list(page)).toContainText('Clôturé');
-  await expect(page.getByRole('button', { name: /^Loyer.*Clôturé$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Loyer.*Clôturé, Logement$/ })).toBeVisible();
 });
 
 test('narrow phone, long names, pseudo-locale, 125 % text: nothing runs out of the screen', async ({

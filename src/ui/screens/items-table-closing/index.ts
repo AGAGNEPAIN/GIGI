@@ -65,6 +65,19 @@ registerSeed('items-form', () => {
   };
 });
 
+/** The fiction data set with two categories of two charges each and one alone in its own. */
+registerSeed('table-categories', () => {
+  const data = fictionalBudget();
+  const shared: Record<string, string> = { power: 'Logement', internet: 'Abonnements' };
+  return {
+    data: {
+      ...data,
+      items: data.items.map((i) => ({ ...i, category: shared[i.id] ?? i.category })),
+    },
+    today: '2026-11-28',
+  };
+});
+
 /** Long labels and large amounts: how the monthly table copes when the text does not fit its columns. */
 registerSeed('table-long', () => {
   const data = fictionalBudget();

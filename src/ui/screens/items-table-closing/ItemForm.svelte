@@ -58,6 +58,7 @@
   } from './names';
   import { secondSegment } from './route-path';
   import { mt } from './t';
+  import { categoryName } from './table-text';
 
   const app = getApp();
   const locale = 'fr-FR';
@@ -296,7 +297,7 @@
         <Field label={mt('form.label')} bind:value={v.label} />
         <ItemPicker
           label={mt('form.category')}
-          value={v.category}
+          value={categoryName(v.category)}
           onclick={() => (categoryOpen = true)}
         />
       </div>
@@ -605,7 +606,7 @@
           class:on={c === v.category}
           onclick={() => useCategory(c)}
         >
-          {c}
+          {categoryName(c)}
         </button>
       {/each}
     </div>
