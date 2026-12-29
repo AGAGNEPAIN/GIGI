@@ -473,29 +473,12 @@ export function upsertItem(data: BudgetData, item: StoredItem, actual?: ActualCh
   return { ...data, items, actuals };
 }
 
-/** Deletes an item and everything that points to it (real amounts, events, scenarios). Closed months keep their frozen lines. */
+/** Deletes an item and its real amounts. Closed months keep their frozen lines. */
 export function deleteItem(data: BudgetData, id: string): BudgetData {
   return {
     ...data,
     items: data.items.filter((i) => i.id !== id),
     actuals: data.actuals.filter((a) => a.itemId !== id),
-    // An event that only pointed to this item has nothing left to do: it goes away with it.
-    events: data.events.flatMap((e) => {
-      const activates = e.activates.filter((x) => x !== id);
-      const stops = e.stops.filter((x) => x !== id);
-      const touched = activates.length !== e.activates.length || stops.length !== e.stops.length;
-      return touched && activates.length === 0 && stops.length === 0
-        ? []
-        : [{ ...e, activates, stops }];
-    }),
-    // A scenario keeps its other changes; only the references to this item go.
-    scenarios: data.scenarios.map((s) => {
-      const remove = s.remove.filter((x) => x !== id);
-      const changes = s.changes.filter((c) => c.itemId !== id);
-      return remove.length === s.remove.length && changes.length === s.changes.length
-        ? s
-        : { ...s, remove, changes };
-    }),
   };
 }
 

@@ -8,8 +8,8 @@ test.describe('settings', () => {
     await open(page, '/settings');
     await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Revenus/ })).toContainText('3 revenus');
-    await expect(page.getByRole('button', { name: /Événements/ })).toContainText('2 actifs');
-    await expect(page.getByRole('button', { name: /Scénarios/ })).toContainText('2 scénarios');
+    await expect(page.getByRole('button', { name: /Catégories/ })).toContainText('5 catégories');
+    await expect(page.getByRole('button', { name: /Événements|Scénarios/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Devise et langue/ })).toContainText(
       'Euro · Français',
     );

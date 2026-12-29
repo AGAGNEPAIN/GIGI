@@ -16,9 +16,9 @@ import { livingNow, validateBudgetData } from '../../../src/engine';
 const flowNodeIds = (): string[] => [...new Set(FLOWS.flatMap((f) => f.nodes.map((n) => n.id)))];
 
 describe('flow map', () => {
-  it('has exactly one entry for each of the 44 screens of the flows', () => {
+  it('has exactly one entry for each of the 41 screens of the flows', () => {
     const ids = flowNodeIds();
-    expect(ids).toHaveLength(44);
+    expect(ids).toHaveLength(41);
     expect(Object.keys(FLOW_MAP).sort()).toEqual([...ids].sort());
   });
   it('every path starts with a slash and names a known seed', () => {

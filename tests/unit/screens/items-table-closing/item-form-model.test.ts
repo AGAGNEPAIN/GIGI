@@ -1,12 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { fictionalBudget } from '../../../../src/demo/fiction';
-import {
-  monthSummary,
-  occurrencesBetween,
-  validateBudgetData,
-  type BudgetData,
-} from '../../../../src/engine';
+import { monthSummary, occurrencesBetween, validateBudgetData } from '../../../../src/engine';
 import {
   actualFor,
   addVersion,
@@ -429,23 +424,11 @@ describe('changes to the budget', () => {
     expect(s.actual.fixedCharges - s.planned.fixedCharges).toBe(29000);
     expect(s.actual.closingBalance - s.planned.closingBalance).toBe(-29000);
   });
-  it('deletes an item with its real amounts and its event links', () => {
-    const withEvent: BudgetData = {
-      ...upsertItem(d, d.items[0]!, { month: '2026-12', amount: 1 }),
-      events: [
-        {
-          id: 'e',
-          name: 'Event',
-          date: '2027-01-01',
-          activates: ['rent'],
-          stops: ['power', 'rent'],
-        },
-      ],
-    };
-    const next = deleteItem(withEvent, 'rent');
+  it('deletes an item with its real amounts', () => {
+    const typed = upsertItem(d, d.items[0]!, { month: '2026-12', amount: 1 });
+    const next = deleteItem(typed, 'rent');
     expect(next.items.find((i) => i.id === 'rent')).toBeUndefined();
     expect(next.actuals).toEqual([]);
-    expect(next.events[0]).toMatchObject({ activates: [], stops: ['power'] });
     expect(validateBudgetData(next)).toEqual([]);
   });
   it('planned amount of a month: the engine occurrences of the item', () => {

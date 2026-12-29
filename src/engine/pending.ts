@@ -2,7 +2,6 @@ import { sortCheckpoints } from './checkpoints';
 import { addDays, type Day } from './dates';
 import { plannedOccurrences } from './recurrence';
 import type { BudgetData, Nature } from './types';
-import { effectiveItems } from './variants';
 
 /** Days before a balance in which a planned operation may still be missing from it: a week-end and a bank holiday. */
 export const LATE_DAYS = 3;
@@ -31,7 +30,7 @@ export function awaitedOperations(d: BudgetData, day: Day, editingId?: string): 
   const missing = (previous?.pending ?? []).flatMap((p) =>
     plannedOccurrences(past, p.date, p.date).filter((o) => o.itemId === p.itemId),
   );
-  const labels = new Map([...effectiveItems(d), ...d.incomes].map((x) => [x.id, x.label]));
+  const labels = new Map([...d.items, ...d.incomes].map((x) => [x.id, x.label]));
   return [...missing, ...recent]
     .flatMap(({ itemId, date, amount, nature }) =>
       nature === 'reimbursement' || amount <= 0

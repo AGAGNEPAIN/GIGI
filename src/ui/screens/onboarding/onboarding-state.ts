@@ -621,7 +621,7 @@ const isManagedIncome = (r: Income): boolean =>
  *
  * With `existing` (the onboarding was started again from the settings) nothing is lost: the currency and the safety
  * settings stay, items and incomes keep their id, start and amount history (a changed amount adds a version from
- * today), items the onboarding does not manage and every checkpoint, closed month and event are kept, and the new
+ * today), items the onboarding does not manage and every checkpoint and closed month are kept, and the new
  * checkpoints are added.
  */
 export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetData): BudgetData {
@@ -760,17 +760,9 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
     incomes: [...mergedIncomes, ...keptIncomes],
     checkpoints,
     closedMonths: existing?.closedMonths ?? [],
-    events: (existing?.events ?? []).map((ev) => ({
-      ...ev,
-      activates: ev.activates.filter((id) => itemIds.has(id)),
-      stops: ev.stops.filter((id) => itemIds.has(id)),
-    })),
+    events: [],
     actuals: (existing?.actuals ?? []).filter((a) => itemIds.has(a.itemId)),
-    scenarios: (existing?.scenarios ?? []).map((s) => ({
-      ...s,
-      remove: s.remove.filter((id) => itemIds.has(id)),
-      changes: s.changes.filter((c) => itemIds.has(c.itemId)),
-    })),
+    scenarios: [],
   };
 }
 

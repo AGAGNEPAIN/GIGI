@@ -39,7 +39,6 @@ test('sub-screens highlight the tab they belong to, as in the mockups', async ({
     await expect(page.locator('nav [aria-current="page"]')).toHaveText(name);
   };
   await current('/settings/incomes', 'Tableau');
-  await current('/settings/scenarios', 'Simuler');
-  await current('/settings/events', 'Réglages');
+  await current('/settings/categories', 'Réglages');
   await current('/today', 'Accueil');
 });

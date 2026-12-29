@@ -1,8 +1,6 @@
 import { FLOW_MAP } from '../../app/flow-map';
 import type { RouteDef } from '../../app/routes';
 import { registerMessages } from '../../i18n/index.svelte';
-import EventForm from './events/EventForm.svelte';
-import Events from './events/Events.svelte';
 import ImportAnomalies from './import/ImportAnomalies.svelte';
 import ImportColumns from './import/ImportColumns.svelte';
 import ImportDone from './import/ImportDone.svelte';
@@ -11,15 +9,13 @@ import IncomeForm from './incomes/IncomeForm.svelte';
 import Incomes from './incomes/Incomes.svelte';
 import { transferSettingsFr } from './messages';
 import Restore from './restore/Restore.svelte';
-import ScenarioForm from './scenarios/ScenarioForm.svelte';
-import Scenarios from './scenarios/Scenarios.svelte';
 import './seeds';
 import Settings from './settings/Settings.svelte';
 
 registerMessages('fr', transferSettingsFr);
 
 /**
- * Routes of the import, restore, settings, incomes, events and scenarios screens. The exact paths ".../new" are
+ * Routes of the import, restore, settings and incomes screens. The exact paths ".../new" are
  * listed before the ".../:id" patterns of the same screens (the router tries exact paths first anyway).
  */
 export const transferSettingsRoutes: RouteDef[] = [
@@ -32,12 +28,6 @@ export const transferSettingsRoutes: RouteDef[] = [
   { path: '/settings/incomes', screen: 'Incomes', component: Incomes },
   { path: '/settings/incomes/new', screen: 'IncomeForm', component: IncomeForm },
   { path: '/settings/incomes/:id', screen: 'IncomeForm', component: IncomeForm },
-  { path: '/settings/events', screen: 'Events', component: Events },
-  { path: '/settings/events/new', screen: 'EventForm', component: EventForm },
-  { path: '/settings/events/:id', screen: 'EventForm', component: EventForm },
-  { path: '/settings/scenarios', screen: 'Scenarios', component: Scenarios },
-  { path: '/settings/scenarios/new', screen: 'ScenarioForm', component: ScenarioForm },
-  { path: '/settings/scenarios/:id', screen: 'ScenarioForm', component: ScenarioForm },
 ];
 
 /**

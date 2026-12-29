@@ -3,7 +3,6 @@ import { periodEnd, periodOf, periodStart } from './periods';
 import { balanceAt, latestCheckpoint } from './projection';
 import { occurrencesBetween } from './recurrence';
 import type { BudgetData, MonthLine, MonthSummary } from './types';
-import { effectiveItems } from './variants';
 
 export type MonthStatus = 'closed' | 'actual' | 'current' | 'planned';
 
@@ -14,7 +13,7 @@ function window(d: BudgetData, month: Month): [Day, Day] {
 }
 
 function monthLines(d: BudgetData, month: Month): MonthLine[] {
-  const items = new Map(effectiveItems(d).map((p) => [p.id, p]));
+  const items = new Map(d.items.map((p) => [p.id, p]));
   const incomes = new Map(d.incomes.map((r) => [r.id, r]));
   const acc = new Map<string, MonthLine>();
   for (const o of occurrencesBetween(d, ...window(d, month))) {

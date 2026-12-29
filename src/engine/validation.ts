@@ -1,3 +1,4 @@
+import { withoutEvents } from './variants';
 import { daysInMonth } from './dates';
 import type { BudgetData } from './types';
 
@@ -181,11 +182,11 @@ export function validateBudgetData(x: unknown): string[] {
 }
 
 /**
- * Valid data from before `scenarios` existed has no such field: it reads as an empty list. Call it on data that
- * `validateBudgetData` accepted.
+ * Valid data of an older version, as this one reads it: without events nor scenarios (the first data had no
+ * `scenarios` field). Call it on data that `validateBudgetData` accepted.
  */
 export function normalizeBudgetData(d: BudgetData): BudgetData {
-  return Array.isArray(d.scenarios) ? d : { ...d, scenarios: [] };
+  return withoutEvents(Array.isArray(d.scenarios) ? d : { ...d, scenarios: [] });
 }
 
 const SUMMARY_FIELDS = [

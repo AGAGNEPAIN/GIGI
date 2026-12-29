@@ -8,12 +8,7 @@ import {
 } from '../../../../src/ui/screens/transfer-settings/demo-files';
 import { guessMapping } from '../../../../src/ui/screens/transfer-settings/import/import-model';
 import { dayText } from '../../../../src/ui/screens/transfer-settings/ui/day-text';
-import { formLiving } from '../../../../src/ui/screens/transfer-settings/scenarios/scenario-model';
-import {
-  transferSettingsEventFormSeed,
-  transferSettingsMenuSeed,
-  transferSettingsScenarioFormSeed,
-} from '../../../../src/ui/screens/transfer-settings/seeds';
+import { transferSettingsMenuSeed } from '../../../../src/ui/screens/transfer-settings/seeds';
 
 describe('the sample spreadsheet (what the import mockups show)', () => {
   const sheet = demoImportSheets()[0]!;
@@ -57,33 +52,11 @@ describe('the sample backup (what the restore mockup shows)', () => {
   });
 });
 
-describe('seeds of the screens that list only some items', () => {
-  it('the new-event seed lists the new rent, the current rent and the electricity', () => {
-    const { data } = transferSettingsEventFormSeed();
-    expect(data.items.map((i) => i.label)).toEqual([
-      'Nouveau loyer',
-      'Loyer actuel',
-      'Électricité',
-    ]);
-    expect(validateBudgetData(data)).toEqual([]);
-  });
-
-  it('the new-scenario seed lists car insurance, internet and subscriptions, and shows what the car costs a month', () => {
-    const { data, today } = transferSettingsScenarioFormSeed();
-    expect(data.items.map((i) => i.id)).toEqual(['car', 'internet', 'subs']);
-    expect(validateBudgetData(data)).toEqual([]);
-    const living = (remove: string[]) =>
-      formLiving(data, { name: 'x', remove, changes: [] }, today);
-    expect(living([])).toBe(230500);
-    expect(living(['car'])).toBe(234500);
-  });
-
-  it('the settings menu seed has one income, three events (two on), three scenarios and an old backup', () => {
+describe('the settings menu seed', () => {
+  it('has one income and an old backup', () => {
     const { data, settings, today } = transferSettingsMenuSeed();
     expect(validateBudgetData(data)).toEqual([]);
     expect(data.incomes).toHaveLength(1);
-    expect(data.events.filter((e) => e.enabled !== false)).toHaveLength(2);
-    expect(data.scenarios).toHaveLength(3);
     expect(settings).toMatchObject({ lastBackupDay: '2026-10-25', reminderDay: 1 });
     expect(today).toBe('2026-11-28');
   });

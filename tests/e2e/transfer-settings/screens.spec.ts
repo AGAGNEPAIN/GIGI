@@ -49,36 +49,11 @@ const SCREENS: { id: string; screen: string; seed: string; path: string; heading
     seed: 'transfer-settings',
     path: '/settings/incomes/new',
   },
-  { id: 'ViveEvenements', screen: 'Events', seed: 'transfer-settings', path: '/settings/events' },
   {
-    id: 'ViveEvenementNouveau',
-    screen: 'EventForm',
+    id: 'ViveCategories',
+    screen: 'Categories',
     seed: 'transfer-settings',
-    path: '/settings/events/new?name=D%C3%A9m%C3%A9nagement&items=new-rent',
-  },
-  {
-    id: 'Modifier un événement',
-    screen: 'EventForm',
-    seed: 'transfer-settings',
-    path: '/settings/events/moving',
-  },
-  {
-    id: 'ViveScenarios',
-    screen: 'Scenarios',
-    seed: 'transfer-settings',
-    path: '/settings/scenarios',
-  },
-  {
-    id: 'ViveScenarioNouveau',
-    screen: 'ScenarioForm',
-    seed: 'transfer-settings',
-    path: '/settings/scenarios/new?name=Sans%20voiture&remove=car,internet',
-  },
-  {
-    id: 'Modifier un scénario',
-    screen: 'ScenarioForm',
-    seed: 'transfer-settings',
-    path: '/settings/scenarios/no-car',
+    path: '/settings/categories',
   },
 ];
 

@@ -123,7 +123,7 @@ describe('backup and restore', () => {
   });
 });
 
-describe('backups and scenarios / disabled events', () => {
+describe('backups of older versions, with scenarios and events', () => {
   const withExtras = () => {
     const d = datasetA();
     d.scenarios = [
@@ -135,17 +135,13 @@ describe('backups and scenarios / disabled events', () => {
     ];
     return d;
   };
-  it('round-trips scenarios and a disabled event through a backup and the repository', async () => {
+  it('restores one without its scenarios nor its events', async () => {
     const data = withExtras();
     const repo = new BudgetRepository(new BrowserStorage('t:', memory()));
     const r = await restoreBackup(createBackup(data, '2026-11-20'), repo);
     expect(r.ok).toBe(true);
     const loaded = await repo.load();
-    expect(loaded).toEqual({ status: 'ok', data });
-    if (loaded.status === 'ok') {
-      expect(loaded.data.scenarios.map((s) => s.id)).toEqual(['no-car', 'dearer']);
-      expect(loaded.data.events[0]!.enabled).toBe(false);
-    }
+    expect(loaded).toEqual({ status: 'ok', data: { ...data, events: [], scenarios: [] } });
   });
   it('an old backup without scenarios (and without enabled) restores, with no scenarios', async () => {
     const old = datasetA() as unknown as Record<string, unknown>;
@@ -164,7 +160,7 @@ describe('backups and scenarios / disabled events', () => {
     expect(loaded.status).toBe('ok');
     if (loaded.status === 'ok') {
       expect(loaded.data.scenarios).toEqual([]);
-      expect(loaded.data.events.every((e) => e.enabled === undefined)).toBe(true);
+      expect(loaded.data.events).toEqual([]);
     }
   });
   it('a document stored before scenarios existed loads with an empty list', async () => {

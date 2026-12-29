@@ -1,86 +1,76 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyScenario,
-  balanceAt,
-  livingNow,
-  monthsAhead,
+  closeMonth,
+  monthlyTable,
+  normalizeBudgetData,
   occurrencesBetween,
+  validateBudgetData,
   type BudgetData,
+  type BudgetEvent,
 } from '../../../src/engine';
 import { cents, datasetA, item } from './fixtures';
 
-describe('events (v1)', () => {
-  it('an event activates one item and stops another on the same date', () => {
-    const d: BudgetData = datasetA();
+/** The months from January to May 2027 in which an item counts. */
+const months = (d: BudgetData, id: string) =>
+  occurrencesBetween(d, '2027-01-01', '2027-05-31')
+    .filter((o) => o.itemId === id)
+    .map((o) => o.month);
+const event = (change: Partial<BudgetEvent>): BudgetEvent => ({
+  id: 'e',
+  name: 'Event',
+  date: '2027-03-01',
+  activates: [],
+  stops: [],
+  ...change,
+});
+
+describe('data of an older version with events and scenarios', () => {
+  it('writes what an event did in the dates of its items', () => {
+    const d = datasetA();
     d.items.push(
       item('rent2', 'New rent', 'recurring', cents(950), { dayOfMonth: 5, start: '2030-01-01' }),
     );
-    d.events = [
-      { id: 'move', name: 'Moving', date: '2027-03-01', activates: ['rent2'], stops: ['rent'] },
-    ];
-    const months = (id: string) =>
-      occurrencesBetween(d, '2027-01-01', '2027-05-31')
-        .filter((o) => o.itemId === id)
-        .map((o) => o.month);
-    expect(months('rent')).toEqual(['2027-01', '2027-02']);
-    expect(months('rent2')).toEqual(['2027-03', '2027-04', '2027-05']);
+    d.events = [event({ activates: ['rent2'], stops: ['rent'] })];
+    const read = normalizeBudgetData(d);
+    expect(months(read, 'rent')).toEqual(['2027-01', '2027-02']);
+    expect(months(read, 'rent2')).toEqual(['2027-03', '2027-04', '2027-05']);
+    expect(read.events).toEqual([]);
+    expect(validateBudgetData(read)).toEqual([]);
   });
-});
 
-describe('scenarios (v1)', () => {
-  it('removing items or changing an amount never touches the original budget', () => {
+  it('keeps the end of an event and the earlier end of an item', () => {
     const d = datasetA();
-    const before = JSON.stringify(d);
-    const noCar = applyScenario(d, {
-      id: 's1',
-      name: 'No car',
-      remove: ['car', 'fuel'],
-      changes: [],
-    });
-    expect(noCar.items.map((p) => p.id)).toContain('car'); // kept for the past, ended at the last checkpoint
-    expect(
-      occurrencesBetween(noCar, '2026-11-16', '2027-12-31').filter((o) => o.itemId === 'car'),
-    ).toEqual([]);
-    expect(JSON.stringify(d)).toBe(before);
-    const rent = applyScenario(d, {
-      id: 's2',
-      name: 'New flat',
-      remove: [],
-      changes: [{ itemId: 'rent', amount: cents(950), effectiveFrom: '2027-03-01' }],
-    });
-    const o = occurrencesBetween(rent, '2027-02-01', '2027-03-31').filter(
-      (x) => x.itemId === 'rent',
-    );
-    expect(o.map((x) => x.amount)).toEqual([cents(800), cents(950)]);
+    d.items = d.items.map((p) => (p.id === 'car' ? { ...p, end: '2027-01-31' } : p));
+    d.events = [event({ activates: ['rent'], stops: ['car'], end: '2027-04-30' })];
+    const read = normalizeBudgetData(d);
+    expect(months(read, 'rent')).toEqual(['2027-03', '2027-04']);
+    expect(months(read, 'car')).toEqual(['2027-01']);
   });
-  it('a scenario changes the months to come, not the past', () => {
-    const d = datasetA();
-    const rent = applyScenario(d, {
-      id: 'rent',
-      name: 'Rent at 1,200',
-      remove: [],
-      changes: [{ itemId: 'rent', amount: cents(1200), effectiveFrom: '2026-12-01' }],
-    });
-    const left = (x: BudgetData) => monthsAhead(x, livingNow(x, '2026-11-28')!).map((m) => m.left);
-    expect(left(d)[0]! - left(rent)[0]!).toBe(cents(400));
-    expect(balanceAt(rent, '2026-11-01')).toBe(balanceAt(d, '2026-11-01'));
-  });
-});
 
-describe('disabled events', () => {
-  it('an event with enabled: false is ignored by the projection', () => {
-    const d: BudgetData = datasetA();
-    d.events = [
-      { id: 'stop', name: 'Stop rent', date: '2027-03-01', activates: [], stops: ['rent'] },
-    ];
-    const months = (data: BudgetData) =>
-      occurrencesBetween(data, '2027-01-01', '2027-05-31')
-        .filter((o) => o.itemId === 'rent')
-        .map((o) => o.month);
-    expect(months(d)).toEqual(['2027-01', '2027-02']);
-    const off = { ...d, events: [{ ...d.events[0]!, enabled: false }] };
-    expect(months(off)).toEqual(['2027-01', '2027-02', '2027-03', '2027-04', '2027-05']);
-    const on = { ...d, events: [{ ...d.events[0]!, enabled: true }] };
-    expect(months(on)).toEqual(months(d));
+  it('leaves out the events that were switched off', () => {
+    const d = datasetA();
+    d.events = [event({ stops: ['rent'], enabled: false })];
+    expect(normalizeBudgetData(d)).toEqual(datasetA());
+  });
+
+  it('drops an item that was stopped before it started, with its real amounts', () => {
+    const d = datasetA();
+    d.items = d.items.map((p) => (p.id === 'rent' ? { ...p, start: '2027-06-01' } : p));
+    d.actuals = [{ itemId: 'rent', month: '2027-06', amount: 1 }];
+    d.events = [event({ stops: ['rent'] })];
+    const read = normalizeBudgetData(d);
+    expect(read.items.some((p) => p.id === 'rent')).toBe(false);
+    expect(read.actuals).toEqual([]);
+    expect(validateBudgetData(read)).toEqual([]);
+  });
+
+  it('drops the scenarios without changing a figure, a closed month or the data it is given', () => {
+    const d = closeMonth(datasetA(), '2026-10');
+    d.scenarios = [{ id: 's', name: 'No car', remove: ['car'], changes: [] }];
+    const before = structuredClone(d);
+    const read = normalizeBudgetData(d);
+    expect(read).toEqual({ ...before, scenarios: [] });
+    expect(monthlyTable(read, '2026-10', 6)).toEqual(monthlyTable(d, '2026-10', 6));
+    expect(d).toEqual(before);
   });
 });

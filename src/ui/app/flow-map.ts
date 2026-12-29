@@ -64,7 +64,7 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
   OnboardingRappel: done('OnboardingReminder', '/onboarding/reminder', 'draft'),
   OnboardingVerification: done('OnboardingReview', '/onboarding/review', 'draft'),
 
-  // Group 2 — import, restore, settings, income, events, scenarios (src/ui/screens/transfer-settings)
+  // Group 2 — import, restore, settings, income (src/ui/screens/transfer-settings)
   // `?demo=` is a test hook (VITE_TEST_HOOKS=1 only): it loads a built-in sample file (see demo-files.ts there).
   ImportFichier: built('ImportFile', '/import/file?demo=sample', 'none'),
   ImportColonnes: built('ImportColumns', '/import/columns?demo=sample', 'none'),
@@ -81,23 +81,10 @@ export const FLOW_MAP: Record<string, FlowScreen> = {
     },
   },
   RestaurerErreur: built('RestoreError', '/restore?demo=incompatible-error', 'none'),
-  // The tests of the foundation only know the built-in seeds, so the map uses `fiction`; the two edges that need
-  // events and scenarios open the screen with the group's own seed `transfer-settings` (see seeds.ts there).
   ViveReglages: built('Settings', '/settings', 'transfer-settings-menu'),
   ViveRevenus: built('Incomes', '/settings/incomes', 'transfer-settings'),
   ViveFicheRevenu: built('IncomeForm', '/settings/incomes/salary', 'transfer-settings'),
-  ViveEvenements: built('Events', '/settings/events', 'transfer-settings'),
-  ViveEvenementNouveau: built(
-    'EventForm',
-    `/settings/events/new?name=${encodeURIComponent('Déménagement')}&date=2027-03-01&items=new-rent,rent`,
-    'transfer-settings-event-form',
-  ),
-  ViveScenarios: built('Scenarios', '/settings/scenarios', 'transfer-settings'),
-  ViveScenarioNouveau: built(
-    'ScenarioForm',
-    `/settings/scenarios/new?name=${encodeURIComponent('Sans voiture')}&remove=car`,
-    'transfer-settings-scenario-form',
-  ),
+  ViveCategories: built('Categories', '/settings/categories', 'table-categories'),
 
   // Group 3 — home, checkpoint, simulate, month detail (src/ui/screens/home-checkpoint-simulate)
   // The states come from the data (seeds) and from real inputs (`amount` in minor units, `date`), never from flags.
