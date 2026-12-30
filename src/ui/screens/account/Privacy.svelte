@@ -21,7 +21,6 @@
         ['robots.terms', TERMS],
       ],
     },
-    { title: 'assistant.title', texts: ['assistant.body'] },
     { title: 'who.title', texts: ['who.body'] },
     { title: 'howLong.title', texts: ['howLong.body'] },
     { title: 'rights.title', texts: ['rights.body'], links: [['contact', CONTACT]] },

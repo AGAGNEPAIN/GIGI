@@ -1,8 +1,18 @@
 # Serveur MCP : interroger son budget avec Muse ou Claude
 
+> **Arrêté depuis le 30 décembre 2026.** Le serveur a été mis en ligne puis supprimé le jour même : Muse, pour qui il était surtout prévu, refuse de lire des données financières. Aucune connexion d'un assistant n'a été menée jusqu'au bout. Le code et ses tests restent ici.
+>
+> Pour le remettre en ligne :
+>
+> 1. vérifier que Firebase est au forfait Blaze et que les plafonds sont réglés (voir [Dépenses](#dépenses)) ;
+> 2. remettre dans la page de confidentialité la section « Si vous connectez un assistant » (`account.privacy.assistant.*`, dans l'historique de `src/ui/screens/account/messages.ts` et `Privacy.svelte`) ;
+> 3. lancer `node scripts/deploy-firebase.mjs mcp`.
+>
+> Pour l'arrêter : `npx firebase-tools functions:delete mcp --region europe-west9 --project gigi-budget-7k3m`.
+
 Le serveur (`mcp/`) laisse Muse (Meta) ou Claude (Anthropic) **lire** le budget enregistré en ligne par la [synchronisation](SYNC.md). Il ne peut rien modifier.
 
-Adresse à donner à l'assistant : `https://gigi-budget-7k3m.web.app/mcp`
+Adresse à donner à l'assistant, une fois le serveur en ligne : `https://gigi-budget-7k3m.web.app/mcp`
 
 ## Outils
 
