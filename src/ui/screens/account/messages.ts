@@ -22,9 +22,6 @@ export const accountFr: Record<string, string> = {
     'L’écran de connexion et la synchronisation sont protégés par reCAPTCHA, un service de Google. Il reçoit votre adresse IP et des informations sur votre navigateur et son utilisation, pour vérifier que les demandes viennent bien de l’appli. Les règles de confidentialité et les conditions d’utilisation de Google s’appliquent.',
   'account.privacy.robots.policy': 'Règles de confidentialité de Google',
   'account.privacy.robots.terms': 'Conditions d’utilisation de Google',
-  'account.privacy.assistant.title': 'Si vous connectez un assistant',
-  'account.privacy.assistant.body':
-    'Vous pouvez autoriser Muse (Meta) ou Claude (Anthropic) à lire votre budget en ligne. L’assistant ne peut rien modifier. Ce qu’il lit est alors envoyé à son éditeur pour vous répondre, selon les règles de confidentialité de cet éditeur. GIGI garde votre identifiant de compte, le nombre de demandes du jour et une empreinte des jetons de connexion. Supprimer votre compte GIGI coupe cet accès.',
   'account.privacy.who.title': 'Qui peut les voir',
   'account.privacy.who.body':
     'Les autres utilisateurs ne voient jamais votre budget. En revanche, il n’est pas chiffré de bout en bout : la personne qui gère GIGI peut techniquement y accéder, ainsi que Google en tant qu’hébergeur.',
