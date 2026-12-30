@@ -52,6 +52,7 @@ const raw: Record<string, string> = {
   'table.shared': 'remboursement',
   'table.day': 'le {day}',
   'table.dayRange': 'du {from} au {to}',
+  'table.arrived': 'arrivé le {date}',
   'table.withPay': 'avec le {income}',
   'table.noAmount': 'aucun montant',
   'table.negative': 'solde négatif',
