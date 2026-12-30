@@ -13,15 +13,8 @@ import {
   type User,
 } from 'firebase/auth';
 import { deleteDoc, doc, getDoc, getFirestore, runTransaction } from 'firebase/firestore/lite';
+import { FIREBASE_CONFIG } from './firebase-config';
 import { CloudError, type Account, type Cloud, type RemoteDocument } from './types';
-
-/** Public identifiers of the project: they give no access, the rules in firebase/firestore.rules do. */
-const CONFIG = {
-  projectId: 'gigi-budget-7k3m',
-  appId: '1:187345491507:web:04e2729b63630df68eb546',
-  apiKey: 'AIzaSyAFqIDRSqnDkfhaMMQWXGiDLFcREM1n9G0',
-  authDomain: 'gigi-budget-7k3m.firebaseapp.com',
-};
 
 /** Public too: Google only accepts this key from the address of the app. */
 const RECAPTCHA_KEY = '6LeO4lQuAAAAAI5sIuXn7BNhBjqaVQDxuBPXahSG';
@@ -76,7 +69,7 @@ async function startAppCheck(app: FirebaseApp): Promise<void> {
 
 /** The online copy in Firestore, reached with a Google account. Loaded only when the sync is used. */
 export async function createFirebaseCloud(): Promise<Cloud> {
-  const app = initializeApp(CONFIG);
+  const app = initializeApp(FIREBASE_CONFIG);
   const proof = startAppCheck(app);
   const auth = initializeAuth(app, {
     persistence: [indexedDBLocalPersistence, browserLocalPersistence],

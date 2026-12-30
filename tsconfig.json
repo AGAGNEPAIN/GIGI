@@ -12,5 +12,5 @@
     "types": ["svelte", "vite/client", "node"],
     "resolveJsonModule": true
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "tests/**/*.ts", "*.ts"]
+  "include": ["src/**/*.ts", "src/**/*.svelte", "tests/**/*.ts", "mcp/**/*.ts", "*.ts"]
 }

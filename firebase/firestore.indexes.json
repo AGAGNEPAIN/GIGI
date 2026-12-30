@@ -1,0 +1,8 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "mcpCodes", "fieldPath": "deleteAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "mcpGrants", "fieldPath": "deleteAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "mcpUsage", "fieldPath": "deleteAt", "ttl": true, "indexes": [] }
+  ]
+}
