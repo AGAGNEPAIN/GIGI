@@ -1,4 +1,5 @@
-import { FirebaseError, initializeApp } from 'firebase/app';
+import { FirebaseError, initializeApp, type FirebaseApp } from 'firebase/app';
+import { ReCaptchaEnterpriseProvider, getToken, initializeAppCheck } from 'firebase/app-check';
 import {
   GoogleAuthProvider,
   browserLocalPersistence,
@@ -21,6 +22,12 @@ const CONFIG = {
   apiKey: 'AIzaSyAFqIDRSqnDkfhaMMQWXGiDLFcREM1n9G0',
   authDomain: 'gigi-budget-7k3m.firebaseapp.com',
 };
+
+/** Public too: Google only accepts this key from the address of the app. */
+const RECAPTCHA_KEY = '6LeO4lQuAAAAAI5sIuXn7BNhBjqaVQDxuBPXahSG';
+
+/** How long the sign-in button waits for reCAPTCHA. Without it, the requests still leave, unproven. */
+const PROOF_WAIT_MS = 5000;
 
 const OFFLINE = ['unavailable', 'deadline-exceeded', 'auth/network-request-failed'];
 const DENIED = ['permission-denied', 'unauthenticated'];
@@ -49,15 +56,34 @@ const RECENT_MS = 4 * 60 * 1000;
 
 const toAccount = (user: User): Account => ({ uid: user.uid, email: user.email ?? '' });
 
+/** App Check: each request proves that it comes from the app, thanks to reCAPTCHA. */
+async function startAppCheck(app: FirebaseApp): Promise<void> {
+  // The key refuses localhost. `npm run dev` uses a secret token instead, which must never enter a build.
+  if (import.meta.env.DEV)
+    Object.assign(globalThis, {
+      FIREBASE_APPCHECK_DEBUG_TOKEN: import.meta.env.VITE_APPCHECK_DEBUG_TOKEN,
+    });
+  const appCheck = initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_KEY),
+    isTokenAutoRefreshEnabled: true,
+  });
+  // The sign-in reads this proof before it opens its window: had it to wait, a phone would block the window.
+  await Promise.race([
+    getToken(appCheck).catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, PROOF_WAIT_MS)),
+  ]);
+}
+
 /** The online copy in Firestore, reached with a Google account. Loaded only when the sync is used. */
 export async function createFirebaseCloud(): Promise<Cloud> {
   const app = initializeApp(CONFIG);
+  const proof = startAppCheck(app);
   const auth = initializeAuth(app, {
     persistence: [indexedDBLocalPersistence, browserLocalPersistence],
     popupRedirectResolver: browserPopupRedirectResolver,
   });
   const db = getFirestore(app);
-  await auth.authStateReady();
+  await Promise.all([auth.authStateReady(), proof]);
   const copyOf = (uid: string) => doc(db, 'budgets', uid);
 
   return {
