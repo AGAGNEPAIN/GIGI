@@ -11,6 +11,8 @@
  *   the browser developer tools, copy the storage, or edit the settings document or the device clock can bypass it.
  *   A 4-digit PIN has only 10 000 values: offline, the hash can be brute-forced in seconds. Do not present it as
  *   encryption.
+ * - It does not protect the online copy: that one belongs to the Google account. Someone who can use this account on
+ *   the phone can erase the device ("Code oublié ?") or open another browser, sign in, and get the budget back.
  * - The "unlocked" flag lives in memory only (one session). It is a local convenience gate, never persisted.
  */
 

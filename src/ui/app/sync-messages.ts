@@ -12,7 +12,8 @@ export const syncFr: Record<string, string> = {
 
   'sync.off.explain':
     'Retrouvez le même budget sur tous vos appareils. Il sera aussi enregistré en ligne, chez Google, dans un espace auquel seul votre compte a accès depuis l’appli.',
-  'sync.off.local': 'Sans connexion, rien ne quitte cet appareil.',
+  'sync.off.local':
+    'Sans connexion, votre budget ne quitte pas cet appareil. Cet écran charge des composants de Google, dont reCAPTCHA.',
   'sync.off.gone':
     'La copie en ligne a été supprimée depuis un autre appareil. Votre budget est toujours ici.',
   'sync.signIn': 'Se connecter avec Google',
@@ -23,6 +24,10 @@ export const syncFr: Record<string, string> = {
   'sync.problem.blocked':
     'Votre navigateur a bloqué la fenêtre de connexion. Autorisez-la, puis réessayez.',
   'sync.problem.other': 'La connexion a échoué. Réessayez.',
+
+  'sync.switch.explain':
+    'Ce budget est synchronisé avec {from}, et vous venez de choisir {to}, qui n’a pas de budget en ligne. L’envoyer sur ce compte ?',
+  'sync.switch.confirm': 'Envoyer sur ce compte',
 
   'sync.account': 'Connecté avec {email}',
   'sync.lastSaved': 'Copie en ligne du {date}',

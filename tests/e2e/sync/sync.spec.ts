@@ -155,6 +155,37 @@ test.describe('sync', () => {
     expect(await stored(page, 'sync')).toBeUndefined();
   });
 
+  test('another account asks before it receives the budget of this device', async ({ page }) => {
+    await switchOn(page);
+    await page.evaluate(() => {
+      localStorage.removeItem('fake-cloud:session');
+      localStorage.setItem('fake-cloud:other', '1');
+    });
+    await page.reload();
+    await expect(row(page)).toContainText('À reconnecter');
+    const sent = () =>
+      page.evaluate(() => localStorage.getItem('fake-cloud:document:other') !== null);
+    const chooseOther = () =>
+      sheet(page).getByRole('button', { name: 'Se connecter avec Google' }).click();
+
+    await row(page).click();
+    await chooseOther();
+    await expect(sheet(page)).toContainText('camille@example.com, et vous venez de choisir alex');
+    expect((await new AxeBuilder({ page }).include('dialog[open]').analyze()).violations).toEqual(
+      [],
+    );
+    await sheet(page).getByRole('button', { name: 'Annuler' }).click();
+    await expect(sheet(page)).toContainText('Votre session Google a pris fin');
+    expect(await sent()).toBe(false);
+    expect(await stored(page, 'sync')).toMatchObject({ uid: 'demo' });
+
+    await chooseOther();
+    await sheet(page).getByRole('button', { name: 'Envoyer sur ce compte' }).click();
+    await expect(sheet(page).getByRole('status')).toContainText('À jour');
+    await expect(sheet(page)).toContainText('Connecté avec alex@example.com');
+    expect(await sent()).toBe(true);
+  });
+
   test('deleting the account erases the online copy and leaves the budget here', async ({
     page,
   }) => {
@@ -163,7 +194,7 @@ test.describe('sync', () => {
     await expect(sheet(page)).toContainText('effacés pour toujours');
     expect(await online(page)).toBeDefined();
     await sheet(page).getByRole('button', { name: 'Supprimer mon compte' }).click();
-    await expect(sheet(page)).toContainText('rien ne quitte cet appareil');
+    await expect(sheet(page)).toContainText('votre budget ne quitte pas cet appareil');
     expect(await online(page)).toBeUndefined();
     expect(await stored(page, 'sync')).toBeUndefined();
     expect(await stored(page, 'budget')).toBeDefined();

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { wizard } from '../transfer-settings/import/import-store.svelte';
   import { Button, Sheet } from '../../components';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
@@ -46,6 +47,7 @@
       erasing = false;
       return;
     }
+    wizard.reset();
     // The settings went with the data, so the lock is gone too (this screen disappears by itself).
     erasing = false;
     sheet = false;

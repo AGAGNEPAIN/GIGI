@@ -177,12 +177,16 @@ export class App {
     return result;
   }
 
+  /** How many times everything was deleted: what a screen kept in memory before belongs to someone else. */
+  erasures = 0;
+
   /** Deletes everything stored on the device. */
   async deleteEverything(): Promise<void> {
     await this.repository.clearAll();
     this.data = undefined;
     this.draft = undefined;
     this.settings = { ...DEFAULT_SETTINGS };
+    this.erasures++;
     this.onerased?.();
   }
 }

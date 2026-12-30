@@ -8,6 +8,8 @@ L'appli s'ouvre sur « Se connecter avec Google » ; « Continuer sans compte »
 - L'échange a lieu à l'ouverture, après chaque changement, au retour dans l'appli et au retour du réseau (`src/ui/app/sync.svelte.ts`).
 - La copie en ligne est un seul document, `budgets/{uid}` : le budget en JSON, un numéro de révision et une date. Un appareil ne peut enregistrer que la révision suivante de celle qu'il a lue.
 - Si deux appareils ont changé le budget chacun de leur côté, l'appli demande lequel garder (`src/sync/sync-core.ts`). Il n'y a pas de fusion.
+- Si un autre compte sans budget en ligne se connecte sur un appareil déjà synchronisé, l'appli demande avant d'y envoyer le budget.
+- Le code de verrouillage ne protège pas la copie en ligne : qui peut utiliser le compte Google peut retrouver le budget sans ce code.
 - Ne sont pas synchronisés : le verrouillage, le rappel, le thème et les autres réglages de l'appareil.
 - La synchronisation ne remplace pas la sauvegarde en fichier : une erreur se propage à tous les appareils.
 

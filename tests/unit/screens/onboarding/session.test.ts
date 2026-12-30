@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { App } from '../../../../src/ui/app/app.svelte';
+import { setApp, type App } from '../../../../src/ui/app/app.svelte';
 import type { Draft } from '../../../../src/storage/repository';
 import type { BudgetData } from '../../../../src/engine';
 import { registerMessages } from '../../../../src/ui/i18n/index.svelte';
 import { onboardingFr } from '../../../../src/ui/screens/onboarding/messages';
-import { OnboardingSession } from '../../../../src/ui/screens/onboarding/session.svelte';
+import {
+  getSession,
+  OnboardingSession,
+} from '../../../../src/ui/screens/onboarding/session.svelte';
 import { sampleAnswers } from '../../../../src/ui/screens/onboarding/seeds';
 
 registerMessages('fr', onboardingFr);
@@ -16,6 +19,7 @@ class FakeApp {
   settings: Record<string, unknown> = { language: 'fr', lockEnabled: false };
   today = '2026-11-28';
   lockOn = false;
+  erasures = 0;
   lock = {
     enable: vi.fn(async () => {
       this.lockOn = true;
@@ -96,6 +100,14 @@ describe('onboarding session', () => {
     const session = new OnboardingSession(app as unknown as App);
     expect(session.state.charges).toHaveLength(1);
     expect(session.step).toBe('fixed-charges');
+  });
+  it('forgets the answers kept in memory once the device was erased', () => {
+    const app = new FakeApp();
+    setApp(app as unknown as App);
+    getSession().state = { ...getSession().state, balance: 4200 };
+    expect(getSession().state.balance).toBe(4200);
+    app.erasures++;
+    expect(getSession().state.balance).not.toBe(4200);
   });
   it('skip discards the answers of the step before moving on', async () => {
     const { session } = make();
