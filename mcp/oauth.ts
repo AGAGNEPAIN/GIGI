@@ -276,9 +276,9 @@ async function renew(d: OAuthDeps, form: URLSearchParams): Promise<TokenAnswer> 
     if (grant.expiresAt <= now) return 'delete';
     const current = same(grant.refresh, given.hash);
     const replaced = grant.replaced && same(grant.replaced.hash, given.hash);
-    if (!current && !replaced) return 'keep';
-    // An old token that comes back late was copied by someone: the connection ends for everyone.
-    if (!current && now - grant.replaced!.at > REUSE_MS) return 'delete';
+    // An old token that comes back was copied by someone: the connection ends for everyone. Only the one just before
+    // is forgiven, for a short while. An older one counts too: only an assistant ever knew the identifier of the grant.
+    if (!current && !(replaced && now - grant.replaced!.at <= REUSE_MS)) return 'delete';
     renewed = grant.clientId;
     return {
       uid: grant.uid,

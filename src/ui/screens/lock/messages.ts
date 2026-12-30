@@ -21,7 +21,7 @@ export const lockFr = {
   'lock.forgot': 'Code oublié ?',
   'lock.forgot.title': 'Code oublié',
   'lock.forgot.body':
-    'GIGI ne conserve pas votre code et ne peut pas le retrouver. La seule solution est d’effacer les données de cet appareil, puis de restaurer une sauvegarde. Sans sauvegarde, vos données seront perdues.',
+    'GIGI ne conserve pas votre code et ne peut pas le retrouver. La seule solution est d’effacer les données de cet appareil, puis de vous reconnecter si votre budget est synchronisé, ou de restaurer une sauvegarde. Sans l’un ni l’autre, vos données seront perdues.',
   'lock.forgot.confirm': 'Effacer les données de cet appareil',
   'lock.forgot.failed': 'L’effacement a échoué. Rien n’a été supprimé.',
 
@@ -33,7 +33,7 @@ export const lockFr = {
   'lock.setup.mismatch': 'Les deux codes ne sont pas identiques. Recommencez.',
   'lock.setup.failed': 'Le code n’a pas pu être enregistré.',
   'lock.explain':
-    'Le code empêche d’ouvrir GIGI si quelqu’un prend votre téléphone déverrouillé. Il ne chiffre pas vos données : elles restent lisibles sur l’appareil.',
+    'Le code empêche d’ouvrir GIGI si quelqu’un prend votre téléphone déverrouillé. Il ne chiffre pas vos données : elles restent lisibles sur l’appareil. Si vous synchronisez votre budget, une personne qui peut utiliser votre compte Google peut aussi le retrouver sans ce code.',
   'lock.bio.title': 'Utiliser aussi Face ID / l’empreinte',
   'lock.bio.lead':
     'La biométrie ouvre l’appli plus vite. Le code reste disponible si elle échoue, et il sert à désactiver le verrouillage.',

@@ -105,7 +105,15 @@
 </script>
 
 <Sheet {open} title={t('sync.title')} closeLabel={t('common.close')} {onclose}>
-  {#if signsIn}
+  {#if sync.switching}
+    <p>{t('sync.switch.explain', { from: sync.email, to: sync.switching.email })}</p>
+    <Button disabled={busy} onclick={() => during(() => sync.confirmSwitch())}>
+      {t('sync.switch.confirm')}
+    </Button>
+    <Button variant="link" disabled={busy} onclick={() => during(() => sync.cancelSwitch())}>
+      {t('common.cancel')}
+    </Button>
+  {:else if signsIn}
     {#if sync.status === 'signed-out'}
       <p>{t('sync.explain.signed-out')}</p>
     {:else}

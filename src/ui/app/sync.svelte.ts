@@ -1,6 +1,6 @@
 import type { BudgetData } from '../../engine';
 import { syncBudget, type Keep, type SyncOutcome } from '../../sync/sync-core';
-import { CloudError, type Cloud } from '../../sync/types';
+import { CloudError, type Account, type Cloud } from '../../sync/types';
 import type { App } from './app.svelte';
 import { deviceNow } from './clock';
 
@@ -42,6 +42,8 @@ export class SyncState {
   email = $state('');
   lastSavedAt = $state<string | undefined>(undefined);
   conflict = $state.raw<Conflict | undefined>(undefined);
+  /** Another account than the one of this budget just signed in, and has none online: the user must agree to send it. */
+  switching = $state.raw<Account | undefined>(undefined);
   /** The sync stopped because the online copy was deleted from another device. */
   gone = $state(false);
 
@@ -94,7 +96,10 @@ export class SyncState {
     await this.getCloud();
   }
 
-  /** Signs in and switches the sync on. Resolves to undefined when it worked or the user gave up. */
+  /**
+   * Signs in and switches the sync on. Resolves to undefined when it worked, when the user gave up, or when they
+   * must first agree to send the budget to another account (`switching`).
+   */
   async signIn(): Promise<SignInProblem | undefined> {
     const known = await this.app.repository.loadSync();
     try {
@@ -102,7 +107,12 @@ export class SyncState {
       const account = await cloud.signIn();
       if (!account) return undefined;
       // Refused accounts are found out here, before anything is switched on.
-      await cloud.remote(account.uid).read();
+      const remote = await cloud.remote(account.uid).read();
+      // With a budget on both sides, the exchange asks which one to keep.
+      if (known && known.uid !== account.uid && !remote && this.app.hasBudget) {
+        this.switching = account;
+        return undefined;
+      }
       if (known?.uid !== account.uid)
         await this.app.repository.saveSync({ ...account, revision: 0 });
       this.email = account.email;
@@ -116,6 +126,23 @@ export class SyncState {
     this.status = 'syncing';
     await this.run();
     return undefined;
+  }
+
+  /** The user agreed: the budget of this device now belongs to the account that just signed in. */
+  async confirmSwitch(): Promise<void> {
+    const account = this.switching;
+    if (!account) return;
+    await this.app.repository.saveSync({ ...account, revision: 0 });
+    this.switching = undefined;
+    this.email = account.email;
+    this.status = 'syncing';
+    await this.run();
+  }
+
+  /** The user refused: nothing was sent, and the sync still waits for the first account. */
+  async cancelSwitch(): Promise<void> {
+    this.switching = undefined;
+    await this.leaveSession('discard');
   }
 
   /** Exchanges now. Calls made meanwhile are served by one more pass. */
@@ -246,6 +273,7 @@ export class SyncState {
     this.email = '';
     this.lastSavedAt = undefined;
     this.conflict = undefined;
+    this.switching = undefined;
     if (wasOn) await this.leaveSession();
   }
 

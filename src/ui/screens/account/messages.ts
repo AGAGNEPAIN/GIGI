@@ -9,7 +9,7 @@ export const accountFr: Record<string, string> = {
   'account.privacy.title': 'Vos données',
   'account.privacy.without.title': 'Sans compte',
   'account.privacy.without.body':
-    'Votre budget reste sur cet appareil : GIGI ne l’envoie nulle part et ne mesure pas votre utilisation. Seul l’écran de connexion charge des composants de Google, dont reCAPTCHA (voir plus bas).',
+    'Votre budget reste sur cet appareil : GIGI ne l’envoie nulle part et ne mesure pas votre utilisation. Seuls l’écran de connexion et celui de la synchronisation, dans les réglages, chargent des composants de Google, dont reCAPTCHA (voir plus bas).',
   'account.privacy.with.title': 'Avec un compte Google',
   'account.privacy.with.budget':
     'Votre budget (revenus, postes, soldes, mois clôturés) est enregistré dans la base Firestore de Google, à Paris. Les réglages de l’appareil et votre code de verrouillage ne sont pas envoyés.',

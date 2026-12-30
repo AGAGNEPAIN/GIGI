@@ -336,6 +336,15 @@ describe('tokens', () => {
     expect((await call(again.access_token)).status).toBe(401);
   });
 
+  it('ends the connection when a token from several renewals ago comes back', async () => {
+    const first = await connect();
+    const second = (await (await renew(first.refresh_token)).json()) as Required<OAuthTokens>;
+    const third = (await (await renew(second.refresh_token)).json()) as Required<OAuthTokens>;
+    await refused(await renew(first.refresh_token));
+    await refused(await renew(third.refresh_token));
+    expect((await call(third.access_token)).status).toBe(401);
+  });
+
   it('refuses the refresh token to another client, and after a long absence', async () => {
     const { refresh_token } = await connect();
     await refused(await renew(refresh_token, { client_id: CODE_CLIENT }));

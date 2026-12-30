@@ -50,8 +50,10 @@ export class OnboardingSession {
 
   /** The draft the session last read or wrote: when `app.draft` is another one, it changed outside the session. */
   private seen: App['draft'] = undefined;
+  private readonly erasures: number;
 
   constructor(readonly app: App) {
+    this.erasures = app.erasures;
     this.load();
     this.seen = this.app.draft;
   }
@@ -71,6 +73,11 @@ export class OnboardingSession {
     } else {
       this.load();
     }
+  }
+
+  /** The device was erased since (sign-out, forgotten code): these answers must not reach the next user. */
+  get outdated(): boolean {
+    return this.erasures !== this.app.erasures;
   }
 
   /** Reads the draft, or the current budget (onboarding started again from the settings), or proposes fresh values. */
@@ -189,7 +196,7 @@ const sessions = new WeakMap<App, OnboardingSession>();
 export function getSession(): OnboardingSession {
   const app = getApp();
   let session = sessions.get(app);
-  if (!session) {
+  if (!session || session.outdated) {
     session = new OnboardingSession(app);
     sessions.set(app, session);
   } else {
