@@ -16,10 +16,13 @@
   import UpcomingRows from './UpcomingRows.svelte';
   import { upcoming } from './living-model';
   import { incomeWordKey } from './income';
+  import SyncNotice from '../../app/SyncNotice.svelte';
+  import { getSync } from '../../app/sync.svelte';
   import PayArrival from './PayArrival.svelte';
   import { tp } from '../../i18n/index.svelte';
 
   const app = getApp();
+  const sync = getSync();
   const data = $derived(app.data);
   const view = $derived(
     data
@@ -29,7 +32,8 @@
   const currency = $derived(data?.budget.currency ?? { code: 'EUR', exponent: 2 });
   const banners = $derived(
     view !== undefined &&
-      (view.reminderDue ||
+      (sync.needsUser ||
+        view.reminderDue ||
         view.staleBalanceDays !== undefined ||
         view.staleBackupDays !== undefined),
   );
@@ -102,6 +106,7 @@
   </div>
 
   {#if view}
+    <SyncNotice />
     {#if view.reminderDue}
       <Banner actionLabel={t('hcs.home.reminderAction')} onaction={() => router.go('/checkpoint')}>
         {t('hcs.home.reminder')}

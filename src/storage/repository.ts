@@ -7,11 +7,13 @@ import {
   type StoredDocument,
 } from './schema';
 import type { LockSettings } from '../device/lock-core';
-import { CorruptValueError, type Storage } from './storage';
+import type { SyncRecord } from '../sync/types';
+import type { Storage } from './storage';
 
 const BUDGET_KEY = 'budget';
 const DRAFT_KEY = 'draft';
 const SETTINGS_KEY = 'settings';
+const SYNC_KEY = 'sync';
 /**
  * Copies kept before anything is overwritten: the two budgets replaced by the last restores (most recent first)
  * and an unreadable one. A second restore must not destroy the user's original data.
@@ -71,15 +73,23 @@ export class BudgetRepository {
   }
 
   async load(): Promise<LoadResult> {
+    const text = await this.budgetText();
+    return text === undefined ? { status: 'empty' } : this.parse(text);
+  }
+
+  /** The stored text of the budget, whatever its state. */
+  async budgetText(): Promise<string | undefined> {
+    return this.storage.readText(BUDGET_KEY);
+  }
+
+  /** Reads the text of a stored budget: version check, migration, validation. Nothing is written. */
+  parse(text: string): Exclude<LoadResult, { status: 'empty' }> {
     let doc: unknown;
     try {
-      doc = await this.storage.read(BUDGET_KEY);
-    } catch (e) {
-      if (e instanceof CorruptValueError)
-        return { status: 'corrupt', issues: ['stored budget is not valid JSON'] };
-      throw e;
+      doc = JSON.parse(text);
+    } catch {
+      return { status: 'corrupt', issues: ['stored budget is not valid JSON'] };
     }
-    if (doc === undefined) return { status: 'empty' };
     if (typeof doc !== 'object' || doc === null || Array.isArray(doc))
       return { status: 'corrupt', issues: ['stored budget is not an object'] };
     const stored = doc as Partial<StoredDocument>;
@@ -111,14 +121,18 @@ export class BudgetRepository {
       }
       if (!readable) await this.storage.writeText(CORRUPT_KEY, existing);
       else if (opts.keepPrevious) {
-        // The copy of the last restore moves to the older slot before the new one takes its place.
-        const last = await this.storage.readText(PREVIOUS_KEY);
-        if (last !== undefined) await this.storage.writeText(PREVIOUS_OLDER_KEY, last);
-        await this.storage.writeText(PREVIOUS_KEY, existing);
+        await this.setAside(existing);
       }
     }
     const doc: StoredDocument = { schemaVersion: this.version, data };
     await this.storage.write(BUDGET_KEY, doc);
+  }
+
+  /** Keeps the text of a budget about to be replaced. The last copy moves to the older slot first. */
+  async setAside(text: string): Promise<void> {
+    const last = await this.storage.readText(PREVIOUS_KEY);
+    if (last !== undefined) await this.storage.writeText(PREVIOUS_OLDER_KEY, last);
+    await this.storage.writeText(PREVIOUS_KEY, text);
   }
 
   /** Raw text of the budget replaced by the last restore, if any. */
@@ -137,9 +151,15 @@ export class BudgetRepository {
   /** Deletes everything this repository stores (budget, draft, settings). */
   async clearAll(): Promise<void> {
     await Promise.all(
-      [BUDGET_KEY, DRAFT_KEY, SETTINGS_KEY, PREVIOUS_KEY, PREVIOUS_OLDER_KEY, CORRUPT_KEY].map(
-        (k) => this.storage.remove(k),
-      ),
+      [
+        BUDGET_KEY,
+        DRAFT_KEY,
+        SETTINGS_KEY,
+        SYNC_KEY,
+        PREVIOUS_KEY,
+        PREVIOUS_OLDER_KEY,
+        CORRUPT_KEY,
+      ].map((k) => this.storage.remove(k)),
     );
   }
 
@@ -161,5 +181,16 @@ export class BudgetRepository {
   }
   async saveSettings(settings: AppSettings): Promise<void> {
     await this.storage.write(SETTINGS_KEY, settings);
+  }
+
+  /** What is known of the online copy; undefined when the sync is off. */
+  async loadSync(): Promise<SyncRecord | undefined> {
+    return this.storage.read<SyncRecord>(SYNC_KEY);
+  }
+  async saveSync(record: SyncRecord): Promise<void> {
+    await this.storage.write(SYNC_KEY, record);
+  }
+  async clearSync(): Promise<void> {
+    await this.storage.remove(SYNC_KEY);
   }
 }

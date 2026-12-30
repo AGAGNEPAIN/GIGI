@@ -2,6 +2,7 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
+  import SyncSheet from '../../app/SyncSheet.svelte';
   import { Icon, ProgressBar } from '../../components';
   import { formatDay } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
@@ -19,6 +20,13 @@
   const when = $derived.by(() => {
     const raw = (draft?.state as { savedAt?: unknown } | undefined)?.savedAt;
     return typeof raw === 'string' ? splitStamp(raw) : undefined;
+  });
+
+  // A budget found online opens at once. (With a budget already here, this screen is only visited.)
+  let syncing = $state(false);
+  let searching = $state(false);
+  $effect(() => {
+    if (searching && app.hasBudget) router.go('/home');
   });
 
   async function startFromScratch() {
@@ -154,6 +162,18 @@
             </span>
           </span>
         </button>
+        {#if !app.hasBudget}
+          <button
+            type="button"
+            class="online"
+            onclick={() => {
+              syncing = true;
+              searching = true;
+            }}
+          >
+            {t('sync.welcome')}
+          </button>
+        {/if}
       </div>
 
       <div class="privacy">
@@ -163,6 +183,7 @@
         <p class="free">{t('onboarding.welcome.noAccount')}</p>
       </div>
     </div>
+    <SyncSheet open={syncing} onclose={() => (syncing = false)} />
   </ScreenFrame>
 {/if}
 
@@ -251,6 +272,16 @@
   .path :global(svg) {
     flex: none;
     color: var(--violet-text);
+  }
+  .online {
+    min-height: var(--min-target);
+    border: 0;
+    background: transparent;
+    color: var(--violet-text);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
   }
   .path.violet {
     border: var(--outline);

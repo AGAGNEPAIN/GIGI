@@ -4,6 +4,9 @@
   import { getApp } from '../../../app/app.svelte';
   import { router } from '../../../app/router.svelte';
   import InstallCard from '../../../app/InstallCard.svelte';
+  import SyncSheet from '../../../app/SyncSheet.svelte';
+  import { getSync } from '../../../app/sync.svelte';
+  import { t } from '../../../i18n/index.svelte';
   import StorageNote from '../../../app/StorageNote.svelte';
   import LockSettingsRows from '../../lock/LockSettingsRows.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
@@ -33,13 +36,15 @@
   } from './settings-model';
 
   const app = getApp();
+  const sync = getSync();
   const data = $derived(app.data);
   const categories = $derived(categoryList(data?.items ?? []).filter((c) => c.key !== '').length);
   $effect(() => {
     if (app.status === 'ready' && !app.data) router.replace('/start');
   });
 
-  type SheetName = 'language' | 'minBalance' | 'overdraft' | 'monthStart' | 'reminder' | 'delete';
+  type SheetName =
+    'language' | 'minBalance' | 'overdraft' | 'monthStart' | 'reminder' | 'delete' | 'sync';
   let sheet = $state<SheetName | undefined>(undefined);
   const close = () => {
     sheet = undefined;
@@ -218,6 +223,19 @@
     <InstallCard />
 
     <section>
+      <SectionTitle>{t('sync.title')}</SectionTitle>
+      <Card radius={20} padding="0">
+        <ValueRow
+          compact
+          first
+          label={t('sync.row')}
+          value={t(`sync.status.${sync.status}`)}
+          onclick={() => (sheet = 'sync')}
+        />
+      </Card>
+    </section>
+
+    <section>
       <SectionTitle>{m('settings.backup')}</SectionTitle>
       <div class="backup" class:stale={status.stale}>
         {#if status.stale}<Icon name="warning" size={20} stroke={2.6} />{/if}
@@ -263,6 +281,7 @@
       </Card>
     </section>
 
+    <SyncSheet open={sheet === 'sync'} onclose={close} />
     <AmountSheet
       open={sheet === 'minBalance'}
       title={m('settings.minBalance')}
@@ -364,6 +383,7 @@
       onclose={close}
     >
       <p class="hint">{m('settings.delete.body')}</p>
+      {#if sync.on}<p class="hint">{m('settings.delete.sync')}</p>{/if}
       {#if error}<Note role="alert">{m(error)}</Note>{/if}
       <button
         type="button"
