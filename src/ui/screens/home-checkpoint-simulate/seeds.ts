@@ -1,5 +1,6 @@
 import type { BudgetData, Day, Item } from '../../../engine';
 import { fictionalBudget } from '../../../demo/fiction';
+import { PAY_LATE_DAY, PAY_OPEN_DAY, varyingPayBudget } from '../../../demo/pay';
 import { registerSeed } from '../../app/seeds';
 
 /** Day used by the "money is missing" seed: five days after the last balance, before the pay. */
@@ -116,3 +117,7 @@ registerSeed('fiction-reminder-backup', () => ({
   today: '2026-11-28',
   settings: { reminderDay: 20, lastBackupDay: '2026-10-25' },
 }));
+
+/** A salary without a fixed day, first when it can arrive any day, then two days late. */
+registerSeed('pay-open', () => ({ data: varyingPayBudget(), today: PAY_OPEN_DAY }));
+registerSeed('pay-late', () => ({ data: varyingPayBudget(), today: PAY_LATE_DAY }));

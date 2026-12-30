@@ -11,6 +11,7 @@
     Field,
     Icon,
     OptionSheet,
+    Segmented,
     Sheet,
     Toggle,
   } from '../../components';
@@ -36,12 +37,14 @@
     parseMoney,
     parsePercent,
     parsePrefill,
+    payChoices,
     plannedForMonth,
     savingsPlan,
     upsertItem,
     validateForm,
     valuesFromItem,
     withAddedChange,
+    withPay,
     withPeriodicity,
     withRemovedChange,
     withType,
@@ -106,6 +109,7 @@
   let categoryOpen = $state(false);
   let periodicityOpen = $state(false);
   let dayOpen = $state(false);
+  let payOpen = $state(false);
   let startOpen = $state(false);
   let endOpen = $state(false);
   let dateOpen = $state(false);
@@ -117,6 +121,11 @@
   let changeAmountText = $state('');
   let changeError = $state(false);
   let newCategory = $state('');
+
+  /** What it can be paid with, and what it is paid with: a link to an income that is gone counts for nothing. */
+  const pays = payChoices(data);
+  const pay = $derived(pays.find((i) => i.id === v.payWith));
+  const payWord = (type: string | undefined) => mt(type === 'base' ? 'pay.salary' : 'pay.income');
 
   const errors = $derived(validateForm(v));
   const actualError = $derived(
@@ -326,7 +335,32 @@
         <Field label={mt('form.everyN')} inputmode="numeric" bind:value={v.everyNText} />
       {/if}
 
-      {#if v.type === 'recurring' || v.type === 'savings'}
+      {#if (v.type === 'recurring' || v.type === 'savings') && pays.length > 0}
+        <div class="type-title">{mt('form.when')}</div>
+        <Segmented
+          label={mt('form.when')}
+          options={[
+            { value: 'day', label: mt('form.fixedDay') },
+            { value: 'pay', label: mt('form.withPay', { income: payWord(pays[0]?.type) }) },
+          ]}
+          bind:value={
+            () => (pay ? 'pay' : 'day'),
+            (when) => (v = withPay(v, when === 'pay' ? (pay ?? pays[0]) : undefined))
+          }
+        />
+        {#if pay && pays.length > 1}
+          <button type="button" class="dayrow" onclick={() => (payOpen = true)}>
+            <span>{mt('form.payWith')}</span>
+            <span class="dayvalue">
+              <span class="chip date">{pay.label}</span>
+              <Icon name="chevron" size={16} stroke={2.4} />
+            </span>
+          </button>
+        {/if}
+        {#if pay}<div class="note mint">{mt('form.withPayNote')}</div>{/if}
+      {/if}
+
+      {#if (v.type === 'recurring' || v.type === 'savings') && !pay}
         <button type="button" class="dayrow" onclick={() => (dayOpen = true)}>
           <span>{mt('form.day')}</span>
           <span class="dayvalue">
@@ -630,6 +664,22 @@
       periodicityOpen = false;
     }}
     onclose={() => (periodicityOpen = false)}
+  />
+
+  <OptionSheet
+    open={payOpen}
+    title={mt('form.payWith')}
+    closeLabel={mt('form.closeSheet')}
+    options={pays.map((i) => ({ value: i.id, label: i.label }))}
+    value={pay?.id}
+    onselect={(id) => {
+      v = withPay(
+        v,
+        pays.find((i) => i.id === id),
+      );
+      payOpen = false;
+    }}
+    onclose={() => (payOpen = false)}
   />
 
   <Sheet

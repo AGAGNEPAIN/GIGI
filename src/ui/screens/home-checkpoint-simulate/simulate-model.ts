@@ -89,6 +89,8 @@ export interface SimulateView {
   verdict: Verdict;
   /** The next pay; absent when no income is planned. */
   nextIncome?: IncomeInfo;
+  /** That income is late: nobody knows its day. */
+  late: boolean;
   /** Until the next pay; absent when nothing is paid by then. */
   current?: ChangeView & { perDayBefore: number; perDayAfter: number };
   /** The months after it in which something is paid: how many, the first one, and one of them like the others. */
@@ -158,7 +160,8 @@ export function simulateOutcome(d: BudgetData, input: SimulateInput, today: Day)
     kind: 'ready',
     view: {
       verdict: sim.verdict,
-      nextIncome: now.nextIncome ? incomeOn(d, now.nextIncome) : undefined,
+      late: now.late,
+      nextIncome: now.nextIncome ? incomeOn(d, now.nextIncome, now.today) : undefined,
       current: current && {
         ...whole(current),
         perDayBefore: perDay(current.before, now.days, exponent),

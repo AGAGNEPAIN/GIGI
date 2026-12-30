@@ -1,9 +1,14 @@
 import {
   addMonths,
+  aheadAt,
+  asOf,
   datesInPeriod,
   periodEnd,
   periodOf,
   monthlyTable,
+  monthOf,
+  payOf,
+  varies,
   livingNow,
   type BudgetData,
   type Checkpoint,
@@ -21,6 +26,10 @@ export type BlockId = 'fixed' | 'savings' | 'income';
 export type RowSub =
   | { kind: 'day'; day: number }
   | { kind: 'date'; date: Day }
+  /** An income without a fixed day; `day` is the latest one. */
+  | { kind: 'range'; from: number; day: number; incomeId: string }
+  /** Paid with an income, planned on `day`. */
+  | { kind: 'pay'; day: number; salary: boolean; incomeId: string }
   | { kind: 'reimbursement' }
   | { kind: 'none' };
 
@@ -67,6 +76,8 @@ export interface TableColumn {
  */
 export interface OpeningCell {
   value: number | undefined;
+  /** What the bank balance of that evening holds of other months (see `aheadAt`): `value` leaves it out. */
+  ahead: number;
   state: 'entered' | 'estimated' | 'computed';
   /** The day a balance typed in this cell is dated. */
   date: Day;
@@ -95,13 +106,33 @@ const cellStatusOf = (s: MonthStatus): CellStatus =>
 
 const REIMBURSEMENT = 'reimbursement:';
 
-function subOf(item: Item | undefined, income: Income | undefined, line: { id: string }): RowSub {
+function subOf(
+  data: BudgetData,
+  item: Item | undefined,
+  income: Income | undefined,
+  line: { id: string },
+): RowSub {
   if (line.id.startsWith(REIMBURSEMENT)) return { kind: 'reimbursement' };
   if (item) {
     if (item.type === 'one-off' || item.periodicity === 'one-off')
       return { kind: 'date', date: item.start };
+    const pay = payOf(data, item);
+    if (pay?.dayOfMonth !== undefined)
+      return {
+        kind: 'pay',
+        day: pay.dayOfMonth,
+        salary: pay.type === 'base',
+        incomeId: pay.id,
+      };
     if (item.dayOfMonth !== undefined) return { kind: 'day', day: item.dayOfMonth };
   }
+  if (income && varies(income))
+    return {
+      kind: 'range',
+      from: income.earliestDay!,
+      day: income.dayOfMonth!,
+      incomeId: income.id,
+    };
   if (income?.dayOfMonth !== undefined) return { kind: 'day', day: income.dayOfMonth };
   return { kind: 'none' };
 }
@@ -119,6 +150,7 @@ function openingOf(
   const editable = date <= today && !isClosed(month);
   return {
     value,
+    ahead: aheadAt(data, date),
     date,
     editable,
     state: checkpoint ? 'entered' : editable && !isClosed(previous) ? 'estimated' : 'computed',
@@ -132,7 +164,13 @@ const encode = (id: string) => encodeURIComponent(id);
  * The monthly table as the screen draws it: three blocks and the totals. The figures come from the
  * engine's `monthlyTable` (items, actual amounts, closed months). Variable items, kept from older versions, are left out.
  */
-export function buildTableView(data: BudgetData, today: Day, count = 12, start?: Month): TableView {
+export function buildTableView(
+  stored: BudgetData,
+  today: Day,
+  count = 12,
+  start?: Month,
+): TableView {
+  const data = asOf(stored, today);
   const startDay = data.budget.periodStartDay;
   const from = start ?? periodOf(today, startDay);
   const table = monthlyTable(data, from, count);
@@ -147,11 +185,18 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
       if (status === 'closed') return status;
       // A real amount shows as such even in a month to come: it is a typed amount, not a forecast.
       if (hasActual.has(`${id}|${m.month}`)) return 'actual';
+      const dueDates = 'day' in sub ? datesInPeriod(m.month, sub.day, startDay) : [];
+      if ('incomeId' in sub) {
+        // Known once the income has arrived, whatever its latest date; never while it is late.
+        const arrivals = (data.arrivals ?? []).filter(
+          (a) => a.incomeId === sub.incomeId && dueDates.some((x) => monthOf(x) === a.month),
+        );
+        if (arrivals.length > 0)
+          return arrivals.some((a) => a.expected || a.waiting?.includes(id)) ? 'planned' : 'actual';
+      }
       if (status !== 'actual') return status;
-      if (m.status === 'current' && sub.kind === 'day')
-        return datesInPeriod(m.month, sub.day, startDay).every((x) => x < today)
-          ? 'actual'
-          : 'planned';
+      if (m.status === 'current' && 'day' in sub)
+        return dueDates.every((x) => x < today) ? 'actual' : 'planned';
       if (sub.kind === 'date') return sub.date < today ? 'actual' : 'planned';
       return 'actual';
     });
@@ -170,7 +215,7 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
     const row: TableRow = {
       key: `${line.block}|${line.id}`,
       id: itemId,
-      sub: subOf(item, income, line),
+      sub: subOf(data, item, income, line),
       values: line.values,
       statuses: [],
       target:
@@ -191,8 +236,7 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
     rows[item?.type === 'savings' && line.block === 'fixed' ? 'savings' : line.block].push(row);
   }
   // Charges and incomes in the order of the month (day of the month), then by label.
-  const dayOf = (r: TableRow) =>
-    r.sub.kind === 'day' ? r.sub.day : r.sub.kind === 'date' ? 40 : 99;
+  const dayOf = (r: TableRow) => ('day' in r.sub ? r.sub.day : r.sub.kind === 'date' ? 40 : 99);
   const byDay = (a: TableRow, b: TableRow) =>
     dayOf(a) - dayOf(b) || (a.label ?? a.of ?? '').localeCompare(b.label ?? b.of ?? '', 'fr');
   rows.fixed.sort(byDay);
@@ -200,13 +244,15 @@ export function buildTableView(data: BudgetData, today: Day, count = 12, start?:
   rows.income.sort(byDay);
 
   // The current month and the ones before start with a real balance. So does the month the next pay ends, when the
-  // figure of the home screen holds until its last day: it is still paid by that balance.
-  const now = livingNow(data, today);
+  // pay after it opens the next month: it is still paid by that balance. Without any pay, every month is.
+  const now = livingNow(stored, today);
   const current = periodOf(today, startDay);
   const lastOpening =
-    now && now.until === periodEnd(periodOf(now.until, startDay), startDay)
-      ? periodOf(now.until, startDay)
-      : current;
+    now?.nextDue !== undefined && periodOf(now.nextDue, startDay) === addMonths(now.month, 1)
+      ? now.month
+      : now && now.nextDue === undefined
+        ? periodOf(now.until, startDay)
+        : current;
   const openings = table.months.map((m) =>
     openingOf(
       data,

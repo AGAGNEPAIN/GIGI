@@ -762,6 +762,7 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
     closedMonths: existing?.closedMonths ?? [],
     events: [],
     actuals: (existing?.actuals ?? []).filter((a) => itemIds.has(a.itemId)),
+    ...(existing?.arrivals ? { arrivals: existing.arrivals } : {}),
     scenarios: [],
   };
 }
@@ -777,8 +778,12 @@ function mergeSchedule<T extends Item | Income>(old: T, next: T, today: Day): T 
       (monthIndex(monthOf(old.start)) - monthIndex(monthOf(next.start))) %
         (STEP_MONTHS[old.periodicity] ?? 1) ===
         0);
+  const sameDay = old.dayOfMonth === next.dayOfMonth;
   return {
     ...next,
+    // The onboarding does not ask about these: they are kept as long as the day it shows was not changed.
+    ...(sameDay && 'earliestDay' in old ? { earliestDay: old.earliestDay } : {}),
+    ...(sameDay && 'payWith' in old ? { payWith: old.payWith } : {}),
     start: sameCycle ? old.start : next.start,
     versions:
       before === after ? old.versions : [...old.versions, { effectiveFrom: today, amount: after }],

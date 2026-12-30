@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { periodOf } from '../../../engine';
+  import { periodOf, type ExpectedPay } from '../../../engine';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
@@ -15,6 +15,9 @@
   import { agoText } from './text';
   import UpcomingRows from './UpcomingRows.svelte';
   import { upcoming } from './living-model';
+  import { incomeWordKey } from './income';
+  import PayArrival from './PayArrival.svelte';
+  import { tp } from '../../i18n/index.svelte';
 
   const app = getApp();
   const data = $derived(app.data);
@@ -56,7 +59,9 @@
       ...part('hcs.home.sum.minBalance', 0 - r.minBalance),
     ].join(' ');
   });
-  const next = $derived(view ? upcoming(view.living.now) : undefined);
+  const next = $derived(view && data ? upcoming(data, view.living.now) : undefined);
+  let arriving = $state<ExpectedPay | undefined>(undefined);
+  const word = (pay: ExpectedPay) => t(incomeWordKey(pay.type));
 
   const months = $derived(view?.months);
   const whole = (units: number) => wholeUnits(units, currency.exponent);
@@ -139,19 +144,51 @@
       </div>
     </Card>
 
+    {#if view.pay}
+      {@const pay = view.pay}
+      <Card
+        tone={pay.lateDays > 0 ? 'coral' : 'mint'}
+        radius={22}
+        padding="0.75rem 1rem"
+        element="section"
+      >
+        <h2>
+          {pay.lateDays > 0
+            ? tp('hcs.home.pay.late', pay.lateDays, { income: pay.label })
+            : t('hcs.home.pay.title', { income: word(pay) })}
+        </h2>
+        <p class="expected">
+          {pay.lateDays > 0
+            ? t('hcs.home.pay.latest', { date: formatDay(pay.due) })
+            : t('hcs.home.pay.between', {
+                from: formatDay(pay.earliest),
+                to: formatDay(pay.due),
+              })}
+          {#if pay.lateDays > 0 && pay.paidWith.length > 0}
+            {t('hcs.home.pay.waiting')}
+          {/if}
+        </p>
+        <Button size="sm" onclick={() => (arriving = pay)}>{t('hcs.home.pay.action')}</Button>
+      </Card>
+    {/if}
+
     <Card radius={22} padding="0.75rem 1rem 0.25rem" element="section">
       <div class="head">
-        <h2>{t('hcs.home.upcoming.title')}</h2>
+        <h2>
+          {t(view.living.now.late ? 'hcs.home.upcoming.titleLate' : 'hcs.home.upcoming.title')}
+        </h2>
         <button type="button" class="link" onclick={() => router.go('/today')}>
           {t('hcs.home.from.detail')}
         </button>
       </div>
-      {#if next && next.next.length > 0}
-        <UpcomingRows upcoming={next} today={app.today} {currency} />
+      {#if next && (next.next.length > 0 || next.pay)}
+        <UpcomingRows upcoming={next} today={app.today} {currency} onpay={(p) => (arriving = p)} />
       {:else}
         <p class="none">{t('hcs.home.upcoming.none')}</p>
       {/if}
     </Card>
+
+    {@render actions()}
 
     {#if months}
       <Card radius={22} padding="0.75rem 1rem" element="section">
@@ -201,15 +238,20 @@
         <p>{t('hcs.noBalance.body')}</p>
       </div>
     </Card>
+    {@render actions()}
   {/if}
+</ScreenFrame>
 
+{#snippet actions()}
   <div class="actions">
     <Button size="lg" onclick={() => router.go('/checkpoint')}>{t('hcs.update')}</Button>
     <Button variant="secondary" size="md" onclick={() => router.go('/simulate')}>
       {t('hcs.canIAfford')}
     </Button>
   </div>
-</ScreenFrame>
+{/snippet}
+
+<PayArrival pay={arriving} onclose={() => (arriving = undefined)} />
 
 <style>
   .top {
@@ -249,6 +291,12 @@
     font-weight: 500;
     line-height: 1.4;
     color: var(--text-secondary);
+  }
+  .expected {
+    margin: 0 0 0.625rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.4;
   }
   .none {
     padding: 0.25rem 0 0.5rem;
@@ -331,7 +379,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    margin-top: auto;
-    padding-bottom: 0.75rem;
+    padding-bottom: 0.25rem;
   }
 </style>

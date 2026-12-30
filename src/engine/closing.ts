@@ -1,7 +1,7 @@
 import { addMonths, monthIndex, type Day, type Month } from './dates';
 import { periodEnd, periodOf, periodStart } from './periods';
-import { balanceAt, latestCheckpoint } from './projection';
-import { occurrencesBetween } from './recurrence';
+import { latestCheckpoint, monthEndBalance } from './projection';
+import { asOf, occurrencesOf } from './recurrence';
 import type { BudgetData, MonthLine, MonthSummary } from './types';
 
 export type MonthStatus = 'closed' | 'actual' | 'current' | 'planned';
@@ -16,7 +16,7 @@ function monthLines(d: BudgetData, month: Month): MonthLine[] {
   const items = new Map(d.items.map((p) => [p.id, p]));
   const incomes = new Map(d.incomes.map((r) => [r.id, r]));
   const acc = new Map<string, MonthLine>();
-  for (const o of occurrencesBetween(d, ...window(d, month))) {
+  for (const o of occurrencesOf(d, ...window(d, month))) {
     const income = o.nature === 'income';
     const reimbursement = o.nature === 'reimbursement';
     const id = reimbursement ? `reimbursement:${o.itemId}` : o.itemId;
@@ -39,13 +39,13 @@ function monthLines(d: BudgetData, month: Month): MonthLine[] {
 /** Summary of a month, with the real amounts of `d`. */
 function summaryOf(d: BudgetData, month: Month): MonthSummary {
   const t = { income: 0, fixedCharges: 0, variableSpending: 0, savings: 0 };
-  for (const o of occurrencesBetween(d, ...window(d, month))) {
+  for (const o of occurrencesOf(d, ...window(d, month))) {
     if (o.nature === 'income' || o.nature === 'reimbursement') t.income += o.amount;
     else if (o.nature === 'savings') t.savings += o.amount;
     else t.fixedCharges += o.amount;
   }
-  const opening = balanceAt(d, periodEnd(addMonths(month, -1), d.budget.periodStartDay));
-  const closingBalance = balanceAt(d, periodEnd(month, d.budget.periodStartDay));
+  const opening = monthEndBalance(d, periodEnd(addMonths(month, -1), d.budget.periodStartDay));
+  const closingBalance = monthEndBalance(d, periodEnd(month, d.budget.periodStartDay));
   const leftToLive = opening + t.income - t.fixedCharges - t.savings;
   return {
     month,
@@ -74,14 +74,15 @@ export function monthSummary(
   return { planned: summaryOf(without, month), actual };
 }
 
-/** Freezes a month. */
-export function closeMonth(d: BudgetData, month: Month): BudgetData {
+/** Freezes a month. With `today`, an income that is late is not counted on (see `asOf`). */
+export function closeMonth(d: BudgetData, month: Month, today?: Day): BudgetData {
   if (d.closedMonths.some((m) => m.month === month))
     throw new Error(`Month ${month} is already closed`);
-  const { planned, actual } = monthSummary(d, month);
+  const seen = today === undefined ? d : asOf(d, today);
+  const { planned, actual } = monthSummary(seen, month);
   return {
     ...d,
-    closedMonths: [...d.closedMonths, { month, planned, actual, lines: monthLines(d, month) }],
+    closedMonths: [...d.closedMonths, { month, planned, actual, lines: monthLines(seen, month) }],
   };
 }
 

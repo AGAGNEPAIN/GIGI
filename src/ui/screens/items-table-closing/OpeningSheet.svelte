@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getApp } from '../../app/app.svelte';
   import { Button, Sheet, Toggle } from '../../components';
+  import { formatAmount } from '../../format';
   import { deleteCheckpoint, saveCheckpoint } from '../home-checkpoint-simulate/checkpoint-actions';
   import { amountToEntry } from '../home-checkpoint-simulate/checkpoint-model';
   import AmountBox from './AmountBox.svelte';
@@ -18,6 +19,7 @@
   let { cell, onclose }: Props = $props();
   const app = getApp();
   const locale = 'fr-FR';
+  const currency = $derived(app.data?.budget.currency);
 
   let text = $state('');
   // Phone keypads for amounts have no minus key: the sign is a switch.
@@ -26,7 +28,8 @@
   let busy = $state(false);
   $effect(() => {
     if (!cell) return;
-    const value = cell.value ?? 0;
+    // The balance of the bank, which may differ from the one the month is said to start with.
+    const value = cell.checkpoint?.amount ?? (cell.value ?? 0) + cell.ahead;
     text = amountToEntry(Math.abs(value));
     overdrawn = value < 0;
     error = undefined;
@@ -94,6 +97,9 @@
       />
       <Toggle label={mt('opening.overdrawn')} bind:checked={overdrawn} />
       <p>{mt('opening.hint')}</p>
+      {#if cell.ahead !== 0 && currency}
+        <p>{mt('opening.ahead', { amount: formatAmount(cell.value ?? 0, currency, locale) })}</p>
+      {/if}
       {#if error}<div class="error" role="alert">{mt(error)}</div>{/if}
       <Button type="submit" disabled={busy}>{mt('opening.save')}</Button>
       {#if removable}

@@ -113,7 +113,7 @@ export function reopenBlock(data: BudgetData, month: Month): Month | undefined {
 export function closeMonthOf(data: BudgetData, month: Month, today?: Day): BudgetData {
   if (isClosed(data, month)) return data;
   if (today !== undefined && closingBlock(data, month, today)) return data;
-  return closeMonth(data, month);
+  return closeMonth(data, month, today);
 }
 
 export function reopenMonthOf(data: BudgetData, month: Month): BudgetData {

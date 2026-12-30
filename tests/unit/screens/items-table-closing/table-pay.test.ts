@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { PAY_LATE_DAY, PAY_OPEN_DAY, varyingPayBudget } from '../../../../src/demo/pay';
+import { confirmArrival, livingNow, type BudgetData } from '../../../../src/engine';
+import { applyCheckpoint } from '../../../../src/ui/screens/home-checkpoint-simulate/checkpoint-model';
+import {
+  buildItem,
+  valuesFromItem,
+  withPay,
+  withType,
+} from '../../../../src/ui/screens/items-table-closing/item-form-model';
+import { buildTableView } from '../../../../src/ui/screens/items-table-closing/table-model';
+
+const arrived = (d: BudgetData, date: string) =>
+  confirmArrival(d, { arrival: { incomeId: 'salary', month: '2026-12', date }, inBalance: false });
+const january = (d: BudgetData, today: string) => {
+  const v = buildTableView(d, today, 1, '2027-01');
+  const status = (id: string) =>
+    v.blocks.flatMap((b) => b.rows).find((r) => r.id === id)!.statuses[0];
+  return { left: v.left[0], opening: v.openings[0]!, status };
+};
+
+describe('the table with an income without a fixed day', () => {
+  it('shows a pay that came early in its month, which leaves what the home screen says', () => {
+    const d = arrived(varyingPayBudget(), PAY_OPEN_DAY);
+    const month = january(d, PAY_OPEN_DAY);
+    expect(month.left).toBe(livingNow(d, PAY_OPEN_DAY)!.left);
+    expect(month.opening).toMatchObject({ value: 34000, ahead: 131000 });
+    expect(month.status('salary')).toBe('actual');
+    expect(month.status('rent')).toBe('actual');
+  });
+
+  it('a late pay stays planned', () => {
+    const month = january(varyingPayBudget(), PAY_LATE_DAY);
+    expect(month.status('salary')).toBe('planned');
+    expect(month.status('rent')).toBe('planned');
+  });
+
+  it('says when each row is paid', () => {
+    const rows = buildTableView(varyingPayBudget(), PAY_OPEN_DAY).blocks.flatMap((b) => b.rows);
+    expect(rows.find((r) => r.id === 'salary')!.sub).toMatchObject({
+      kind: 'range',
+      from: 27,
+      day: 31,
+    });
+    expect(rows.find((r) => r.id === 'rent')!.sub).toMatchObject({ kind: 'pay', salary: true });
+  });
+});
+
+describe('a balance typed without a word on the pay', () => {
+  it('does not make a late pay pass for received', () => {
+    const { data } = applyCheckpoint(varyingPayBudget(), { date: PAY_LATE_DAY, amount: 20000 });
+    expect(livingNow(data, PAY_LATE_DAY)).toMatchObject({ late: true, left: 20000 });
+  });
+
+  it('says it arrived when it is not among the missing operations', () => {
+    const { data } = applyCheckpoint(varyingPayBudget(), {
+      date: PAY_OPEN_DAY,
+      amount: 165000,
+      pending: [],
+    });
+    expect(data.arrivals).toHaveLength(1);
+    expect(livingNow(data, PAY_OPEN_DAY)!.left).toBe(155500);
+  });
+});
+
+describe('the item form', () => {
+  it('pays an item with an income, and gives it back the day it had', () => {
+    const d = varyingPayBudget();
+    const internet = valuesFromItem(d.items.find((i) => i.id === 'internet')!);
+    const linked = withPay(internet, d.incomes[0]);
+    expect(buildItem(linked, 'internet')).toMatchObject({ payWith: 'salary', dayOfMonth: 12 });
+    expect(buildItem(withPay(linked, undefined), 'internet').payWith).toBeUndefined();
+    expect(withType(linked, 'one-off').payWith).toBeUndefined();
+  });
+});

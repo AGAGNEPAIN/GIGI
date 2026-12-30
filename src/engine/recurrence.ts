@@ -1,10 +1,13 @@
 import {
   addDays,
+  addMonths,
   clampedDay,
   dayOfMonthOf,
+  endOfMonth,
   monthIndex,
   monthFromIndex,
   monthOf,
+  startOfMonth,
   type Day,
   type Month,
 } from './dates';
@@ -13,8 +16,10 @@ import { Money } from './money';
 import { periodEnd, periodOf, periodStart } from './periods';
 import type {
   AmountVersion,
+  Arrival,
   BudgetData,
   Checkpoint,
+  Income,
   Item,
   Nature,
   Occurrence,
@@ -101,7 +106,23 @@ function raw({ schedule, spread }: Source, from: Day, to: Day): Raw[] {
   return out;
 }
 
-const sourceOf = (p: Item): Source => ({ schedule: p, spread: p.spread });
+/** The income an item leaves with, if any. */
+export function payOf(d: BudgetData, p: Item): Income | undefined {
+  if (p.payWith === undefined || p.periodicity === 'one-off' || p.spread) return undefined;
+  return d.incomes.find(
+    (i) => i.id === p.payWith && i.periodicity !== 'one-off' && i.dayOfMonth !== undefined,
+  );
+}
+
+/** An income without a fixed day. */
+export const varies = (i: Income): boolean =>
+  i.earliestDay !== undefined && i.dayOfMonth !== undefined && i.periodicity !== 'one-off';
+
+/** An item paid with an income is planned on the day that income is. */
+const sourceOf = (d: BudgetData, p: Item): Source => {
+  const pay = payOf(d, p);
+  return { schedule: pay ? { ...p, dayOfMonth: pay.dayOfMonth } : p, spread: p.spread };
+};
 
 /** Real amount entered for an item and a budget period, if any. */
 function actualOf(d: BudgetData, itemId: string, period: Month): number | undefined {
@@ -118,7 +139,7 @@ function actualOn(d: BudgetData, p: Item, date: Day): number | undefined {
   const period = periodOf(date, startDay);
   const actual = actualOf(d, p.id, period);
   if (actual === undefined) return undefined;
-  const dates = raw(sourceOf(p), periodStart(period, startDay), periodEnd(period, startDay)).map(
+  const dates = raw(sourceOf(d, p), periodStart(period, startDay), periodEnd(period, startDay)).map(
     (o) => o.date,
   );
   return dates.length <= 1 ? actual : split(actual, dates.length)[dates.indexOf(date)];
@@ -137,7 +158,7 @@ export function plannedOccurrences(d: BudgetData, from: Day, to: Day): Occurrenc
     const adjusted = new Map(
       nature === 'savings' ? p.adjustments?.map((a) => [a.date, a.amount]) : [],
     );
-    for (const o of raw(sourceOf(p), from, to)) {
+    for (const o of raw(sourceOf(d, p), from, to)) {
       const planned = adjusted.get(o.date) ?? o.amount;
       out.push({
         itemId: p.id,
@@ -164,56 +185,166 @@ export function plannedOccurrences(d: BudgetData, from: Day, to: Day): Occurrenc
     }
   }
   for (const r of d.incomes)
-    for (const o of raw({ schedule: r }, from, to))
-      out.push({ itemId: r.id, ...o, nature: 'income' });
+    for (const o of raw({ schedule: r }, from, to)) {
+      const received = arrivalOf(d, r.id, o.month)?.amount;
+      out.push({ itemId: r.id, ...o, amount: received ?? o.amount, nature: 'income' });
+    }
   return out;
 }
+
+export const arrivalOf = (d: BudgetData, incomeId: string, month: Month): Arrival | undefined =>
+  d.arrivals?.find((a) => a.incomeId === incomeId && a.month === month);
 
 interface Moved {
   itemId: string;
   due: Day;
   date: Day;
+  home?: Day;
+  arrived?: boolean;
+  waits?: boolean;
 }
+const movedKey = (itemId: string, due: Day) => `${due}|${itemId}`;
 
 /**
- * Operations still missing from a balance, with the date they really apply: the day after that balance, or after the
- * last of the balances in a row that they are missing from.
+ * Operations that do not apply on their planned date:
+ * - an income and the items paid with it, on the day it really arrived;
+ * - those still missing from a balance: the day after it, or after the last of the balances in a row they are missing
+ *   from.
  */
 function movedOperations(d: BudgetData): Map<string, Moved> {
   const out = new Map<string, Moved>();
+  for (const a of d.arrivals ?? []) {
+    const income = d.incomes.find((i) => i.id === a.incomeId);
+    if (!income) continue;
+    const [from, to] = [startOfMonth(a.month), endOfMonth(a.month)];
+    const move = (itemId: string, due: Day, waits: boolean) =>
+      out.set(movedKey(itemId, due), {
+        itemId,
+        due,
+        date: waits ? (a.waitingUntil ?? a.date) : a.date,
+        home: due,
+        arrived: !a.expected && !waits,
+        waits: waits && a.waitingUntil !== undefined,
+      });
+    for (const o of raw({ schedule: income }, from, to)) move(a.incomeId, o.date, false);
+    for (const p of d.items)
+      if (payOf(d, p)?.id === a.incomeId)
+        for (const o of raw(sourceOf(d, p), from, to))
+          move(p.id, o.date, a.waiting?.includes(p.id) ?? false);
+  }
   if (!d.checkpoints.some((c) => c.pending?.length)) return out;
   const cps = sortCheckpoints(d.checkpoints);
   const lists = (c: Checkpoint, p: PendingOperation) =>
     c.pending?.some((x) => x.itemId === p.itemId && x.date === p.date) ?? false;
   for (const p of cps.flatMap((c) => c.pending ?? [])) {
+    const key = movedKey(p.itemId, p.date);
+    const moved = out.get(key);
     let last: Day | undefined;
-    for (const c of cps.filter((x) => x.date >= p.date)) {
+    for (const c of cps.filter((x) => x.date >= (moved?.date ?? p.date))) {
       if (!lists(c, p)) break;
       last = c.date;
     }
-    if (last !== undefined)
-      out.set(movedKey(p.itemId, p.date), {
-        itemId: p.itemId,
-        due: p.date,
-        date: addDays(last, 1),
-      });
+    if (last === undefined) continue;
+    const item = d.items.find((i) => i.id === p.itemId);
+    const pay = item ? payOf(d, item) : d.incomes.find((i) => i.id === p.itemId);
+    out.set(key, {
+      ...(pay && varies(pay) ? { home: p.date } : {}),
+      ...moved,
+      itemId: p.itemId,
+      due: p.date,
+      date: addDays(last, 1),
+    });
   }
   return out;
 }
-const movedKey = (itemId: string, due: Day) => `${due}|${itemId}`;
 
-/** `plannedOccurrences`, where an operation that a balance did not include yet takes its real date (see `due`). */
-export function occurrencesBetween(d: BudgetData, from: Day, to: Day): Occurrence[] {
+function placed(d: BudgetData, from: Day, to: Day, dayOf: (m: Moved) => Day): Occurrence[] {
   const moved = movedOperations(d);
   const planned = plannedOccurrences(d, from, to);
   if (moved.size === 0) return planned;
   const out = planned.filter((o) => !moved.has(movedKey(o.itemId, o.date)));
-  for (const { itemId, due, date } of moved.values()) {
-    if (date < from || date > to) continue;
+  for (const m of moved.values()) {
+    if (dayOf(m) < from || dayOf(m) > to) continue;
+    const { itemId, due, date, home, arrived, waits } = m;
     for (const o of plannedOccurrences(d, due, due))
-      if (o.itemId === itemId) out.push({ ...o, month: monthOf(date), date, due });
+      if (o.itemId === itemId)
+        out.push({
+          ...o,
+          month: monthOf(date),
+          date,
+          due,
+          ...(home === undefined ? {} : { home }),
+          ...(arrived ? { arrived } : {}),
+          ...(waits ? { waits } : {}),
+        });
   }
   return out;
+}
+
+/** `plannedOccurrences`, where an operation that did not happen on its planned day takes its real date (see `due`). */
+export const occurrencesBetween = (d: BudgetData, from: Day, to: Day): Occurrence[] =>
+  placed(d, from, to, (m) => m.date);
+
+/**
+ * The operations of a month that goes from `from` to `to`. An income without a fixed day, and what is paid with it,
+ * stay in the month they were planned in, even when they happen a few days before or after it.
+ */
+export const occurrencesOf = (d: BudgetData, from: Day, to: Day): Occurrence[] =>
+  placed(d, from, to, (m) => m.home ?? m.date);
+
+/**
+ * What the bank balance at the end of `day` holds of the months after it, less what it misses of the months before:
+ * the money of incomes, and of the items paid with them, that came before or after the month they belong to.
+ */
+export function aheadAt(d: BudgetData, day: Day): number {
+  let net = 0;
+  for (const m of movedOperations(d).values()) {
+    if (m.home === undefined || m.home > day === m.date > day) continue;
+    for (const o of plannedOccurrences(d, m.due, m.due))
+      if (o.itemId === m.itemId) net += (m.date <= day ? 1 : -1) * signOf(o.nature) * o.amount;
+  }
+  return net;
+}
+
+/** How far back an income that never arrived is still waited for. */
+const LATE_MONTHS = 2;
+
+/** The planned dates of an income, whatever really happened. */
+export const plannedDates = (income: Income, from: Day, to: Day): Day[] =>
+  raw({ schedule: income }, from, to).map((o) => o.date);
+
+/**
+ * The budget seen from `today`: money that is not there is not counted. The last income without a fixed day whose
+ * latest date is reached, that nobody said had arrived and that no balance covers, is expected tomorrow at best, with
+ * what is paid with it. So are the items that had not left yet when their income arrived.
+ * Only to compute figures: the result is never stored.
+ */
+export function asOf(d: BudgetData, today: Day): BudgetData {
+  const last = sortCheckpoints(d.checkpoints).at(-1);
+  if (!last) return d;
+  const tomorrow = addDays(today, 1);
+  const moved = movedOperations(d);
+  const covered = (itemId: string, due: Day) =>
+    (moved.get(movedKey(itemId, due))?.date ?? due) <= last.date;
+  let changed = false;
+  const arrivals = (d.arrivals ?? []).map((a) => {
+    if (!a.waiting?.length || a.expected) return a;
+    const income = d.incomes.find((i) => i.id === a.incomeId);
+    const due = income && plannedDates(income, startOfMonth(a.month), endOfMonth(a.month))[0];
+    const waiting = a.waiting.filter((id) => due !== undefined && !covered(id, due));
+    changed = true;
+    return { ...a, waiting, waitingUntil: tomorrow };
+  });
+  for (const income of d.incomes) {
+    if (!varies(income)) continue;
+    const from = startOfMonth(addMonths(monthOf(today), -LATE_MONTHS));
+    const due = plannedDates(income, from, today).at(-1);
+    if (due === undefined || arrivalOf(d, income.id, monthOf(due)) || covered(income.id, due))
+      continue;
+    arrivals.push({ incomeId: income.id, month: monthOf(due), date: tomorrow, expected: true });
+    changed = true;
+  }
+  return changed ? { ...d, arrivals } : d;
 }
 
 export interface Flow {

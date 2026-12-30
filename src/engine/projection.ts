@@ -1,7 +1,7 @@
 import { sortCheckpoints } from './checkpoints';
 import { diffDays, type Day } from './dates';
 import { periodEnd } from './periods';
-import { flowBetween } from './recurrence';
+import { aheadAt, flowBetween } from './recurrence';
 import type { BudgetData, Checkpoint } from './types';
 
 /** Latest checkpoint overall, or the latest one on or before `day`. */
@@ -26,15 +26,22 @@ export function knownBalance(d: BudgetData, day?: Day): KnownBalance | undefined
   const last = latestCheckpoint(d, day);
   if (!last) return undefined;
   const closed = d.closedMonths
-    .map((m) => ({
-      date: periodEnd(m.month, d.budget.periodStartDay),
-      amount: m.actual.closingBalance,
-    }))
+    .map((m) => {
+      const date = periodEnd(m.month, d.budget.periodStartDay);
+      return { date, amount: m.actual.closingBalance + aheadAt(d, date) };
+    })
     .filter((m) => m.date > last.date && (day === undefined || m.date <= day))
     .sort((a, b) => (a.date < b.date ? -1 : 1))
     .at(-1);
   return closed ?? { date: last.date, amount: last.amount };
 }
+
+/**
+ * The balance on `day`, the last one of a budget month, once every operation is counted in the month it belongs to: a
+ * pay that arrived a few days before its month is taken out, one that is a few days late is put in.
+ */
+export const monthEndBalance = (d: BudgetData, day: Day): number =>
+  balanceAt(d, day) - aheadAt(d, day);
 
 /**
  * Balance at day t. Between two entered balances, what no dated operation explains (the day-to-day spending) is spread
@@ -51,7 +58,7 @@ export function balanceAt(d: BudgetData, t: Day): number {
     return expected - Math.round((unexplained * diffDays(date, t)) / diffDays(date, next.date));
   }
   const closed = d.closedMonths.find((m) => periodEnd(m.month, d.budget.periodStartDay) === t);
-  if (closed) return closed.actual.closingBalance;
+  if (closed) return closed.actual.closingBalance + aheadAt(d, t);
   const oldest = sortCheckpoints(d.checkpoints)[0];
   if (!oldest) return 0;
   return oldest.amount - flowBetween(d, t, oldest.date).net;

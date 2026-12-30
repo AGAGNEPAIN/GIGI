@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { EUR } from '../../../../engine';
+  import { EUR, forgetIncome, removeArrival, type Month } from '../../../../engine';
   import { parseAmount } from '../../../../import-export';
   import { getApp } from '../../../app/app.svelte';
   import { router } from '../../../app/router.svelte';
@@ -11,7 +11,7 @@
   import FormSegmented from '../ui/FormSegmented.svelte';
   import { Button, Card, DateSheet, DayGrid, OptionSheet, Sheet } from '../../../components';
   import { formatAmount } from '../../../format';
-  import { formatMonthShort } from '../../../format-date';
+  import { formatDayWithYear, formatMonthShort } from '../../../format-date';
   import { LOCALE, m } from '../msg';
   import Footer from '../ui/Footer.svelte';
   import Note from '../ui/Note.svelte';
@@ -23,6 +23,7 @@
     incomeAmountAlert,
     incomeFormValues,
     incomeHistory,
+    proposedEarliest,
     validateIncomeForm,
     withPeriodicity,
     withType,
@@ -49,7 +50,7 @@
   let amountText = $state(
     untrack(() => (form.amount === undefined ? '' : amountToText(form.amount, currency.exponent))),
   );
-  type SheetName = 'type' | 'periodicity' | 'day' | 'start' | 'end' | 'delete';
+  type SheetName = 'type' | 'periodicity' | 'day' | 'earliest' | 'start' | 'end' | 'delete';
   let sheet = $state<SheetName | undefined>(undefined);
   let failed = $state(false);
 
@@ -81,6 +82,20 @@
       : m(`incomes.periodicity.${form.periodicity}`),
   );
   const monthText = (month: string) => `${formatMonthShort(month, LOCALE)} ${month.slice(0, 4)}`;
+  const varying = $derived(!oneOff && form.earliestDay !== undefined);
+  const whenOptions = $derived([
+    { value: 'fixed' as const, label: m('incomes.form.fixedDay') },
+    { value: 'varies' as const, label: m('incomes.form.varies') },
+  ]);
+  /** The last days it really arrived, newest first: an arrival confirmed by mistake is undone here. */
+  const arrivals = $derived(
+    (app.data?.arrivals ?? [])
+      .filter((a) => a.incomeId === existing?.id)
+      .sort((a, b) => (a.date < b.date ? 1 : -1))
+      .slice(0, 3),
+  );
+  const undoArrival = (month: Month) =>
+    app.update((d) => (existing ? removeArrival(d, existing.id, month) : d));
   const close = () => (sheet = undefined);
 
   async function save(): Promise<void> {
@@ -110,7 +125,7 @@
 
   async function remove(): Promise<void> {
     if (!existing) return;
-    await app.update((d) => ({ ...d, incomes: d.incomes.filter((r) => r.id !== existing.id) }));
+    await app.update((d) => forgetIncome(d, existing.id));
     close();
     router.go(returnTo);
   }
@@ -145,10 +160,31 @@
       onclick={() => (sheet = 'periodicity')}
     />
   </div>
+  {#if !oneOff}
+    <h2 class="when">{m('incomes.form.when')}</h2>
+    <FormSegmented
+      label={m('incomes.form.when')}
+      options={whenOptions}
+      value={varying ? 'varies' : 'fixed'}
+      onchange={(when: 'fixed' | 'varies') =>
+        (form = {
+          ...form,
+          earliestDay:
+            when === 'fixed' ? undefined : (form.earliestDay ?? proposedEarliest(form.day)),
+        })}
+    />
+  {/if}
   <div class="pair">
+    {#if varying}
+      <FormPicker
+        label={m('incomes.form.earliest')}
+        value={m('incomes.form.dayValue', { day: form.earliestDay ?? form.day })}
+        onclick={() => (sheet = 'earliest')}
+      />
+    {/if}
     {#if !oneOff}
       <FormPicker
-        label={m('incomes.form.day')}
+        label={m(varying ? 'incomes.form.latest' : 'incomes.form.day')}
         value={m('incomes.form.dayValue', { day: form.day })}
         onclick={() => (sheet = 'day')}
       />
@@ -167,7 +203,7 @@
       })}
     </div>
   {:else}
-    <Note>{m('incomes.form.hint')}</Note>
+    <Note>{m(varying ? 'incomes.form.variesHint' : 'incomes.form.hint')}</Note>
   {/if}
   {#if errors.includes('end')}<Note role="alert">{m('incomes.error.end')}</Note>{/if}
   {#if failed}<Note role="alert">{m('incomes.error.save')}</Note>{/if}
@@ -187,6 +223,26 @@
               {m('incomes.history.between', { from: monthText(line.from), to: monthText(line.to) })}
             {/if}
           </span>
+        </div>
+      {/each}
+    </Card>
+  {/if}
+
+  {#if arrivals.length > 0}
+    <Card radius={22} padding="0.625rem 1rem">
+      <h2 class="history-title">{m('incomes.arrivals')}</h2>
+      {#each arrivals as a (a.month)}
+        <div class="line arrival">
+          <span>{formatDayWithYear(a.date, LOCALE)}</span>
+          <button
+            type="button"
+            aria-label={m('incomes.arrivals.undoLabel', {
+              date: formatDayWithYear(a.date, LOCALE),
+            })}
+            onclick={() => undoArrival(a.month)}
+          >
+            {m('incomes.arrivals.undo')}
+          </button>
         </div>
       {/each}
     </Card>
@@ -241,13 +297,29 @@
 />
 
 <Sheet
-  open={sheet === 'day'}
-  title={m('incomes.form.day')}
+  open={sheet === 'earliest'}
+  title={m('incomes.form.earliest')}
   closeLabel={m('common.close')}
   onclose={close}
 >
   <DayGrid
-    label={m('incomes.form.day')}
+    label={m('incomes.form.earliest')}
+    value={form.earliestDay ?? form.day}
+    onchange={(day) => {
+      form.earliestDay = day;
+      close();
+    }}
+  />
+</Sheet>
+
+<Sheet
+  open={sheet === 'day'}
+  title={m(varying ? 'incomes.form.latest' : 'incomes.form.day')}
+  closeLabel={m('common.close')}
+  onclose={close}
+>
+  <DayGrid
+    label={m(varying ? 'incomes.form.latest' : 'incomes.form.day')}
     value={form.day}
     onchange={(day) => {
       form.day = day;
@@ -333,6 +405,25 @@
     font-size: 0.8125rem;
     font-weight: 600;
     line-height: 1.35;
+  }
+  .when {
+    margin: 0.25rem 0 -0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+  .arrival {
+    align-items: center;
+  }
+  .arrival button {
+    min-height: var(--min-target);
+    margin-right: -0.375rem;
+    padding: 0 0.375rem;
+    border: 0;
+    background: transparent;
+    color: var(--violet-text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
   }
   .history-title {
     margin: 0 0 0.375rem;

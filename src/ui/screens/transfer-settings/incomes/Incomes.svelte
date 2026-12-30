@@ -18,14 +18,20 @@
   const list = $derived(data ? incomeList(data, app.today) : undefined);
   const currency = $derived(data?.budget.currency);
 
+  /** "le 28", or "entre le 27 et le 31" without a fixed day. */
+  const dayPart = (c: { day: number; earliest?: number }) =>
+    c.earliest === undefined
+      ? m('incomes.form.dayValue', { day: c.day })
+      : m('incomes.cadence.between', { from: c.earliest, to: c.day });
+
   function cadenceText(c: Cadence): string {
     switch (c.kind) {
       case 'monthly':
-        return m('incomes.cadence.monthly', { day: c.day });
+        return m('incomes.cadence.monthly', { day: dayPart(c) });
       case 'quarterly':
-        return m('incomes.cadence.quarterly', { day: c.day });
+        return m('incomes.cadence.quarterly', { day: dayPart(c) });
       case 'every':
-        return m('incomes.cadence.every', { n: c.n, day: c.day });
+        return m('incomes.cadence.every', { n: c.n, day: dayPart(c) });
       case 'yearly':
         return m('incomes.cadence.yearly', { month: monthName(c.month, LOCALE) });
       case 'once':

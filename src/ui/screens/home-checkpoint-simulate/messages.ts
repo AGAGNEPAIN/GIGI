@@ -21,8 +21,13 @@ export const homeCheckpointSimulateFr = {
   'hcs.living.left': 'Il vous reste',
   'hcs.living.short': 'Il vous manque',
   'hcs.living.until': 'pour vivre jusqu’au {income} du {date}',
+  'hcs.living.untilLatest': 'pour vivre jusqu’au {income}, au plus tard le {date}',
+  'hcs.living.waiting': 'en attendant le {income}',
   'hcs.living.untilNone': 'pour vivre pendant les 12 prochains mois',
   'hcs.living.shortUntil': 'pour payer ce qui est prévu avant le {income} du {date}',
+  'hcs.living.shortUntilLatest':
+    'pour payer ce qui est prévu avant le {income}, au plus tard le {date}',
+  'hcs.living.shortWaiting': 'pour payer ce qui est prévu en attendant le {income}',
   'hcs.living.shortUntilNone': 'pour payer ce qui est prévu dans les 12 prochains mois',
   'hcs.living.perDay': '{amount} par jour',
   'hcs.living.days.one': 'encore {count} jour',
@@ -41,6 +46,10 @@ export const homeCheckpointSimulateFr = {
   'hcs.home.sum.savings': '{amount} d’épargne',
   'hcs.home.sum.minBalance': '{amount} de solde minimum',
   'hcs.home.upcoming.title': 'À venir',
+  'hcs.home.upcoming.titleLate': 'À venir, même sans salaire',
+  'hcs.home.upcoming.waits': 'À payer',
+  'hcs.home.upcoming.withPay': 'Au {income}',
+  'hcs.home.upcoming.payments': '{count} paiements',
   'hcs.home.upcoming.today': 'Aujourd’hui',
   'hcs.home.upcoming.others': 'Puis {count} autres',
   'hcs.home.upcoming.none': 'Aucune opération prévue d’ici là.',
@@ -64,6 +73,29 @@ export const homeCheckpointSimulateFr = {
   'hcs.home.staleBalanceAction': 'Mettre à jour',
   'hcs.home.staleBackup': 'Dernière sauvegarde {ago}.',
   'hcs.home.staleBackupAction': 'Sauvegarder',
+
+  // An income without a fixed day: the card of the home screen, then the sheet that says it arrived
+  'hcs.home.pay.title': 'Votre {income} est arrivé ?',
+  'hcs.home.pay.between': 'Attendu entre le {from} et le {to}',
+  'hcs.home.pay.late.one': '{income} en retard de {count} jour',
+  'hcs.home.pay.late.other': '{income} en retard de {count} jours',
+  'hcs.home.pay.latest':
+    'Il était attendu au plus tard le {date} et n’est pas compté tant qu’il n’est pas là.',
+  'hcs.home.pay.waiting': 'Ce que vous payez avec lui attend aussi.',
+  'hcs.home.pay.action': 'Il est arrivé',
+  'hcs.pay.title': '{income} : c’est arrivé',
+  'hcs.pay.day': 'Quel jour ?',
+  'hcs.pay.yesterday': 'Hier',
+  'hcs.pay.otherDay': 'Autre jour',
+  'hcs.pay.amount': 'Montant reçu',
+  'hcs.pay.inBalance': 'Votre solde du {date} ({amount}) compte déjà ce {income} ?',
+  'hcs.pay.inBalanceLabel': 'Déjà compté dans le solde',
+  'hcs.pay.notInBalance': 'Non',
+  'hcs.pay.with': 'Payé avec lui',
+  'hcs.pay.withHint': 'Décochez ce qui n’est pas encore parti : ce sera toujours à payer.',
+  'hcs.pay.save': 'Confirmer',
+  'hcs.pay.errorAmount': 'Saisissez un montant supérieur à zéro.',
+  'hcs.pay.errorSave': 'L’enregistrement a échoué. Rien n’a été modifié.',
 
   // Everything behind the headline, one operation per line
   'hcs.today.title': 'Le détail jusqu’au prochain revenu',
@@ -103,6 +135,8 @@ export const homeCheckpointSimulateFr = {
   'hcs.pending.intro':
     'Ces opérations étaient prévues ces derniers jours. Regardez si votre banque les a comptées.',
   'hcs.pending.due': 'Date prévue : {date}',
+  'hcs.pending.between': 'Attendu entre le {from} et le {to}',
+  'hcs.pending.withPay': 'Payé avec le {income}',
   'hcs.pending.dueToday': 'Date prévue : aujourd’hui, {date}',
   'hcs.pending.dueYesterday': 'Date prévue : hier, {date}',
   'hcs.pending.question': '{label} : déjà passé ?',
@@ -153,6 +187,7 @@ export const homeCheckpointSimulateFr = {
   'hcs.sim.no': 'Non',
   'hcs.sim.left.current':
     'Il vous resterait {amount} jusqu’au {income} du {date}, soit {perDay} par jour au lieu de {before}.',
+  'hcs.sim.left.currentLate': 'Il vous resterait {amount} en attendant le {income}.',
   'hcs.sim.left.currentNoPay': 'Il vous resterait {amount} pour les 12 prochains mois.',
   'hcs.sim.left.month': 'Il vous resterait {amount} pour vivre en {month}, au lieu de {before}.',
   'hcs.sim.left.fromMonth':
@@ -164,6 +199,8 @@ export const homeCheckpointSimulateFr = {
   'hcs.sim.left.thenOne': 'Puis {amount} le mois suivant au lieu de {before}.',
   'hcs.sim.missing.current':
     'Même sans rien dépenser d’autre, il manquerait {amount} avant le {income} du {date}.',
+  'hcs.sim.missing.currentLate':
+    'Même sans rien dépenser d’autre, il manquerait {amount} en attendant le {income}.',
   'hcs.sim.missing.currentNoPay':
     'Même sans rien dépenser d’autre, il manquerait {amount} dans les 12 prochains mois.',
   'hcs.sim.missing.every': 'Même sans rien dépenser d’autre, il manquerait {amount} chaque mois.',

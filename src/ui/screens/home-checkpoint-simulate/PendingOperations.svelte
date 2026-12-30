@@ -1,5 +1,11 @@
 <script lang="ts">
-  import { addDays, awaitedOperations, type Day } from '../../../engine';
+  import {
+    addDays,
+    awaitedOperations,
+    earliestDate,
+    type AwaitedOperation,
+    type Day,
+  } from '../../../engine';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
@@ -14,6 +20,7 @@
     pendingFromQuery,
     pendingToQuery,
   } from './checkpoint-model';
+  import { incomeWordKey } from './income';
   import FlowHeader from './FlowHeader.svelte';
   import { livingView } from './living-model';
   import LivingHero from './LivingHero.svelte';
@@ -39,12 +46,21 @@
     pendingFromQuery(awaited, query.pending) ??
     (editing ?? data?.checkpoints.find((c) => c.date === date))?.pending ??
     [];
-  let answers = $state<('yes' | 'no')[]>(
-    awaited.map((a) =>
-      known.some((k) => k.itemId === a.itemId && k.date === a.date) ? 'no' : 'yes',
-    ),
-  );
-  const missing = $derived(awaited.filter((_, i) => answers[i] === 'no'));
+  const isMissing = (a: AwaitedOperation) =>
+    known.some((k) => k.itemId === a.itemId && k.date === a.date);
+  /** An income without a fixed day is there only when it is said to be; what is paid with it then follows. */
+  const firstAnswer = (a: AwaitedOperation): 'yes' | 'no' => {
+    if (query.pending === undefined && (a.unconfirmed || a.waiting)) return 'no';
+    const pay = awaited.find((x) => x.itemId === a.payWith);
+    if (pay && (query.pending === undefined || isMissing(pay))) return 'yes';
+    return isMissing(a) ? 'no' : 'yes';
+  };
+  let answers = $state<('yes' | 'no')[]>(awaited.map(firstAnswer));
+  /** What is paid with an income that is not there is not there either: nothing to ask. */
+  const follows = (a: AwaitedOperation) =>
+    a.payWith !== undefined &&
+    answers[awaited.findIndex((x) => x.unconfirmed && x.itemId === a.payWith)] === 'no';
+  const missing = $derived(awaited.filter((a, i) => answers[i] === 'no' || follows(a)));
   const pending = $derived(missing.map((m) => ({ itemId: m.itemId, date: m.date })));
   const entry = $derived(
     amount === undefined || date === undefined
@@ -83,7 +99,16 @@
     if (awaited.length === 0) router.replace('/checkpoint');
   });
 
-  function dueText(due: Day): string {
+  function dueText(a: AwaitedOperation): string {
+    const due: Day = a.date;
+    const income = data?.incomes.find((x) => x.id === (a.payWith ?? a.itemId));
+    if (a.payWith && income)
+      return t('hcs.pending.withPay', { income: t(incomeWordKey(income.type)) });
+    if (a.unconfirmed && income)
+      return t('hcs.pending.between', {
+        from: formatDay(earliestDate(income, due)),
+        to: formatDay(due),
+      });
     const key =
       due === app.today
         ? 'hcs.pending.dueToday'
@@ -130,21 +155,23 @@
   <p class="intro">{t('hcs.pending.intro')}</p>
 
   {#each awaited as a, i (`${a.itemId}|${a.date}`)}
-    <Card radius={20} padding="0.75rem 0.875rem" element="section">
-      <div class="line">
-        <h2>{a.label}</h2>
-        <span>{money(a.amount)}</span>
-      </div>
-      <p class="due">{dueText(a.date)}</p>
-      <Segmented
-        label={t('hcs.pending.question', { label: a.label })}
-        options={[
-          { value: 'yes', label: t('hcs.pending.yes') },
-          { value: 'no', label: t('hcs.pending.no') },
-        ]}
-        bind:value={() => answers[i] ?? 'yes', (v) => (answers[i] = v)}
-      />
-    </Card>
+    {#if !follows(a)}
+      <Card radius={20} padding="0.75rem 0.875rem" element="section">
+        <div class="line">
+          <h2>{a.label}</h2>
+          <span>{money(a.amount)}</span>
+        </div>
+        <p class="due">{dueText(a)}</p>
+        <Segmented
+          label={t('hcs.pending.question', { label: a.label })}
+          options={[
+            { value: 'yes', label: t('hcs.pending.yes') },
+            { value: 'no', label: t('hcs.pending.no') },
+          ]}
+          bind:value={() => answers[i] ?? 'yes', (v) => (answers[i] = v)}
+        />
+      </Card>
+    {/if}
   {/each}
 
   {#if living}

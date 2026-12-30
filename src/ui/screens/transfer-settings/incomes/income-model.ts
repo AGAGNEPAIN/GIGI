@@ -4,7 +4,7 @@ import {
   dayOfMonthOf,
   median,
   monthOf,
-  occurrencesBetween,
+  occurrencesOf,
   periodEnd,
   periodOf,
   periodStart,
@@ -79,9 +79,10 @@ export function incomeAmountAlert(
 // ---------------------------------------------------------------------------------------------------------------
 
 export type Cadence =
-  | { kind: 'monthly'; day: number }
-  | { kind: 'quarterly'; day: number }
-  | { kind: 'every'; n: number; day: number }
+  // `earliest`: no fixed day, `day` is then the latest one.
+  | { kind: 'monthly'; day: number; earliest?: number }
+  | { kind: 'quarterly'; day: number; earliest?: number }
+  | { kind: 'every'; n: number; day: number; earliest?: number }
   | { kind: 'yearly'; month: number; day: number }
   | { kind: 'once'; date: Day };
 
@@ -105,17 +106,18 @@ export interface IncomeList {
 
 export function cadenceOf(income: Income): Cadence {
   const day = income.dayOfMonth ?? dayOfMonthOf(income.start);
+  const range = income.earliestDay === undefined ? {} : { earliest: income.earliestDay };
   switch (income.periodicity) {
     case 'one-off':
       return { kind: 'once', date: income.start };
     case 'quarterly':
-      return { kind: 'quarterly', day };
+      return { kind: 'quarterly', day, ...range };
     case 'every-n-months':
-      return { kind: 'every', n: income.n ?? 1, day };
+      return { kind: 'every', n: income.n ?? 1, day, ...range };
     case 'yearly':
       return { kind: 'yearly', month: Number(income.start.slice(5, 7)), day };
     default:
-      return { kind: 'monthly', day };
+      return { kind: 'monthly', day, ...range };
   }
 }
 
@@ -123,7 +125,7 @@ export function cadenceOf(income: Income): Cadence {
 export function incomeList(data: BudgetData, today: Day): IncomeList {
   const p = data.budget.periodStartDay;
   const month = periodOf(today, p);
-  const occurrences = occurrencesBetween(data, periodStart(month, p), periodEnd(month, p)).filter(
+  const occurrences = occurrencesOf(data, periodStart(month, p), periodEnd(month, p)).filter(
     (o) => o.nature === 'income',
   );
   const oneOff = new Set(data.incomes.filter((r) => r.periodicity === 'one-off').map((r) => r.id));
@@ -163,10 +165,18 @@ export interface IncomeFormValues {
   amount: number | undefined;
   periodicity: IncomePeriodicity;
   n?: number;
+  /** The usual day, or the latest one with `earliestDay`. */
   day: number;
+  /** Set when the income has no fixed day. */
+  earliestDay?: number;
   start: Day;
   end?: Day;
 }
+
+/** The days proposed when an income turns out not to have a fixed one: a few days before the day it had. */
+export const EARLIER_BY = 4;
+export const proposedEarliest = (day: number): number =>
+  day > EARLIER_BY ? day - EARLIER_BY : day - EARLIER_BY + 31;
 
 /** Values of a new income (no amount: the user must type one) or of an existing one. */
 export function incomeFormValues(income: Income | undefined, today: Day): IncomeFormValues {
@@ -186,6 +196,7 @@ export function incomeFormValues(income: Income | undefined, today: Day): Income
     periodicity: income.periodicity as IncomePeriodicity,
     n: income.n,
     day: income.dayOfMonth ?? dayOfMonthOf(income.start),
+    earliestDay: income.earliestDay,
     start: income.start,
     end: income.end,
   };
@@ -245,6 +256,7 @@ export function buildIncome(
     periodicity: form.periodicity,
     ...(form.periodicity === 'every-n-months' ? { n: form.n ?? 1 } : {}),
     ...(oneOff ? {} : { dayOfMonth: form.day }),
+    ...(oneOff || form.earliestDay === undefined ? {} : { earliestDay: form.earliestDay }),
     start: form.start,
     ...(form.end !== undefined && !oneOff ? { end: form.end } : {}),
   };

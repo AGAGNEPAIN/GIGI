@@ -191,7 +191,7 @@ describe('messages', () => {
     const used = new Set<string>();
     for (const m of source.matchAll(/'((?:hcs|common|nav)\.[A-Za-z0-9.]+)'/g)) used.add(m[1]!);
     // tp('hcs.ago', n) reads hcs.ago.one / hcs.ago.other.
-    for (const k of ['hcs.ago', 'hcs.living.days']) {
+    for (const k of ['hcs.ago', 'hcs.living.days', 'hcs.home.pay.late']) {
       used.delete(k);
       used.add(`${k}.one`).add(`${k}.other`);
     }

@@ -118,7 +118,7 @@ describe('"Les mois suivants"', () => {
 });
 
 describe('"À venir"', () => {
-  const next = (d: BudgetData, today: string) => upcoming(livingNow(d, today)!);
+  const next = (d: BudgetData, today: string) => upcoming(d, livingNow(d, today)!);
 
   it('lists what is still to come, from today on, not what is already past', () => {
     const v = next(fictionalBudget(), '2026-12-12');
@@ -159,9 +159,9 @@ describe('"À venir"', () => {
     expect(now.left).toBeGreaterThan(later.left);
     // On the 11th the lowest point is before the help: what follows changes nothing, yet it is still to come.
     expect(later.later.map((o) => o.itemId)).toContain('help');
-    expect(upcoming(later).next[0]!.date).toBe('2026-12-12');
+    expect(upcoming(data, later).next[0]!.date).toBe('2026-12-12');
     const all = [...later.operations, ...later.later].filter((o) => o.date >= '2026-12-11');
-    const v = upcoming(later);
+    const v = upcoming(data, later);
     expect(v.next.length + v.others.count).toBe(all.length);
   });
 });

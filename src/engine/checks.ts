@@ -101,7 +101,7 @@ export function checkBudget(d: BudgetData): Check[] {
 
   const p = d.budget.periodStartDay;
   const base = d.incomes.find((r) => r.type === 'base' && r.dayOfMonth !== undefined);
-  if (p > 1 && base && base.dayOfMonth !== p)
+  if (p > 1 && base && base.earliestDay === undefined && base.dayOfMonth !== p)
     out.push({ code: 'salary-day-outside-period', salaryDay: base.dayOfMonth, periodStartDay: p });
 
   // An amount far above its category peers (an annual amount typed in a monthly item).

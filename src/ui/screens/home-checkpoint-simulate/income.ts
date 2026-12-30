@@ -1,20 +1,36 @@
-import { occurrencesBetween, type BudgetData, type Day, type Income } from '../../../engine';
+import {
+  asOf,
+  occurrencesBetween,
+  varies,
+  type BudgetData,
+  type Day,
+  type Income,
+} from '../../../engine';
 
 export interface IncomeInfo {
   date: Day;
   label: string;
   type: Income['type'];
+  /** It has no fixed day: `date` is the latest usual one. */
+  varies?: boolean;
   /** Minor units, positive. */
   amount: number;
 }
 
 function toInfo(d: BudgetData, itemId: string, date: Day, amount: number): IncomeInfo {
   const income = d.incomes.find((i) => i.id === itemId);
-  return { date, label: income?.label ?? itemId, type: income?.type ?? 'base', amount };
+  return {
+    date,
+    label: income?.label ?? itemId,
+    type: income?.type ?? 'base',
+    amount,
+    ...(income && varies(income) ? { varies: true } : {}),
+  };
 }
 
-/** The income that arrives on `day` (the largest one when several do), if any. */
-export function incomeOn(d: BudgetData, day: Day): IncomeInfo | undefined {
+/** The income that arrives on `day` (the largest one when several do), if any; as seen from `today` when it is given. */
+export function incomeOn(data: BudgetData, day: Day, today?: Day): IncomeInfo | undefined {
+  const d = today === undefined ? data : asOf(data, today);
   const found = occurrencesBetween(d, day, day)
     .filter((o) => o.nature === 'income')
     .sort((a, b) => b.amount - a.amount)[0];

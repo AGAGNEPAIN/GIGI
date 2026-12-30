@@ -1,10 +1,12 @@
 import {
   assessBalance,
+  awaitedOperations,
   type BalanceAssessment,
   type BudgetData,
   type Checkpoint,
   type Day,
   type PendingOperation,
+  withArrivals,
 } from '../../../engine';
 import { applyKey, entryToMinorUnits, type EntryKey } from '../../amount-entry';
 
@@ -88,7 +90,7 @@ export function assessEntry(
   date: Day,
   amount: number,
   editingId?: string,
-  pending: PendingOperation[] = [],
+  pending?: PendingOperation[],
 ): BalanceAssessment {
   return assessBalance(without(d, editingId), date, amount, pending);
 }
@@ -139,16 +141,24 @@ export function pendingFromQuery(
 /**
  * Adds a checkpoint, or replaces the one with the same id (editing). A balance on a day that already has one
  * replaces it: one balance per day. The operations missing from the balance are kept when nothing is said about them
- * (`pending` absent) and its date is the same.
+ * (`pending` absent) and its date is the same. For a new latest balance, an income without a fixed day that nobody said
+ * had arrived is then missing from it. An income that is said to be there has arrived.
  */
 export function applyCheckpoint(d: BudgetData, cp: BalanceEntry): { data: BudgetData; id: string } {
   const id = cp.id ?? nextCheckpointId(d);
-  const pending =
-    cp.pending ?? d.checkpoints.find((c) => c.id === cp.id && c.date === cp.date)?.pending ?? [];
+  const same = d.checkpoints.find((c) => c.id === cp.id && c.date === cp.date);
+  const isLatest = !d.checkpoints.some((c) => c.date > cp.date && c.id !== id);
+  const unsaid = () =>
+    same || !isLatest
+      ? []
+      : awaitedOperations(d, cp.date, cp.id)
+          .filter((o) => o.unconfirmed || o.payWith || o.waiting)
+          .map(({ itemId, date }) => ({ itemId, date }));
+  const pending = cp.pending ?? same?.pending ?? unsaid();
   const kept = d.checkpoints.filter((c) => c.id !== id && c.date !== cp.date);
   return {
     data: {
-      ...d,
+      ...withArrivals(d, cp.date, cp.pending, cp.id),
       checkpoints: [
         ...kept,
         {
