@@ -49,7 +49,7 @@ Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas d'est
 - **Postes et récurrences** : charges fixes ou ponctuelles, et épargne avec objectif.
 - **Démarrage rapide** : un parcours court : le solde, les revenus, les charges fixes, et c'est prêt.
 - **Vos données restent chez vous** : stockage local, aucune donnée envoyée par défaut, sauvegarde et restauration en un fichier.
-- **Synchronisation (facultative)** : le même budget sur plusieurs appareils, avec un compte Google. Voir [`docs/SYNC.md`](docs/SYNC.md).
+- **Synchronisation (facultative)** : le même budget sur plusieurs appareils, avec un compte Google (réservée pour le moment à quelques comptes). Voir [`docs/SYNC.md`](docs/SYNC.md).
 - **Import** de votre tableau existant (CSV ou Excel), avec analyse des anomalies avant import.
 - **Verrouillage** par code à 4 chiffres ou biométrie (WebAuthn).
 - **Installable et hors ligne** : une PWA qui fonctionne sans réseau sur Android et iOS.

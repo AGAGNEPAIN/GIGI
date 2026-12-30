@@ -2,6 +2,7 @@
   import { alignMonthStart, startingPay, varyingPay } from '../../../../engine';
   import { formatAmount } from '../../../format';
   import { getApp } from '../../../app/app.svelte';
+  import { PATHS } from '../../../app/paths';
   import { router } from '../../../app/router.svelte';
   import InstallCard from '../../../app/InstallCard.svelte';
   import SyncSheet from '../../../app/SyncSheet.svelte';
@@ -40,7 +41,7 @@
   const data = $derived(app.data);
   const categories = $derived(categoryList(data?.items ?? []).filter((c) => c.key !== '').length);
   $effect(() => {
-    if (app.status === 'ready' && !app.data) router.replace('/start');
+    if (app.status === 'ready' && !app.data) router.replace(PATHS.signIn);
   });
 
   type SheetName =
@@ -132,7 +133,7 @@
     }
     erasing = false;
     close();
-    router.go('/start');
+    router.replace(PATHS.signIn);
   }
 </script>
 
@@ -255,6 +256,7 @@
     <section class="last">
       <Card radius={20} padding="0">
         <ValueRow compact first label={m('settings.redo')} onclick={() => router.go('/start')} />
+        <ValueRow compact label={t('account.privacy')} onclick={() => router.go(PATHS.privacy)} />
         <button
           type="button"
           class="danger"

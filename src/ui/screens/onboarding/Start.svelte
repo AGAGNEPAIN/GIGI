@@ -2,7 +2,8 @@
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
-  import SyncSheet from '../../app/SyncSheet.svelte';
+  import { PATHS } from '../../app/paths';
+  import { getSync } from '../../app/sync.svelte';
   import { Icon, ProgressBar } from '../../components';
   import { formatDay } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
@@ -22,12 +23,7 @@
     return typeof raw === 'string' ? splitStamp(raw) : undefined;
   });
 
-  // A budget found online opens at once. (With a budget already here, this screen is only visited.)
-  let syncing = $state(false);
-  let searching = $state(false);
-  $effect(() => {
-    if (searching && app.hasBudget) router.go('/home');
-  });
+  const sync = getSync();
 
   async function startFromScratch() {
     await session.restart();
@@ -162,28 +158,22 @@
             </span>
           </span>
         </button>
-        {#if !app.hasBudget}
-          <button
-            type="button"
-            class="online"
-            onclick={() => {
-              syncing = true;
-              searching = true;
-            }}
-          >
-            {t('sync.welcome')}
+        {#if !app.hasBudget && !sync.on}
+          <button type="button" class="online" onclick={() => router.go(PATHS.signIn)}>
+            {t('sync.signIn')}
           </button>
         {/if}
       </div>
 
-      <div class="privacy">
-        <span class="pill">
-          <Icon name="lock" size={16} stroke={2.6} />{t('onboarding.welcome.local')}
-        </span>
-        <p class="free">{t('onboarding.welcome.noAccount')}</p>
-      </div>
+      {#if !sync.on}
+        <div class="privacy">
+          <span class="pill">
+            <Icon name="lock" size={16} stroke={2.6} />{t('onboarding.welcome.local')}
+          </span>
+          <p class="free">{t('onboarding.welcome.noAccount')}</p>
+        </div>
+      {/if}
     </div>
-    <SyncSheet open={syncing} onclose={() => (syncing = false)} />
   </ScreenFrame>
 {/if}
 

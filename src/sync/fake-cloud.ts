@@ -23,6 +23,13 @@ export async function createFakeCloud(): Promise<Cloud> {
       return ACCOUNT;
     },
     signOut: async () => localStorage.removeItem(SESSION_KEY),
+    discard: async () => localStorage.removeItem(SESSION_KEY),
+    async deleteAccount() {
+      check();
+      localStorage.removeItem(DOCUMENT_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      return true;
+    },
     remote: () => ({
       async read() {
         check();
@@ -33,10 +40,6 @@ export async function createFakeCloud(): Promise<Cloud> {
         if ((read()?.revision ?? 0) !== expected) return false;
         localStorage.setItem(DOCUMENT_KEY, JSON.stringify(next));
         return true;
-      },
-      async remove() {
-        check();
-        localStorage.removeItem(DOCUMENT_KEY);
       },
     }),
   };

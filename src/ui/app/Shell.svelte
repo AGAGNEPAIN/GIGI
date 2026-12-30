@@ -15,11 +15,11 @@
   // The app locks again when it comes back after being hidden for a while.
   $effect(() => autoLock(app));
 
-  // First launch (no budget) goes to the welcome screen; a stored budget goes home.
+  // First launch (no budget) goes to the sign-in screen, a draft to where it can be resumed, a stored budget home.
   $effect(() => {
     if (app.status !== 'ready' || app.locked) return;
     if (router.path === '/' || router.path === '')
-      router.replace(app.hasBudget ? PATHS.home : PATHS.welcome);
+      router.replace(app.hasBudget ? PATHS.home : app.draft ? PATHS.welcome : PATHS.signIn);
   });
 </script>
 

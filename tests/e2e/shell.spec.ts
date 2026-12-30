@@ -1,10 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-test('first launch with no budget lands on the welcome screen (placeholder until built)', async ({
-  page,
-}) => {
+test('first launch with no budget lands on the sign-in screen', async ({ page }) => {
   await page.goto('/?seed=none');
-  await expect(page).toHaveURL(/#\/start$/);
+  await expect(page).toHaveURL(/#\/signin$/);
   await expect(page.locator('[data-screen]')).toBeVisible();
 });
 

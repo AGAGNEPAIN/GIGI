@@ -2,6 +2,7 @@ import type { Component } from 'svelte';
 import Placeholder from './Placeholder.svelte';
 import { registerParamsResolver } from './router.svelte';
 import { FLOW_MAP } from './flow-map';
+import { accountRoutes } from '../screens/account';
 import { lockRoutes } from '../screens/lock';
 import { onboardingRoutes } from '../screens/onboarding';
 import { transferSettingsRoutes } from '../screens/transfer-settings';
@@ -18,6 +19,7 @@ export interface RouteDef {
 
 /** Every route, in one list. Each screen group exports its own list from its folder. */
 const groups: RouteDef[] = [
+  ...accountRoutes,
   ...onboardingRoutes,
   ...lockRoutes,
   ...transferSettingsRoutes,

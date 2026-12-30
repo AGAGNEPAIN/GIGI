@@ -24,7 +24,7 @@
   let { screen, tab, state, gap = 0.75, top = 1.375, children, footer }: Props = $props();
 
   /** The screens where nobody is in the middle of something: they may invite to install the app. */
-  const INVITING = ['Welcome', 'Home', 'Table', 'Simulate'];
+  const INVITING = ['SignIn', 'Welcome', 'Home', 'Table', 'Simulate'];
   const currentTab = $derived(SCREEN_TABS[screen] ?? tab);
   const tabs = $derived([
     { id: 'home' as const, label: t('nav.home'), icon: 'home' as const },

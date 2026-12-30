@@ -47,6 +47,8 @@ async function advanceToReview(page: Page) {
 test.describe('a complete first run', () => {
   test('from the first screen to a saved budget', async ({ page }) => {
     await open(page, 'none', '/', '&storage=local');
+    await expect(page).toHaveURL(/#\/signin$/);
+    await page.getByRole('button', { name: 'Continuer sans compte' }).click();
     await expect(page).toHaveURL(/#\/start$/);
     await page.getByRole('button', { name: /Commencer de zéro/ }).click();
 

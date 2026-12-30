@@ -113,7 +113,7 @@ Une fois installée, la carte « Installer l'appli » disparaît (l'appli tourne
 
 - Vider « les données du site » dans le navigateur ou désinstaller l'appli **efface le budget**. La sauvegarde exportée, ou la copie en ligne si la synchronisation est active, sont les seules copies qui survivent.
 - Pas de synchronisation entre appareils par défaut : elle s'active dans Réglages (voir [`SYNC.md`](SYNC.md)).
-- Aucune permission n'est nécessaire hors ligne : tant que la synchronisation est désactivée, l'appli n'émet aucune requête réseau, hormis le chargement de ses propres fichiers et la vérification de nouvelle version.
+- Aucune permission n'est nécessaire hors ligne : tant que la synchronisation est désactivée, l'appli n'émet aucune requête réseau, hormis le composant de connexion Google (écran de connexion et volet Synchronisation), le chargement de ses propres fichiers et la vérification de nouvelle version.
 
 ## 6. Régénérer les icônes
 

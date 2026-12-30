@@ -98,11 +98,12 @@ test('first use, backup, deletion, restore and offline reload', async ({ page, c
       foreign.push(r.url());
   });
   await page.goto(START);
-  await expect(page).toHaveURL(/#\/start$/);
+  await expect(page).toHaveURL(/#\/signin$/);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await expectNoAxeViolation(page);
 
+  await page.getByRole('button', { name: 'Continuer sans compte' }).click();
   await onboard(page);
   const home = screenOf(page, 'Home');
   await expect(home).toBeVisible();
@@ -141,14 +142,15 @@ test('first use, backup, deletion, restore and offline reload', async ({ page, c
   // Delete everything: back to the start, nothing left.
   await page.getByRole('button', { name: 'Supprimer toutes mes données' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Tout supprimer' }).click();
-  await expect(page).toHaveURL(/#\/start$/);
+  await expect(page).toHaveURL(/#\/signin$/);
   expect(await page.evaluate(() => localStorage.getItem('gigi:data:budget'))).toBeNull();
   await page.reload();
-  await expect(page).toHaveURL(/#\/start$/);
-  await expect(screenOf(page, 'Welcome')).toBeVisible();
+  await expect(page).toHaveURL(/#\/signin$/);
+  await expect(screenOf(page, 'SignIn')).toBeVisible();
   await expectNoAxeViolation(page);
 
   // Restore from the file that was downloaded.
+  await page.getByRole('button', { name: 'Continuer sans compte' }).click();
   await page.getByRole('button', { name: /Restaurer/ }).click();
   await expect(screenOf(page, 'RestoreFile')).toBeVisible();
   await expectNoAxeViolation(page);

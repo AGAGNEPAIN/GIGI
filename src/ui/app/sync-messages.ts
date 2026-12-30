@@ -18,7 +18,8 @@ export const syncFr: Record<string, string> = {
   'sync.signIn': 'Se connecter avec Google',
   'sync.signIn.wait': 'Un instant…',
   'sync.problem.offline': 'Pas de réseau. Réessayez une fois connecté à Internet.',
-  'sync.problem.denied': 'Ce compte n’a pas accès à la synchronisation. Rien n’a été envoyé.',
+  'sync.problem.denied':
+    'La synchronisation est réservée à quelques comptes pour le moment, et celui-ci n’en fait pas partie. Votre budget n’a pas été envoyé. Vous pouvez utiliser GIGI sans compte.',
   'sync.problem.blocked':
     'Votre navigateur a bloqué la fenêtre de connexion. Autorisez-la, puis réessayez.',
   'sync.problem.other': 'La connexion a échoué. Réessayez.',
@@ -35,12 +36,15 @@ export const syncFr: Record<string, string> = {
     'La copie en ligne vient d’une version plus récente de GIGI. Mettez l’appli à jour sur cet appareil.',
   'sync.explain.error': 'L’échange a échoué. Votre budget est toujours sur cet appareil.',
   'sync.now': 'Synchroniser maintenant',
-  'sync.stop': 'Arrêter sur cet appareil',
-  'sync.delete': 'Supprimer la copie en ligne',
+  'sync.signOut': 'Se déconnecter',
+  'sync.signOut.body':
+    'Votre budget et les réglages seront retirés de cet appareil, code de verrouillage compris. Votre budget reste en ligne : reconnectez-vous pour le retrouver.',
+  'sync.signOut.failed':
+    'La copie en ligne n’a pas pu être mise à jour : rien n’a été retiré. Réessayez avec du réseau.',
+  'sync.delete': 'Supprimer mon compte',
   'sync.delete.body':
-    'La copie en ligne sera effacée et la synchronisation s’arrêtera. Votre budget reste sur vos appareils.',
-  'sync.delete.confirm': 'Supprimer la copie',
-  'sync.delete.failed': 'La copie en ligne n’a pas pu être supprimée.',
+    'Votre compte GIGI et la copie en ligne seront effacés pour toujours. Le budget de cet appareil reste ici. Votre compte Google n’est pas touché, mais il peut vous être redemandé.',
+  'sync.delete.failed': 'La suppression n’a pas abouti. Réessayez avec du réseau.',
 
   'sync.conflict.explain':
     'Cet appareil et la copie en ligne contiennent deux budgets différents. Lequel garder ? L’autre sera remplacé.',
@@ -58,6 +62,4 @@ export const syncFr: Record<string, string> = {
   'sync.notice.signed-out.action': 'Reprendre',
   'sync.notice.newer-version': 'La synchronisation attend une mise à jour.',
   'sync.notice.newer-version.action': 'Voir',
-
-  'sync.welcome': 'Retrouver mon budget en ligne',
 };
