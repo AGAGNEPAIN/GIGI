@@ -11,6 +11,7 @@
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { Button, Icon, Segmented } from '../../components';
+  import GapSheet from './GapSheet.svelte';
   import MonthList from './MonthList.svelte';
   import OpeningSheet from './OpeningSheet.svelte';
   import TableGrid from './TableGrid.svelte';
@@ -98,6 +99,7 @@
   const currency = $derived(app.data?.budget.currency);
   /** The opening balance being edited. */
   let editing = $state<OpeningCell>();
+  let explaining = $state(false);
 
   /** Shows another month; the address keeps it (`?from=`) so that it can be linked. */
   function goTo(target: Month) {
@@ -155,7 +157,13 @@
       </div>
     {/if}
     {#if wide.current}
-      <TableGrid {view} {currency} onopen={openAmount} onedit={(cell) => (editing = cell)} />
+      <TableGrid
+        {view}
+        {currency}
+        onopen={openAmount}
+        onedit={(cell) => (editing = cell)}
+        onexplain={() => (explaining = true)}
+      />
       <div class="nav" role="group" aria-label={mt('table.nav.label')}>
         <button
           type="button"
@@ -191,6 +199,7 @@
         onmonth={goTo}
         onopen={openAmount}
         onedit={(cell) => (editing = cell)}
+        onexplain={() => (explaining = true)}
       />
     {/if}
     {#if hasTypedAhead}
@@ -221,6 +230,13 @@
         </Button>
       </div>
     {/if}
+    <GapSheet
+      open={explaining}
+      {view}
+      {currency}
+      onclose={() => (explaining = false)}
+      onbalance={() => open('/checkpoint')}
+    />
     <OpeningSheet cell={editing} onclose={() => (editing = undefined)} />
   {/if}
 </ScreenFrame>

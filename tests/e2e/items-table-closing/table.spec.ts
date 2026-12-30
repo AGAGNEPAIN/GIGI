@@ -255,7 +255,7 @@ test('the opening balance of the current month can be typed, changed and removed
     .getByRole('cell')
     .first();
   await expect(rest).toHaveText(before);
-  const gap = page.getByRole('row', { name: /Écart avec votre vrai solde/ });
+  const gap = page.getByRole('row', { name: /Argent non expliqué|Dépenses du quotidien/ });
   await expect(gap.getByRole('cell').first()).toContainText(/\d+,\d\d\s€/);
 
   // Negative, with the switch.

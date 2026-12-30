@@ -32,8 +32,11 @@
     /** Opens the form behind an amount. */
     onopen: (target: string) => void;
     onedit: (cell: OpeningCell) => void;
+    /** Says what the line of the day-to-day spending is. */
+    onexplain: () => void;
   }
-  let { view, currency, currentMonth, bounds, onmonth, onopen, onedit }: Props = $props();
+  let { view, currency, currentMonth, bounds, onmonth, onopen, onedit, onexplain }: Props =
+    $props();
 
   const locale = 'fr-FR';
   const negativeWord = $derived(t('common.negativeWord'));
@@ -185,13 +188,28 @@
     </div>
   {/if}
   {#each adjustments as line (line.key)}
-    <div class="opening adjustment" data-testid="month-{line.key}">
+    {#snippet content()}
       <span class="what">
         <span class="name">{mt(`table.${line.key}`)}</span>
-        <span class="sub">{line.sub}</span>
+        <span class="sub">
+          {line.sub}
+          {#if line.explained}· <b>{mt('table.gap.explain')}</b>{/if}
+        </span>
       </span>
       <span class="value"><TableAmount units={line.value} {currency} {negativeWord} /></span>
-    </div>
+    {/snippet}
+    {#if line.explained}
+      <button
+        type="button"
+        class="row adjustment"
+        data-testid="month-{line.key}"
+        onclick={onexplain}
+      >
+        {@render content()}
+      </button>
+    {:else}
+      <div class="opening adjustment" data-testid="month-{line.key}">{@render content()}</div>
+    {/if}
   {/each}
   <div class="rest" class:neg={left < 0} data-testid="month-left">
     <span>{mt('table.left')}</span>
@@ -418,7 +436,12 @@
     font-weight: 700;
   }
   .adjustment {
-    border-top-width: 1px;
+    min-height: 3.5rem;
+    border-top: 1px solid var(--separator);
+  }
+  .sub b {
+    font-weight: 700;
+    color: var(--violet-text);
   }
   .rest {
     min-height: 3.5rem;
