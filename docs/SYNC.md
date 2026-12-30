@@ -21,6 +21,24 @@ L'appli s'ouvre sur « Se connecter avec Google » ; « Continuer sans compte »
 
 Chaque compte n'accède qu'à son propre budget, et seuls les comptes d'une liste sont admis (`firebase/firestore.rules`). Leurs adresses ne sont pas dans le dépôt. Les identifiants du projet dans `src/sync/firebase.ts` sont publics par nature et ne donnent aucun accès.
 
+## App Check
+
+Chaque demande porte une preuve qu'elle vient de l'appli, obtenue avec reCAPTCHA Enterprise et valable un jour. La clé, publique, n'accepte que l'adresse du site. Si reCAPTCHA ne répond pas, la demande part quand même : Firestore ne l'accepte alors que tant que le blocage n'est pas activé.
+
+En local, `npm run dev` utilise un jeton secret, `VITE_APPCHECK_DEBUG_TOKEN` dans `.env.local`. Il n'entre dans aucun build. Pour en créer un :
+
+```bash
+npx firebase-tools appcheck:debugtokens:create --app <appId> --no-save-local
+```
+
+Le blocage des demandes sans preuve s'active à part, après avoir vérifié dans Firebase > App Check que celles de l'appli sont bien reconnues :
+
+```bash
+npx firebase-tools appcheck:services:set firestore enforced
+```
+
+App Check ne remplace pas les règles d'accès, et ne protège que les demandes de l'appli à Firebase.
+
 ## Déployer les règles et la connexion
 
 ```bash

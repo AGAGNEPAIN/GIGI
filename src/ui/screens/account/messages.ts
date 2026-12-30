@@ -3,12 +3,13 @@ export const accountFr: Record<string, string> = {
     'Connectez-vous : votre budget est enregistré en ligne et vous suit sur tous vos appareils.',
   'account.signIn.without': 'Continuer sans compte',
   'account.signIn.withoutNote': 'Votre budget restera uniquement sur cet appareil.',
+  'account.signIn.robots': 'Écran protégé par reCAPTCHA de Google.',
   'account.privacy': 'Confidentialité',
 
   'account.privacy.title': 'Vos données',
   'account.privacy.without.title': 'Sans compte',
   'account.privacy.without.body':
-    'Votre budget reste sur cet appareil : GIGI ne l’envoie nulle part et ne mesure pas votre utilisation. Seul l’écran de connexion charge un composant de Google, qui reçoit alors votre adresse IP.',
+    'Votre budget reste sur cet appareil : GIGI ne l’envoie nulle part et ne mesure pas votre utilisation. Seul l’écran de connexion charge des composants de Google, dont reCAPTCHA (voir plus bas).',
   'account.privacy.with.title': 'Avec un compte Google',
   'account.privacy.with.budget':
     'Votre budget (revenus, postes, soldes, mois clôturés) est enregistré dans la base Firestore de Google, à Paris. Les réglages de l’appareil et votre code de verrouillage ne sont pas envoyés.',
@@ -16,6 +17,11 @@ export const accountFr: Record<string, string> = {
     'La connexion passe par Firebase Authentication, un service de Google. Il traite aux États-Unis votre adresse e-mail, votre nom, votre photo de profil, votre adresse IP et le type de votre navigateur. GIGI n’affiche que votre adresse e-mail.',
   'account.privacy.with.why':
     'Ces données servent uniquement à vous connecter et à synchroniser votre budget, avec votre accord. Elles ne sont ni vendues, ni utilisées pour la publicité.',
+  'account.privacy.robots.title': 'Protection contre les robots',
+  'account.privacy.robots.body':
+    'L’écran de connexion et la synchronisation sont protégés par reCAPTCHA, un service de Google. Il reçoit votre adresse IP et des informations sur votre navigateur et son utilisation, pour vérifier que les demandes viennent bien de l’appli. Les règles de confidentialité et les conditions d’utilisation de Google s’appliquent.',
+  'account.privacy.robots.policy': 'Règles de confidentialité de Google',
+  'account.privacy.robots.terms': 'Conditions d’utilisation de Google',
   'account.privacy.who.title': 'Qui peut les voir',
   'account.privacy.who.body':
     'Les autres utilisateurs ne voient jamais votre budget. En revanche, il n’est pas chiffré de bout en bout : la personne qui gère GIGI peut techniquement y accéder, ainsi que Google en tant qu’hébergeur.',

@@ -8,12 +8,22 @@
 
   const app = getApp();
   const CONTACT = 'https://github.com/AGAGNEPAIN/GIGI/issues';
-  const sections = [
+  const POLICY = 'https://policies.google.com/privacy';
+  const TERMS = 'https://policies.google.com/terms';
+  const sections: { title: string; texts: string[]; links?: [text: string, href: string][] }[] = [
     { title: 'without.title', texts: ['without.body'] },
     { title: 'with.title', texts: ['with.budget', 'with.identity', 'with.why'] },
+    {
+      title: 'robots.title',
+      texts: ['robots.body'],
+      links: [
+        ['robots.policy', POLICY],
+        ['robots.terms', TERMS],
+      ],
+    },
     { title: 'who.title', texts: ['who.body'] },
     { title: 'howLong.title', texts: ['howLong.body'] },
-    { title: 'rights.title', texts: ['rights.body'], contact: true },
+    { title: 'rights.title', texts: ['rights.body'], links: [['contact', CONTACT]] },
     { title: 'site.title', texts: ['site.body'] },
   ];
 </script>
@@ -28,9 +38,9 @@
     <section>
       <h2>{t(`account.privacy.${section.title}`)}</h2>
       {#each section.texts as text (text)}<p>{t(`account.privacy.${text}`)}</p>{/each}
-      {#if section.contact}
-        <a href={CONTACT} target="_blank" rel="noreferrer">{t('account.privacy.contact')}</a>
-      {/if}
+      {#each section.links ?? [] as [text, href] (text)}
+        <a {href} target="_blank" rel="noreferrer">{t(`account.privacy.${text}`)}</a>
+      {/each}
     </section>
   {/each}
 </ScreenFrame>

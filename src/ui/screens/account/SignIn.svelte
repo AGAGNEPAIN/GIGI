@@ -75,6 +75,7 @@
         </Button>
         <p class="note">{t('account.signIn.withoutNote')}</p>
       {/if}
+      <p class="note">{t('account.signIn.robots')}</p>
       <Button variant="link" onclick={() => router.go(PATHS.privacy)}>
         {t('account.privacy')}
       </Button>

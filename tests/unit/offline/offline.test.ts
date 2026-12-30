@@ -320,10 +320,11 @@ describe('the app makes no network call', () => {
     expect(offenders).toEqual([]);
   });
   it('points to no remote address (fonts and the rest are bundled)', () => {
-    // The contact link of the privacy page: a page the user may open, never one the app calls.
-    const CONTACT = 'https://github.com/AGAGNEPAIN/GIGI/issues';
+    // The links of the privacy page: pages the user may open, never ones the app calls.
+    const LINKS =
+      /'https:\/\/(github\.com\/AGAGNEPAIN\/GIGI\/issues|policies\.google\.com\/(privacy|terms))'/g;
     const offenders = sources.filter((f) =>
-      /https?:\/\/(?!www\.w3\.org)/.test(readFileSync(f, 'utf8').replace(CONTACT, '')),
+      /https?:\/\/(?!www\.w3\.org)/.test(readFileSync(f, 'utf8').replace(LINKS, '')),
     );
     expect(offenders).toEqual([]);
   });
