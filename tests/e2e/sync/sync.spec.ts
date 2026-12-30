@@ -75,18 +75,64 @@ test.describe('sync', () => {
     expect(await online(page)).toEqual({ revision: 3, minBalance: 45600 });
   });
 
-  test('a new device finds the budget from the welcome screen', async ({ page }) => {
-    await switchOn(page);
-    await page.evaluate(() => {
+  const forgetDevice = (page: Page) =>
+    page.evaluate(() => {
       for (const key of Object.keys(localStorage))
         if (key.startsWith('gigi:')) localStorage.removeItem(key);
     });
-    await open(page, '/start', { seed: 'none' });
-    await page.getByRole('button', { name: 'Retrouver mon budget en ligne' }).click();
-    await sheet(page).getByRole('button', { name: 'Se connecter avec Google' }).click();
+
+  test('a new device: signing in brings the budget straight away', async ({ page }) => {
+    await switchOn(page);
+    await forgetDevice(page);
+    await page.goto('/?seed=none&storage=local#/');
+    await page.reload();
+    await expect(screen(page, 'SignIn')).toBeVisible();
+    await page.getByRole('button', { name: 'Se connecter avec Google' }).click();
     await expect(screen(page, 'Home')).toBeVisible();
     expect(await stored(page, 'budget')).toBeDefined();
   });
+
+  test('an account without a budget goes on to create one', async ({ page }) => {
+    await open(page, '/signin', { seed: 'none' });
+    await page.getByRole('button', { name: 'Se connecter avec Google' }).click();
+    await expect(screen(page, 'Welcome')).toBeVisible();
+    await expect(page.getByText('Vos données restent sur ce téléphone')).toHaveCount(0);
+  });
+
+  test('going on without an account sends nothing; signing in stays one tap away', async ({
+    page,
+  }) => {
+    await open(page, '/signin', { seed: 'none' });
+    await page.getByRole('button', { name: 'Continuer sans compte' }).click();
+    await expect(screen(page, 'Welcome')).toBeVisible();
+    expect(await stored(page, 'sync')).toBeUndefined();
+    await page.getByRole('button', { name: 'Se connecter avec Google' }).click();
+    await expect(screen(page, 'SignIn')).toBeVisible();
+  });
+
+  test('a refused account is told so on the sign-in screen', async ({ page }) => {
+    await open(page, '/signin', { seed: 'none' });
+    await page.evaluate(() => localStorage.setItem('fake-cloud:failure', 'denied'));
+    await page.getByRole('button', { name: 'Se connecter avec Google' }).click();
+    await expect(page.getByRole('alert')).toContainText('réservée à quelques comptes');
+    await expect(page.getByRole('button', { name: 'Continuer sans compte' })).toBeVisible();
+  });
+
+  for (const [path, name] of [
+    ['/signin', 'SignIn'],
+    ['/privacy', 'Privacy'],
+  ] as const)
+    for (const scheme of ['light', 'dark'] as const)
+      test(`${name} is accessible and fits a small phone (${scheme})`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+        await page.setViewportSize({ width: 320, height: 640 });
+        await open(page, path, { seed: 'none' });
+        await expect(screen(page, name)).toBeVisible();
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        ).toBe(true);
+      });
 
   test('without network the change waits, and says so', async ({ page }) => {
     await switchOn(page);
@@ -105,17 +151,45 @@ test.describe('sync', () => {
     await page.evaluate(() => localStorage.setItem('fake-cloud:failure', 'denied'));
     await row(page).click();
     await sheet(page).getByRole('button', { name: 'Se connecter avec Google' }).click();
-    await expect(sheet(page).getByRole('alert')).toContainText('n’a pas accès');
+    await expect(sheet(page).getByRole('alert')).toContainText('réservée à quelques comptes');
     expect(await stored(page, 'sync')).toBeUndefined();
   });
 
-  test('deleting the online copy, or stopping, leaves the budget here', async ({ page }) => {
+  test('deleting the account erases the online copy and leaves the budget here', async ({
+    page,
+  }) => {
     await switchOn(page);
-    await sheet(page).getByRole('button', { name: 'Supprimer la copie en ligne' }).click();
-    await sheet(page).getByRole('button', { name: 'Supprimer la copie', exact: true }).click();
+    await sheet(page).getByRole('button', { name: 'Supprimer mon compte' }).click();
+    await expect(sheet(page)).toContainText('effacés pour toujours');
+    expect(await online(page)).toBeDefined();
+    await sheet(page).getByRole('button', { name: 'Supprimer mon compte' }).click();
     await expect(sheet(page)).toContainText('rien ne quitte cet appareil');
     expect(await online(page)).toBeUndefined();
     expect(await stored(page, 'sync')).toBeUndefined();
     expect(await stored(page, 'budget')).toBeDefined();
+  });
+
+  test('signing out sends the last change, then takes the budget off this device', async ({
+    page,
+  }) => {
+    await switchOn(page);
+    await changeHere(page, 45600);
+    await sheet(page).getByRole('button', { name: 'Se déconnecter' }).click();
+    await sheet(page).getByRole('button', { name: 'Se déconnecter' }).click();
+    await expect(screen(page, 'SignIn')).toBeVisible();
+    expect(await online(page)).toEqual({ revision: 2, minBalance: 45600 });
+    expect(await stored(page, 'budget')).toBeUndefined();
+    expect(await stored(page, 'sync')).toBeUndefined();
+  });
+
+  test('signing out without network erases nothing', async ({ page }) => {
+    await switchOn(page);
+    await changeHere(page, 45600);
+    await page.evaluate(() => localStorage.setItem('fake-cloud:failure', 'offline'));
+    await sheet(page).getByRole('button', { name: 'Se déconnecter' }).click();
+    await sheet(page).getByRole('button', { name: 'Se déconnecter' }).click();
+    await expect(sheet(page).getByRole('alert')).toContainText('rien n’a été retiré');
+    expect(await stored(page, 'budget')).toBeDefined();
+    expect(await stored(page, 'sync')).toBeDefined();
   });
 });

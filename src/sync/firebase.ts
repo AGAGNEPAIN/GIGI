@@ -3,8 +3,10 @@ import {
   GoogleAuthProvider,
   browserLocalPersistence,
   browserPopupRedirectResolver,
+  deleteUser,
   indexedDBLocalPersistence,
   initializeAuth,
+  reauthenticateWithPopup,
   signInWithPopup,
   signOut,
   type User,
@@ -42,6 +44,9 @@ async function guarded<T>(action: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Google only deletes an account whose owner signed in lately (5 minutes): asked again a little before. */
+const RECENT_MS = 4 * 60 * 1000;
+
 const toAccount = (user: User): Account => ({ uid: user.uid, email: user.email ?? '' });
 
 /** The online copy in Firestore, reached with a Google account. Loaded only when the sync is used. */
@@ -53,6 +58,7 @@ export async function createFirebaseCloud(): Promise<Cloud> {
   });
   const db = getFirestore(app);
   await auth.authStateReady();
+  const copyOf = (uid: string) => doc(db, 'budgets', uid);
 
   return {
     async account() {
@@ -69,8 +75,33 @@ export async function createFirebaseCloud(): Promise<Cloud> {
       }
     },
     signOut: () => guarded(() => signOut(auth)),
+    async discard() {
+      const user = auth.currentUser;
+      if (!user) return;
+      const { creationTime, lastSignInTime } = user.metadata;
+      await guarded(() => (creationTime === lastSignInTime ? deleteUser(user) : signOut(auth)));
+    },
+    async deleteAccount() {
+      const user = auth.currentUser;
+      if (!user) throw new CloudError('denied');
+      const signedInAt = Date.parse(user.metadata.lastSignInTime ?? '');
+      // Before anything is deleted, and right after the tap (a browser only opens its window then).
+      if (!(Date.now() - signedInAt < RECENT_MS)) {
+        try {
+          await reauthenticateWithPopup(user, new GoogleAuthProvider());
+        } catch (e) {
+          if (e instanceof FirebaseError && CLOSED.includes(e.code)) return false;
+          throw toCloudError(e);
+        }
+      }
+      await guarded(async () => {
+        await deleteDoc(copyOf(user.uid));
+        await deleteUser(user);
+      });
+      return true;
+    },
     remote(uid) {
-      const ref = doc(db, 'budgets', uid);
+      const ref = copyOf(uid);
       return {
         read: () => guarded(async () => (await getDoc(ref)).data() as RemoteDocument | undefined),
         write: (next, expected) =>
@@ -82,7 +113,6 @@ export async function createFirebaseCloud(): Promise<Cloud> {
               return true;
             }),
           ),
-        remove: () => guarded(() => deleteDoc(ref)),
       };
     },
   };

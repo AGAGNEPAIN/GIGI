@@ -12,7 +12,6 @@ export interface RemoteBudget {
   read(): Promise<RemoteDocument | undefined>;
   /** Saves only if the online copy is still at `expected` (0: there is none). False when it changed meanwhile. */
   write(next: RemoteDocument, expected: number): Promise<boolean>;
-  remove(): Promise<void>;
 }
 
 export interface Account {
@@ -27,6 +26,10 @@ export interface Cloud {
   /** Asks for a Google account. Undefined when the user closed the window. */
   signIn(): Promise<Account | undefined>;
   signOut(): Promise<void>;
+  /** Forgets an account that was refused, when this very sign-in created it. */
+  discard(): Promise<void>;
+  /** Deletes the online copy and the account. False when the user gave up confirming who they are. */
+  deleteAccount(): Promise<boolean>;
   remote(uid: string): RemoteBudget;
 }
 

@@ -191,7 +191,7 @@ const messages: Record<string, string> = {
   'settings.delete.body':
     'Tout sera effacé de cet appareil : budget, revenus, soldes, mois clôturés et réglages. Cette action est définitive. Pensez à exporter une sauvegarde avant.',
   'settings.delete.sync':
-    'La copie en ligne n’est pas effacée : pour cela, supprimez-la d’abord dans Synchronisation.',
+    'La copie en ligne n’est pas effacée : pour cela, supprimez d’abord votre compte dans Synchronisation.',
   'settings.delete.confirm': 'Tout supprimer',
 
   // Incomes

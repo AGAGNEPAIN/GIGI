@@ -4,7 +4,10 @@
   import { formatAmount } from '../format';
   import { formatDay } from '../format-date';
   import { t } from '../i18n/index.svelte';
+  import { wizard } from '../screens/transfer-settings/import/import-store.svelte';
   import { getApp } from './app.svelte';
+  import { PATHS } from './paths';
+  import { router } from './router.svelte';
   import { getSync, type SignInProblem } from './sync.svelte';
 
   interface Props {
@@ -20,14 +23,15 @@
   let prepared = $state(false);
   let problem = $state<SignInProblem | undefined>(undefined);
   let busy = $state(false);
-  let deleting = $state(false);
-  let deleteFailed = $state(false);
+  /** The action waiting for a second tap. */
+  let confirming = $state<'signOut' | 'delete' | undefined>(undefined);
+  let failed = $state(false);
 
   $effect(() => {
     if (!open) return;
     problem = undefined;
-    deleting = false;
-    deleteFailed = false;
+    confirming = undefined;
+    failed = false;
   });
   $effect(() => {
     if (open && signsIn && !prepared) void prepare();
@@ -57,14 +61,23 @@
       problem = undefined;
       problem = await sync.signIn();
     });
-  const removeCopy = () =>
+  function ask(action: 'signOut' | 'delete'): void {
+    failed = false;
+    confirming = action;
+  }
+  const confirmed = (action: 'signOut' | 'delete') =>
     during(async () => {
-      deleteFailed = false;
+      failed = false;
       try {
-        await sync.deleteOnlineCopy();
-        deleting = false;
+        if (action === 'delete') {
+          if (await sync.deleteAccount()) confirming = undefined;
+        } else if (await sync.signOut()) {
+          wizard.reset();
+          onclose();
+          router.replace(PATHS.signIn);
+        } else failed = true;
       } catch {
-        deleteFailed = true;
+        failed = true;
       }
     });
 
@@ -127,11 +140,15 @@
     <Button variant="secondary" disabled={busy} onclick={() => during(() => sync.resolve('cloud'))}>
       {t('sync.conflict.keepCloud')}
     </Button>
-  {:else if deleting}
-    <p>{t('sync.delete.body')}</p>
-    {#if deleteFailed}<p role="alert"><strong>{t('sync.delete.failed')}</strong></p>{/if}
-    <Button cue="delete" disabled={busy} onclick={removeCopy}>{t('sync.delete.confirm')}</Button>
-    <Button variant="link" onclick={() => (deleting = false)}>{t('common.cancel')}</Button>
+  {:else if confirming}
+    <p>{t(`sync.${confirming}.body`)}</p>
+    {#if failed}<p role="alert"><strong>{t(`sync.${confirming}.failed`)}</strong></p>{/if}
+    <Button cue="delete" disabled={busy} onclick={() => confirming && confirmed(confirming)}>
+      {t(`sync.${confirming}`)}
+    </Button>
+    <Button variant="link" disabled={busy} onclick={() => (confirming = undefined)}>
+      {t('common.cancel')}
+    </Button>
   {:else}
     <p role="status">
       <strong>{t(`sync.status.${sync.status}`)}</strong>
@@ -148,10 +165,10 @@
     <Button disabled={busy || sync.status === 'syncing'} onclick={() => during(() => sync.run())}>
       {t('sync.now')}
     </Button>
-    <Button variant="secondary" disabled={busy} onclick={() => during(() => sync.stop())}>
-      {t('sync.stop')}
+    <Button variant="secondary" disabled={busy} onclick={() => ask('signOut')}>
+      {t('sync.signOut')}
     </Button>
-    <Button variant="link" disabled={busy} onclick={() => (deleting = true)}>
+    <Button variant="link" disabled={busy} onclick={() => ask('delete')}>
       {t('sync.delete')}
     </Button>
   {/if}

@@ -107,8 +107,10 @@ export class SyncState {
         await this.app.repository.saveSync({ ...account, revision: 0 });
       this.email = account.email;
     } catch (e) {
-      if (!known) await this.leaveSession();
-      return e instanceof CloudError ? e.kind : 'other';
+      const kind = e instanceof CloudError ? e.kind : 'other';
+      if (kind === 'denied') await this.leaveSession('discard');
+      else if (!known) await this.leaveSession();
+      return kind;
     }
     this.gone = false;
     this.status = 'syncing';
@@ -143,20 +145,34 @@ export class SyncState {
     await this.run(keep);
   }
 
-  /** Switches the sync off on this device. The budget stays here, and the online copy stays online. */
-  async stop(): Promise<void> {
-    await this.app.repository.clearSync();
-    await this.forget();
+  /**
+   * Signs out and takes the budget off this device, once the online copy is up to date. False when that could not be
+   * checked: nothing is erased then.
+   */
+  async signOut(): Promise<boolean> {
+    await this.running;
+    await this.run();
+    if (this.status !== 'ready') return false;
+    // Tells `onerased`, which ends the session.
+    await this.app.deleteEverything();
+    return true;
   }
 
-  /** Deletes the online copy, then switches the sync off. Throws when the copy could not be deleted. */
-  async deleteOnlineCopy(): Promise<void> {
-    const record = await this.app.repository.loadSync();
-    if (!record) return;
-    await this.running;
+  /**
+   * Deletes the online copy and the account; the budget stays on this device. False when the user gave up. Throws
+   * when the deletion failed.
+   */
+  async deleteAccount(): Promise<boolean> {
     const cloud = await this.getCloud();
-    await cloud.remote(record.uid).remove();
+    if (!(await cloud.deleteAccount())) return false;
     await this.stop();
+    return true;
+  }
+
+  /** Switches the sync off on this device. The budget stays here. */
+  private async stop(): Promise<void> {
+    await this.app.repository.clearSync();
+    await this.forget();
   }
 
   private soon(): void {
@@ -233,9 +249,9 @@ export class SyncState {
     if (wasOn) await this.leaveSession();
   }
 
-  private async leaveSession(): Promise<void> {
+  private async leaveSession(how: 'signOut' | 'discard' = 'signOut'): Promise<void> {
     try {
-      await (await this.getCloud()).signOut();
+      await (await this.getCloud())[how]();
     } catch {
       // the session alone gives nothing away: the budget no longer travels
     }

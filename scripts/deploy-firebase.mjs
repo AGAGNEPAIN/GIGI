@@ -1,5 +1,6 @@
 // Publishes the database rules and the Google sign-in of the sync.
-// Needs GIGI_OWNER_EMAIL in .env.local (ignored by git) and a signed-in Firebase CLI (`npx firebase-tools login`).
+// Needs in .env.local (ignored by git) GIGI_OWNER_EMAIL, the contact shown by Google, and GIGI_ALLOWED_EMAILS, the
+// accounts that may use the sync, separated by commas. Also needs a signed-in Firebase CLI (`npx firebase-tools login`).
 // Usage: node scripts/deploy-firebase.mjs [firestore,auth]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,13 +11,21 @@ const root = join(import.meta.dirname, '..');
 const out = join(root, '.firebase');
 
 process.loadEnvFile(join(root, '.env.local'));
-const email = process.env.GIGI_OWNER_EMAIL?.trim().toLowerCase();
-if (!email || !/^[^\s'"\\@]+@[^\s'"\\@]+$/.test(email))
-  throw new Error('GIGI_OWNER_EMAIL is missing or not an e-mail address (.env.local)');
+/** The addresses of a variable. They end up inside the rules: anything that is not a plain address stops here. */
+function addresses(name) {
+  const list = (process.env[name] ?? '').split(',').map((a) => a.trim().toLowerCase());
+  if (!list.every((a) => /^[^\s'"\\@,]+@[^\s'"\\@,]+$/.test(a)))
+    throw new Error(
+      `${name} is missing or holds something else than e-mail addresses (.env.local)`,
+    );
+  return list;
+}
+const [email] = addresses('GIGI_OWNER_EMAIL');
+const allowed = addresses('GIGI_ALLOWED_EMAILS').map((a) => `'${a}'`);
 
 mkdirSync(out, { recursive: true });
 const rules = readFileSync(join(root, 'firebase/firestore.rules'), 'utf8');
-writeFileSync(join(out, 'firestore.rules'), rules.replaceAll("'OWNER_EMAIL'", `'${email}'`));
+writeFileSync(join(out, 'firestore.rules'), rules.replace("'ALLOWED_EMAILS'", allowed.join(', ')));
 writeFileSync(
   join(out, 'firebase.json'),
   JSON.stringify(

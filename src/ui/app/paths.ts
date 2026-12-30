@@ -4,7 +4,10 @@ export const PATHS = {
   table: '/table',
   simulate: '/simulate',
   settings: '/settings',
+  /** First screen without a budget: sign in, or go on without an account. */
+  signIn: '/signin',
   welcome: '/start',
+  privacy: '/privacy',
 } as const;
 
 export type TabId = 'home' | 'table' | 'simulate' | 'settings';

@@ -37,7 +37,7 @@
     eraseFailed = false;
     // The erased budget must not flash on screen when the lock disappears: the start screen is already the route.
     const before = router.path;
-    router.replace('/start');
+    router.replace('/signin');
     try {
       await app.deleteEverything();
     } catch {

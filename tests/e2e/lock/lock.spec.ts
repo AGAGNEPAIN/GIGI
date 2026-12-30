@@ -259,8 +259,8 @@ test.describe('"Code oublié ?"', () => {
 
     await page.getByRole('button', { name: 'Code oublié ?' }).click();
     await sheet.getByRole('button', { name: 'Effacer les données de cet appareil' }).click();
-    await expect(page).toHaveURL(/#\/start$/);
-    await expect(page.locator('[data-screen="Welcome"]')).toBeVisible();
+    await expect(page).toHaveURL(/#\/signin$/);
+    await expect(page.locator('[data-screen="SignIn"]')).toBeVisible();
     await expect(page.locator(GATE)).toHaveCount(0);
     expect(await stored(page, 'budget')).toBeUndefined();
     expect((await stored(page, 'settings'))?.lock).toBeUndefined();

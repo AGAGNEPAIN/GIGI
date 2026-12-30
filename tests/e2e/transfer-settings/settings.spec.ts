@@ -220,7 +220,7 @@ test.describe('settings', () => {
     expect(await stored(page, 'budget')).toBeDefined();
     await page.getByRole('button', { name: 'Supprimer toutes mes données' }).click();
     await sheet(page).getByRole('button', { name: 'Tout supprimer' }).click();
-    await expect(page).toHaveURL(/#\/start$/);
+    await expect(page).toHaveURL(/#\/signin$/);
     expect(await stored(page, 'budget')).toBeUndefined();
     expect(await stored(page, 'draft')).toBeUndefined();
     const settings = await stored(page, 'settings');
@@ -238,8 +238,8 @@ test.describe('settings', () => {
     await expect(page).toHaveURL(/#\/settings\/incomes$/);
   });
 
-  test('without a budget the settings send the user to the start screen', async ({ page }) => {
+  test('without a budget the settings send the user to the sign-in screen', async ({ page }) => {
     await open(page, '/settings', { seed: 'none' });
-    await expect(page).toHaveURL(/#\/start$/);
+    await expect(page).toHaveURL(/#\/signin$/);
   });
 });
