@@ -116,6 +116,8 @@ export interface TableView {
    * day-to-day spending (negative), or an opening balance or an amount that is wrong (positive). 0 in other months.
    */
   gaps: number[];
+  /** The last entered balance, which `gaps` come from. */
+  balance?: { date: Day; amount: number };
   /** What the home screen sets aside: the minimum balance, and what is due after the month but before the next pay. */
   kept: number[];
   /** What each month leaves to live on: for the month being lived, the figure of the home screen. */
@@ -342,6 +344,7 @@ export function buildTableView(
     charges: table.months.map((m) => m.summary.fixedCharges),
     savings: table.months.map((m) => m.summary.savings),
     gaps,
+    ...(now ? { balance: now.balance } : {}),
     kept,
     left: planned.map((x, i) => x + gaps[i]! - kept[i]!),
   };

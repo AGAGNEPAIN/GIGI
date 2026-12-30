@@ -75,22 +75,26 @@ export const openingLabel = (cell: OpeningCell, month: Month, currency: Currency
   });
 
 export interface AdjustmentLine {
-  key: 'gap' | 'kept';
+  key: 'spent' | 'extra' | 'kept';
   sub: string;
+  /** A tap on it says what it is. */
+  explained: boolean;
   /** One amount per column. */
   values: number[];
 }
 
 /** The lines that bring the calculation to the figure of the home screen; none when it is already there. */
 export function adjustmentLines(view: TableView): AdjustmentLine[] {
-  const missing = view.gaps.find((x) => x !== 0) ?? 0;
+  // The name gives the sign ("− Dépenses du quotidien"), like the other lines of the calculation.
+  const spent = (view.gaps.find((x) => x !== 0) ?? 0) < 0;
   const lines: AdjustmentLine[] = [
     {
-      key: 'gap',
-      sub: mt(missing > 0 ? 'table.gap.check' : 'table.gap.spent'),
-      values: view.gaps,
+      key: spent ? 'spent' : 'extra',
+      sub: mt(spent ? 'table.spent.sub' : 'table.extra.sub'),
+      explained: true,
+      values: spent ? view.gaps.map((x) => 0 - x) : view.gaps,
     },
-    { key: 'kept', sub: mt('table.kept.sub'), values: view.kept },
+    { key: 'kept', sub: mt('table.kept.sub'), explained: false, values: view.kept },
   ];
   return lines.filter((l) => l.values.some((x) => x !== 0));
 }

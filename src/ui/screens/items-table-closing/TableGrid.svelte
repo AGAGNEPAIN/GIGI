@@ -28,8 +28,10 @@
     /** Opens the form behind an amount. */
     onopen: (target: string) => void;
     onedit: (cell: OpeningCell) => void;
+    /** Says what the line of the day-to-day spending is. */
+    onexplain: () => void;
   }
-  let { view, currency, onopen, onedit }: Props = $props();
+  let { view, currency, onopen, onedit, onexplain }: Props = $props();
 
   const locale = 'fr-FR';
   const negativeWord = $derived(t('common.negativeWord'));
@@ -274,6 +276,11 @@
             <th scope="row" class="stick">
               <span class="name">{mt(`table.${line.key}`)}</span>
               <span class="sub">{line.sub}</span>
+              {#if line.explained}
+                <button type="button" class="explain" onclick={onexplain}>
+                  {mt('table.gap.explain')}
+                </button>
+              {/if}
             </th>
             {#each line.values as value, i (view.columns[i]!.month)}
               <td class="num" class:now={view.columns[i]!.isToday}>
@@ -564,6 +571,18 @@
   }
   .total .num {
     height: 2.75rem;
+  }
+  .explain {
+    min-height: 2.75rem;
+    margin-bottom: -0.5rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--violet-text);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
   }
   .rest > * {
     background: var(--yellow);

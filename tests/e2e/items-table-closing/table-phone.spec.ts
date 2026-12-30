@@ -88,8 +88,22 @@ test('the opening balance can be typed from the list', async ({ page }) => {
   await expect(sheet).toBeHidden();
   await expect(list(page)).toContainText('saisi');
   // The figure still follows the latest balance; the gap says that this opening does not fit.
-  await expect(page.getByTestId('month-gap')).toContainText('à vérifier');
+  await expect(page.getByTestId('month-extra')).toContainText('à vérifier');
   await expect(left(page)).toHaveText(before);
+
+  // Too high an opening is money spent since: a tap says how it is worked out.
+  await page.getByRole('button', { name: /^Modifier le solde au début du mois/ }).click();
+  await sheet.getByLabel('Solde du compte le 31 octobre au soir').fill('5000');
+  await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(sheet).toBeHidden();
+  await page.getByTestId('month-spent').click();
+  const why = page.getByRole('dialog', { name: 'Dépenses du quotidien' });
+  await expect(why).toContainText('Votre solde saisi le 15 novembre');
+  await expect(why).toContainText('Dépensé au quotidien');
+  await expectNoAxeViolation(page);
+  await expectTargetsBigEnough(page);
+  await why.getByRole('button', { name: 'Mettre à jour mon solde' }).click();
+  await expect(page.locator('[data-screen="Checkpoint"]')).toBeVisible();
 });
 
 test('items without an amount this month stay reachable under the list', async ({ page }) => {
