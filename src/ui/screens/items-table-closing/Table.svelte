@@ -1,11 +1,16 @@
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity';
-  import { addMonths, periodOf, type BudgetData, type Month } from '../../../engine';
+  import {
+    addMonths,
+    currentMonth as monthLived,
+    monthOf,
+    type BudgetData,
+    type Month,
+  } from '../../../engine';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
   import { Button, Icon, Segmented } from '../../components';
-  import { defaultClosingMonth } from './closing-model';
   import MonthList from './MonthList.svelte';
   import OpeningSheet from './OpeningSheet.svelte';
   import TableGrid from './TableGrid.svelte';
@@ -30,9 +35,15 @@
   const app = getApp();
   /** Twelve months side by side need room: a phone shows one month at a time instead. */
   const wide = new MediaQuery('min-width: 35rem', false);
-  const startDay = $derived(app.data?.budget.periodStartDay ?? 1);
-  const startMonth = $derived(app.data?.budget.startMonth ?? periodOf(app.today, startDay));
-  const currentMonth = $derived(periodOf(app.today, startDay));
+  const currentMonth = $derived(
+    app.data ? monthLived($state.snapshot(app.data) as BudgetData, app.today) : monthOf(app.today),
+  );
+  /** A budget made while its first pay is waited for is still in the month before. */
+  const startMonth = $derived(
+    app.data && app.data.budget.startMonth < currentMonth
+      ? app.data.budget.startMonth
+      : currentMonth,
+  );
   const addressOf = (month: Month) => (month === currentMonth ? '/table' : `/table?from=${month}`);
 
   // The month shown at once after a tap; the address (`?from=`) catches up and takes over again.
@@ -49,7 +60,7 @@
     tapped = undefined;
   });
   /** The first month of the grid, or the month of the list. */
-  const from = $derived(tapped ?? windowStart(router.query.from, startMonth, app.today, startDay));
+  const from = $derived(tapped ?? windowStart(router.query.from, startMonth, currentMonth));
   const view = $derived(
     app.data
       ? buildTableView(
@@ -60,7 +71,7 @@
         )
       : undefined,
   );
-  const bounds = $derived(windowBounds(startMonth, app.today, startDay));
+  const bounds = $derived(windowBounds(startMonth, currentMonth));
   const canGoBack = $derived(from > bounds.min);
   const canGoForward = $derived(from < bounds.max);
   const isCurrent = $derived(from === currentMonth);
@@ -94,8 +105,7 @@
     tapped = target;
     router.replace(addressOf(target));
   }
-  const move = (months: number) =>
-    goTo(shiftWindowStart(from, months, startMonth, app.today, startDay));
+  const move = (months: number) => goTo(shiftWindowStart(from, months, startMonth, currentMonth));
   /** Leaves for a form, which comes back to the month shown here. */
   function open(target: string) {
     rememberPlace(isCurrent ? undefined : from);
@@ -113,8 +123,7 @@
     <button
       type="button"
       class="action"
-      onclick={() =>
-        router.go(`/closing/${defaultClosingMonth(app.today, app.data?.budget.periodStartDay)}`)}
+      onclick={() => router.go(`/closing/${addMonths(currentMonth, -1)}`)}
     >
       <Icon name="lock" size={18} />{mt('table.close')}
     </button>

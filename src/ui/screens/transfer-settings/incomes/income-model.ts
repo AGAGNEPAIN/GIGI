@@ -5,6 +5,7 @@ import {
   median,
   monthOf,
   occurrencesOf,
+  currentMonth,
   periodEnd,
   periodOf,
   periodStart,
@@ -124,7 +125,7 @@ export function cadenceOf(income: Income): Cadence {
 /** The incomes screen: this month's expected total, the recurring incomes and the one-offs still to come. */
 export function incomeList(data: BudgetData, today: Day): IncomeList {
   const p = data.budget.periodStartDay;
-  const month = periodOf(today, p);
+  const month = currentMonth(data, today);
   const occurrences = occurrencesOf(data, periodStart(month, p), periodEnd(month, p)).filter(
     (o) => o.nature === 'income',
   );

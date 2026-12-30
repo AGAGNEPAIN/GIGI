@@ -158,10 +158,18 @@ const messages: Record<string, string> = {
     'GIGI garde ce montant de côté : il le retire de ce qu’il vous reste pour vivre.',
   'settings.overdraft': 'Découvert autorisé',
   'settings.overdraft.hint': 'Le montant dont votre banque vous autorise à passer sous zéro.',
-  'settings.monthStart': 'Jour de début de mois',
+  'settings.monthStart': 'Début du mois',
   'settings.monthStart.value': 'Le {day}',
   'settings.monthStart.hint':
     'Le jour où commence votre mois budgétaire, par exemple celui du salaire.',
+  'settings.monthStart.mode': 'Quand commence votre mois ?',
+  'settings.monthStart.fixed': 'Un jour fixe',
+  'settings.monthStart.pay': 'Avec mon salaire',
+  'settings.monthStart.pay.value': 'À l’arrivée du salaire',
+  'settings.monthStart.pay.hint':
+    'Votre mois commence le jour où vous confirmez l’arrivée de votre salaire sur l’accueil, et dure jusqu’à la veille du suivant. Vos charges restent dans leur mois habituel.',
+  'settings.monthStart.pay.none':
+    'Votre salaire n’arrive pas toujours le même jour ? Indiquez-le dans Revenus : votre mois pourra alors commencer à son arrivée.',
   'settings.reminder': 'Rappel mensuel',
   // changed: no notification, a banner shown inside the app
   'settings.reminder.explain':

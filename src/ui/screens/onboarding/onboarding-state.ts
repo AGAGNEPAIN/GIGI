@@ -749,6 +749,9 @@ export function buildBudget(s: OnboardingState, today: Day, existing?: BudgetDat
       currency: existing?.budget.currency ?? s.currency,
       startMonth: existing?.budget.startMonth ?? periodOf(anchor, periodStartDay),
       periodStartDay,
+      ...(existing?.budget.startsWithPay && s.monthStart.mode === 'salary'
+        ? { startsWithPay: true }
+        : {}),
       minBalance: existing?.budget.minBalance ?? 0,
       overdraft: existing?.budget.overdraft ?? 0,
       provisionEnabled: existing?.budget.provisionEnabled ?? true,

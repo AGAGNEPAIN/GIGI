@@ -2,7 +2,7 @@
   import type { Currency } from '../../../engine';
   import { Icon } from '../../components';
   import { formatAmount } from '../../format';
-  import { formatMonthYear } from '../../format-date';
+  import { formatDay, formatMonthYear } from '../../format-date';
   import { t } from '../../i18n/index.svelte';
   import ItemCell from './ItemCell.svelte';
   import MonthBadge from './MonthBadge.svelte';
@@ -12,7 +12,14 @@
   import { mt } from './t';
   import { yearBands, type OpeningCell, type TableView } from './table-model';
   import { tableOrder } from './table-order.svelte';
-  import { categoryName, cellLabel, rowLabel, subLine } from './table-text';
+  import {
+    adjustmentLines,
+    categoryName,
+    cellLabel,
+    rowLabel,
+    showsStarts,
+    subLine,
+  } from './table-text';
 
   /** The monthly table of wide screens: the names stay in place on the left, the months scroll beside them. */
   interface Props {
@@ -77,7 +84,9 @@
             width(r.values[i] ?? 0, col.cellStatus === 'planned' && r.statuses[i] === 'actual'),
           ),
         ),
-        ...[view.charges, view.incomes, view.savings].map((values) => width(values[i] ?? 0)),
+        ...[view.charges, view.incomes, view.savings, view.gaps, view.kept].map((values) =>
+          width(values[i] ?? 0),
+        ),
         width(view.openings[i]?.value ?? 0),
         width(left, left < 0),
       );
@@ -151,6 +160,22 @@
             </th>
           {/each}
         </tr>
+        {#if showsStarts(view)}
+          <tr class="starts">
+            <th scope="row" class="stick">{mt('table.start')}</th>
+            {#each view.columns as col (col.month)}
+              {@const date = formatDay(col.start.date, locale)}
+              <td class:now={col.isToday} class:closed={col.cellStatus === 'closed'}>
+                {#if col.start.estimated}
+                  <span aria-hidden="true">{mt('table.start.aboutShort', { date })}</span>
+                  <span class="sr">{mt('table.start.about', { date })}</span>
+                {:else}
+                  <span class="day">{date}</span>
+                {/if}
+              </td>
+            {/each}
+          </tr>
+        {/if}
       </thead>
       {#each view.blocks as block (block.id)}
         <tbody>
@@ -244,6 +269,24 @@
         {#if view.savings.some((v) => v !== 0)}
           {@render sums('minusSavings', view.savings)}
         {/if}
+        {#each adjustmentLines(view) as line (line.key)}
+          <tr class="total adjustment">
+            <th scope="row" class="stick">
+              <span class="name">{mt(`table.${line.key}`)}</span>
+              <span class="sub">{line.sub}</span>
+            </th>
+            {#each line.values as value, i (view.columns[i]!.month)}
+              <td class="num" class:now={view.columns[i]!.isToday}>
+                {#if value === 0}
+                  <span class="none" aria-hidden="true">–</span>
+                  <span class="sr">{mt('table.noAmount')}</span>
+                {:else}
+                  <TableAmount units={value} {currency} {negativeWord} />
+                {/if}
+              </td>
+            {/each}
+          </tr>
+        {/each}
         <tr class="rest">
           <th scope="row" class="stick">{mt('table.left')}</th>
           {#each view.left as rest, i (view.columns[i]!.month)}
@@ -381,6 +424,28 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--text-secondary);
+  }
+  /* The day each month starts on; the one being lived has a flag of its own. */
+  .starts > * {
+    height: 2.25rem;
+    padding-right: 0.625rem;
+    border-bottom: 1px solid var(--separator);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--text-secondary);
+  }
+  .starts .stick {
+    text-align: left;
+  }
+  .starts .now .day {
+    margin-right: -0.375rem;
+    padding: 0.1875rem 0.375rem;
+    border-radius: 0.5rem;
+    background: var(--yellow);
+    color: var(--on-accent);
+    font-weight: 700;
   }
   .month {
     padding-right: 0.625rem;

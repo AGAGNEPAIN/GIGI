@@ -37,13 +37,6 @@ export function knownBalance(d: BudgetData, day?: Day): KnownBalance | undefined
 }
 
 /**
- * The balance on `day`, the last one of a budget month, once every operation is counted in the month it belongs to: a
- * pay that arrived a few days before its month is taken out, one that is a few days late is put in.
- */
-export const monthEndBalance = (d: BudgetData, day: Day): number =>
-  balanceAt(d, day) - aheadAt(d, day);
-
-/**
  * Balance at day t. Between two entered balances, what no dated operation explains (the day-to-day spending) is spread
  * evenly over the days. After the last balance only the dated operations count; before the first one they are undone.
  */

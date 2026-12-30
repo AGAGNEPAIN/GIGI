@@ -11,6 +11,7 @@ import {
 } from '../../../../src/ui/screens/items-table-closing/table-model';
 
 const TODAY = '2026-11-28';
+const CURRENT = '2026-11';
 const START = '2026-01';
 
 describe('parseFromParam', () => {
@@ -23,27 +24,27 @@ describe('parseFromParam', () => {
 
 describe('window bounds and clamp', () => {
   it('runs from the budget start to a year after the current month', () => {
-    expect(windowBounds(START, TODAY)).toEqual({ min: '2026-01', max: '2027-11' });
+    expect(windowBounds(START, CURRENT)).toEqual({ min: '2026-01', max: '2027-11' });
   });
   it('clamps below and above', () => {
-    expect(clampWindowStart('2020-05', START, TODAY)).toBe('2026-01');
-    expect(clampWindowStart('2030-01', START, TODAY)).toBe('2027-11');
-    expect(clampWindowStart('2026-06', START, TODAY)).toBe('2026-06');
+    expect(clampWindowStart('2020-05', START, CURRENT)).toBe('2026-01');
+    expect(clampWindowStart('2030-01', START, CURRENT)).toBe('2027-11');
+    expect(clampWindowStart('2026-06', START, CURRENT)).toBe('2026-06');
   });
   it('a budget starting after the upper bound pins the window to its start', () => {
-    expect(windowBounds('2029-01', TODAY)).toEqual({ min: '2029-01', max: '2029-01' });
+    expect(windowBounds('2029-01', CURRENT)).toEqual({ min: '2029-01', max: '2029-01' });
   });
   it('windowStart defaults to the current month and ignores invalid values', () => {
-    expect(windowStart(undefined, START, TODAY)).toBe('2026-11');
-    expect(windowStart('nope', START, TODAY)).toBe('2026-11');
-    expect(windowStart('2025-01', START, TODAY)).toBe('2026-01');
-    expect(windowStart('2027-02', START, TODAY)).toBe('2027-02');
+    expect(windowStart(undefined, START, CURRENT)).toBe('2026-11');
+    expect(windowStart('nope', START, CURRENT)).toBe('2026-11');
+    expect(windowStart('2025-01', START, CURRENT)).toBe('2026-01');
+    expect(windowStart('2027-02', START, CURRENT)).toBe('2027-02');
   });
   it('shifts across a year boundary and stops at the limits', () => {
-    expect(shiftWindowStart('2026-11', 6, START, TODAY)).toBe('2027-05');
-    expect(shiftWindowStart('2026-11', -6, START, TODAY)).toBe('2026-05');
-    expect(shiftWindowStart('2026-03', -6, START, TODAY)).toBe('2026-01');
-    expect(shiftWindowStart('2027-10', 6, START, TODAY)).toBe('2027-11');
+    expect(shiftWindowStart('2026-11', 6, START, CURRENT)).toBe('2027-05');
+    expect(shiftWindowStart('2026-11', -6, START, CURRENT)).toBe('2026-05');
+    expect(shiftWindowStart('2026-03', -6, START, CURRENT)).toBe('2026-01');
+    expect(shiftWindowStart('2027-10', 6, START, CURRENT)).toBe('2027-11');
   });
 });
 

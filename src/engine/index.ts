@@ -26,6 +26,17 @@ export {
   type PaidWith,
 } from './pay';
 export {
+  aheadOfMonth,
+  alignMonthStart,
+  currentMonth,
+  lastDayOf,
+  monthOn,
+  monthStart,
+  startingPay,
+  varyingPay,
+  type MonthStart,
+} from './months';
+export {
   balanceAt,
   expectedBalance,
   knownBalance,

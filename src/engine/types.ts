@@ -106,6 +106,8 @@ export interface Budget {
   currency: Currency;
   startMonth: Month;
   periodStartDay: number;
+  /** A month starts when the main income arrives (see `months.ts`); without a varying main income, the day is fixed. */
+  startsWithPay?: boolean;
   minBalance: number;
   overdraft: number;
   /** No longer used, like `untrackedMonthly`: older versions estimated the day-to-day spending. Kept for their backups. */

@@ -2,8 +2,9 @@ import {
   addMonths,
   closeMonth,
   latestCheckpoint,
-  periodEnd,
-  periodOf,
+  currentMonth,
+  lastDayOf,
+  monthOn,
   monthSummary,
   reopenMonth,
   type BudgetData,
@@ -15,9 +16,9 @@ import {
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 export const isValidMonth = (m: string | undefined): m is Month => m !== undefined && MONTH.test(m);
 
-/** The budget period offered for closing by default: the one before the period that contains today. */
-export const defaultClosingMonth = (today: Day, periodStartDay = 1): Month =>
-  addMonths(periodOf(today, periodStartDay), -1);
+/** The budget month offered for closing by default: the one before the month being lived. */
+export const defaultClosingMonth = (data: BudgetData, today: Day): Month =>
+  addMonths(currentMonth(data, today), -1);
 
 export const isClosed = (data: BudgetData, month: Month): boolean =>
   data.closedMonths.some((m) => m.month === month);
@@ -56,8 +57,7 @@ export function closingView(data: BudgetData, month: Month): ClosingView {
   const frozen = data.closedMonths.find((m) => m.month === month);
   // A balance in the middle of the month only tells a part of it. Older versions froze an estimate of the rest.
   const estimated = frozen?.closedDays !== undefined || actual.variableSpending !== 0;
-  const known =
-    estimated || (last !== undefined && last.date >= periodEnd(month, data.budget.periodStartDay));
+  const known = estimated || (last !== undefined && last.date >= lastDayOf(data, month));
   const rows: ClosingRow[] = [
     { key: 'opening', planned: planned.opening, actual: actual.opening },
     { key: 'income', planned: planned.income, actual: actual.income },
@@ -89,9 +89,9 @@ export type ClosingBlock =
  */
 export function closingBlock(data: BudgetData, month: Month, today: Day): ClosingBlock | undefined {
   if (month < data.budget.startMonth) return { reason: 'beforeStart' };
-  if (month > defaultClosingMonth(today, data.budget.periodStartDay)) return { reason: 'tooEarly' };
+  if (month > defaultClosingMonth(data, today)) return { reason: 'tooEarly' };
   // The chain of closings starts with the first month that has data: the budget's start, or its first checkpoint.
-  const first = data.checkpoints.map((c) => periodOf(c.date, data.budget.periodStartDay)).sort()[0];
+  const first = data.checkpoints.map((c) => monthOn(data, c.date)).sort()[0];
   const chainStart =
     first !== undefined && first > data.budget.startMonth ? first : data.budget.startMonth;
   const previous = addMonths(month, -1);

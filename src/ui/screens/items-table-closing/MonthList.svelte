@@ -10,7 +10,15 @@
   import { mt } from './t';
   import type { BlockId, OpeningCell, TableView } from './table-model';
   import { tableOrder } from './table-order.svelte';
-  import { categoryName, cellLabel, rowLabel, subLine } from './table-text';
+  import {
+    adjustmentLines,
+    categoryName,
+    cellLabel,
+    rowLabel,
+    showsStarts,
+    spanText,
+    subLine,
+  } from './table-text';
 
   /** The monthly table of phones: one month at a time, each amount on the line of its name. */
   interface Props {
@@ -33,6 +41,7 @@
   const month = $derived(column.month);
   const opening = $derived(view.openings[0]!);
   const left = $derived(view.left[0] ?? 0);
+  const adjustments = $derived(adjustmentLines(view).map((l) => ({ ...l, value: l.values[0]! })));
   const totals = $derived<Record<BlockId, number>>({
     fixed: view.charges[0] ?? 0,
     savings: view.savings[0] ?? 0,
@@ -99,6 +108,9 @@
       </button>
     {/if}
   </div>
+  {#if showsStarts(view)}
+    <p class="span" data-testid="month-span">{spanText(column, view.startsWithPay)}</p>
+  {/if}
   {#each blocks as block (block.id)}
     <section aria-labelledby="block-{block.id}">
       <div class="band">
@@ -172,6 +184,15 @@
       {/if}
     </div>
   {/if}
+  {#each adjustments as line (line.key)}
+    <div class="opening adjustment" data-testid="month-{line.key}">
+      <span class="what">
+        <span class="name">{mt(`table.${line.key}`)}</span>
+        <span class="sub">{line.sub}</span>
+      </span>
+      <span class="value"><TableAmount units={line.value} {currency} {negativeWord} /></span>
+    </div>
+  {/each}
   <div class="rest" class:neg={left < 0} data-testid="month-left">
     <span>{mt('table.left')}</span>
     <span class="value">
@@ -272,6 +293,14 @@
     font-size: 1.25rem;
     line-height: 1.5rem;
     font-weight: 700;
+  }
+  .span {
+    margin: -0.375rem 0 0;
+    padding: 0 1.125rem 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
   }
   .today {
     min-height: 2.75rem;
@@ -387,6 +416,9 @@
     min-height: 3.5rem;
     border-top: 2px solid var(--separator);
     font-weight: 700;
+  }
+  .adjustment {
+    border-top-width: 1px;
   }
   .rest {
     min-height: 3.5rem;

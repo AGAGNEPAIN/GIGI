@@ -58,9 +58,8 @@ describe('monthly table', () => {
   });
   const expectColumnsToAddUp = (v: ReturnType<typeof buildTableView>) =>
     v.left.forEach((left, i) => {
-      expect((v.openings[i]!.value ?? 0) + v.incomes[i]! - v.charges[i]! - v.savings[i]!).toBe(
-        left,
-      );
+      const planned = (v.openings[i]!.value ?? 0) + v.incomes[i]! - v.charges[i]! - v.savings[i]!;
+      expect(planned + v.gaps[i]! - v.kept[i]!).toBe(left);
       const total = (id: string) =>
         v.blocks
           .filter((b) => b.id === id)
@@ -72,7 +71,7 @@ describe('monthly table', () => {
         v.savings[i],
       ]);
     });
-  it('every column adds up: opening + incomes − charges − savings = left', () => {
+  it('every column adds up: opening + incomes − charges − savings + gap − kept = left', () => {
     expectColumnsToAddUp(view);
     const savings = upsertItem(d, {
       ...d.items[0]!,
@@ -187,8 +186,8 @@ describe('monthly table', () => {
 
 describe('closing', () => {
   it('offers the month before the current one', () => {
-    expect(defaultClosingMonth('2026-11-28')).toBe('2026-10');
-    expect(defaultClosingMonth('2026-01-03')).toBe('2025-12');
+    expect(defaultClosingMonth(d, '2026-11-28')).toBe('2026-10');
+    expect(defaultClosingMonth(d, '2026-01-03')).toBe('2025-12');
   });
   it('validates months', () => {
     expect(isValidMonth('2026-10')).toBe(true);

@@ -1,13 +1,17 @@
 import {
+  addDays,
   addMonths,
-  aheadAt,
+  aheadOfMonth,
   asOf,
   datesInPeriod,
-  periodEnd,
+  lastDayOf,
+  monthOn,
+  monthStart,
   periodOf,
   monthlyTable,
   monthOf,
   payOf,
+  startingPay,
   varies,
   livingNow,
   type BudgetData,
@@ -16,6 +20,7 @@ import {
   type Item,
   type Income,
   type Month,
+  type MonthStart,
   type MonthStatus,
 } from '../../../engine';
 
@@ -64,6 +69,11 @@ export interface TableColumn {
   cellStatus: CellStatus;
   /** The month of "today" (badge "En cours"). */
   isToday: boolean;
+  /** Its first day has come. */
+  begun: boolean;
+  start: MonthStart;
+  /** The eve of the next month, estimated as long as that month is. */
+  end: MonthStart;
 }
 
 /**
@@ -76,7 +86,7 @@ export interface TableColumn {
  */
 export interface OpeningCell {
   value: number | undefined;
-  /** What the bank balance of that evening holds of other months (see `aheadAt`): `value` leaves it out. */
+  /** What the bank balance of that evening holds of other months (see `aheadOfMonth`): `value` leaves it out. */
   ahead: number;
   state: 'entered' | 'estimated' | 'computed';
   /** The day a balance typed in this cell is dated. */
@@ -89,15 +99,24 @@ export interface OpeningCell {
 
 export interface TableView {
   columns: TableColumn[];
+  /** The months start when the main income arrives, not on a fixed day. */
+  startsWithPay: boolean;
   blocks: TableBlock[];
   /** Items with no line in the displayed months (ended, past one-off, yearly beyond the window): still reachable. */
   unlisted: { id: string; label: string }[];
-  /** Every column adds up: `openings` (when shown) + `incomes` - `charges` - `savings` = `left`. */
+  /** Every column adds up: `openings` (when shown) + `incomes` - `charges` - `savings` + `gaps` - `kept` = `left`. */
   openings: OpeningCell[];
   incomes: number[];
   charges: number[];
   savings: number[];
-  /** What each month leaves to live on. */
+  /**
+   * What the lines above do not explain in the month being lived, once compared with the last entered balance: the
+   * day-to-day spending (negative), or an opening balance or an amount that is wrong (positive). 0 in other months.
+   */
+  gaps: number[];
+  /** What the home screen sets aside: the minimum balance, and what is due after the month but before the next pay. */
+  kept: number[];
+  /** What each month leaves to live on: for the month being lived, the figure of the home screen. */
   left: number[];
 }
 
@@ -144,13 +163,13 @@ function openingOf(
   value: number | undefined,
 ): OpeningCell {
   const previous = addMonths(month, -1);
-  const date = periodEnd(previous, data.budget.periodStartDay);
+  const date = lastDayOf(data, previous);
   const isClosed = (m: Month) => data.closedMonths.some((c) => c.month === m);
   const checkpoint = data.checkpoints.find((c) => c.date === date);
   const editable = date <= today && !isClosed(month);
   return {
     value,
-    ahead: aheadAt(data, date),
+    ahead: aheadOfMonth(data, previous),
     date,
     editable,
     state: checkpoint ? 'entered' : editable && !isClosed(previous) ? 'estimated' : 'computed',
@@ -172,7 +191,8 @@ export function buildTableView(
 ): TableView {
   const data = asOf(stored, today);
   const startDay = data.budget.periodStartDay;
-  const from = start ?? periodOf(today, startDay);
+  const current = monthOn(data, today);
+  const from = start ?? current;
   const table = monthlyTable(data, from, count);
   const items = new Map(data.items.map((i) => [i.id, i]));
   const incomes = new Map(data.incomes.map((i) => [i.id, i]));
@@ -246,10 +266,14 @@ export function buildTableView(
   // The current month and the ones before start with a real balance. So does the month the next pay ends, when the
   // pay after it opens the next month: it is still paid by that balance. Without any pay, every month is.
   const now = livingNow(stored, today);
-  const current = periodOf(today, startDay);
-  const lastOpening =
+  // The month the home screen speaks of, when it ends with the next pay.
+  const lived =
     now?.nextDue !== undefined && periodOf(now.nextDue, startDay) === addMonths(now.month, 1)
       ? now.month
+      : undefined;
+  const lastOpening =
+    lived !== undefined
+      ? lived
       : now && now.nextDue === undefined
         ? periodOf(now.until, startDay)
         : current;
@@ -262,6 +286,26 @@ export function buildTableView(
     ),
   );
 
+  const planned = table.months.map(
+    ({ summary: s }, i) => (openings[i]!.value ?? 0) + s.income - s.fixedCharges - s.savings,
+  );
+  // One truth: the month being lived ends on what the last entered balance says, like the home screen.
+  const gaps = table.months.map((m, i) =>
+    now && m.status !== 'closed' && m.month >= current && (m.month === current || m.month === lived)
+      ? m.summary.closingBalance - planned[i]!
+      : 0,
+  );
+  const kept = table.months.map((m) =>
+    now && m.status !== 'closed' && m.month === lived && m.month >= current
+      ? m.summary.closingBalance - now.left
+      : 0,
+  );
+
+  const endOf = (month: Month): MonthStart => {
+    const next = monthStart(stored, addMonths(month, 1), today);
+    return { ...next, date: addDays(next.date, -1) };
+  };
+
   const blocks: TableBlock[] = (['fixed', 'savings', 'income'] as const)
     .map((id) => ({ id, rows: rows[id] }))
     .filter((b) => b.rows.length > 0);
@@ -272,7 +316,11 @@ export function buildTableView(
       status: m.status,
       cellStatus: cellStatusOf(m.status),
       isToday: m.month === current,
+      begun: m.month <= current,
+      start: monthStart(stored, m.month, today),
+      end: endOf(m.month),
     })),
+    startsWithPay: startingPay(data) !== undefined,
     blocks,
     unlisted: data.items
       .filter((i) => i.type !== 'variable' && !listed.has(i.id))
@@ -282,9 +330,9 @@ export function buildTableView(
     incomes: table.months.map((m) => m.summary.income),
     charges: table.months.map((m) => m.summary.fixedCharges),
     savings: table.months.map((m) => m.summary.savings),
-    left: table.months.map(
-      ({ summary: s }, i) => (openings[i]!.value ?? 0) + s.income - s.fixedCharges - s.savings,
-    ),
+    gaps,
+    kept,
+    left: planned.map((x, i) => x + gaps[i]! - kept[i]!),
   };
 }
 
@@ -391,36 +439,20 @@ export function parseFromParam(value: string | undefined): Month | undefined {
 }
 
 /** Earliest and latest first month of the window: the budget's first month, and the current month plus a year. */
-export function windowBounds(
-  startMonth: Month,
-  today: Day,
-  periodStartDay = 1,
-): { min: Month; max: Month } {
-  const upper = addMonths(periodOf(today, periodStartDay), WINDOW_MAX_AHEAD);
+export function windowBounds(startMonth: Month, current: Month): { min: Month; max: Month } {
+  const upper = addMonths(current, WINDOW_MAX_AHEAD);
   return { min: startMonth, max: upper < startMonth ? startMonth : upper };
 }
 
-export function clampWindowStart(
-  requested: Month,
-  startMonth: Month,
-  today: Day,
-  periodStartDay = 1,
-): Month {
-  const { min, max } = windowBounds(startMonth, today, periodStartDay);
+export function clampWindowStart(requested: Month, startMonth: Month, current: Month): Month {
+  const { min, max } = windowBounds(startMonth, current);
   return requested < min ? min : requested > max ? max : requested;
 }
 
 /** First month of the window: the current month without a valid `?from=`, otherwise the clamped value. */
-export function windowStart(
-  param: string | undefined,
-  startMonth: Month,
-  today: Day,
-  periodStartDay = 1,
-): Month {
+export function windowStart(param: string | undefined, startMonth: Month, current: Month): Month {
   const requested = parseFromParam(param);
-  return requested === undefined
-    ? periodOf(today, periodStartDay)
-    : clampWindowStart(requested, startMonth, today, periodStartDay);
+  return requested === undefined ? current : clampWindowStart(requested, startMonth, current);
 }
 
 /** The window moved by `months` (negative: earlier), kept inside the bounds. */
@@ -428,10 +460,9 @@ export function shiftWindowStart(
   from: Month,
   months: number,
   startMonth: Month,
-  today: Day,
-  periodStartDay = 1,
+  current: Month,
 ): Month {
-  return clampWindowStart(addMonths(from, months), startMonth, today, periodStartDay);
+  return clampWindowStart(addMonths(from, months), startMonth, current);
 }
 
 export interface YearBand {

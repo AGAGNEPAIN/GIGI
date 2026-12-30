@@ -17,7 +17,7 @@ test.describe('settings', () => {
       '0 €',
     );
     await expect(page.getByRole('button', { name: /Découvert autorisé/ })).toContainText('0 €');
-    await expect(page.getByRole('button', { name: /Jour de début de mois/ })).toContainText('Le 1');
+    await expect(page.getByRole('button', { name: /Début du mois/ })).toContainText('Le 1');
     await expect(page.getByRole('switch', { name: 'Rappel mensuel' })).toHaveAttribute(
       'aria-checked',
       'true',
@@ -129,11 +129,9 @@ test.describe('settings', () => {
 
   test('the month start day is chosen on a day grid', async ({ page }) => {
     await open(page, '/settings');
-    await page.getByRole('button', { name: /Jour de début de mois/ }).click();
+    await page.getByRole('button', { name: /Début du mois/ }).click();
     await sheet(page).getByRole('button', { name: '15', exact: true }).click();
-    await expect(page.getByRole('button', { name: /Jour de début de mois/ })).toContainText(
-      'Le 15',
-    );
+    await expect(page.getByRole('button', { name: /Début du mois/ })).toContainText('Le 15');
     expect((await stored(page, 'budget')).data.budget.periodStartDay).toBe(15);
   });
 

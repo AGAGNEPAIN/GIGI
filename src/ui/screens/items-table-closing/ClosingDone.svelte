@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { asOf, type BudgetData } from '../../../engine';
+  import { addMonths, monthOf, asOf, type BudgetData } from '../../../engine';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
@@ -23,7 +23,9 @@
   const month = $derived(
     isValidMonth(secondSegment())
       ? secondSegment()
-      : defaultClosingMonth(app.today, app.data?.budget.periodStartDay),
+      : app.data
+        ? defaultClosingMonth($state.snapshot(app.data) as BudgetData, app.today)
+        : addMonths(monthOf(app.today), -1),
   );
   const view = $derived(
     app.data

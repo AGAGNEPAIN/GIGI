@@ -80,13 +80,16 @@ test('an amount opens its form for that month, which comes back to the same mont
 
 test('the opening balance can be typed from the list', async ({ page }) => {
   await openScreen(page, '/table');
+  const before = (await left(page).textContent())!;
   await page.getByRole('button', { name: /^Modifier le solde au début du mois/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Solde au début du mois' });
   await sheet.getByLabel('Solde du compte le 31 octobre au soir').fill('1000');
   await sheet.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(sheet).toBeHidden();
   await expect(list(page)).toContainText('saisi');
-  await expect(left(page)).toContainText(/2\s415\s€/);
+  // The figure still follows the latest balance; the gap says that this opening does not fit.
+  await expect(page.getByTestId('month-gap')).toContainText('à vérifier');
+  await expect(left(page)).toHaveText(before);
 });
 
 test('items without an amount this month stay reachable under the list', async ({ page }) => {
@@ -107,6 +110,7 @@ test('items without an amount this month stay reachable under the list', async (
 
 test('a negative month has a minus sign and a warning mark', async ({ page }) => {
   await openScreen(page, '/table', { seed: 'table-long' });
+  await chip(page, 'Décembre 2026').click();
   await expect(left(page)).toContainText('−');
   await expect(left(page).locator('svg')).toBeVisible();
   await expect(left(page).locator('.sr')).toContainText('moins');

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { alignMonthStart, startingPay, varyingPay } from '../../../../engine';
   import { formatAmount } from '../../../format';
   import { getApp } from '../../../app/app.svelte';
   import { router } from '../../../app/router.svelte';
@@ -7,7 +8,16 @@
   import LockSettingsRows from '../../lock/LockSettingsRows.svelte';
   import ScreenFrame from '../ui/Frame.svelte';
   import { feedbackPrefs } from '../../../feedback';
-  import { Button, Card, DayGrid, Icon, SectionTitle, Sheet, Toggle } from '../../../components';
+  import {
+    Button,
+    Card,
+    DayGrid,
+    Icon,
+    SectionTitle,
+    Segmented,
+    Sheet,
+    Toggle,
+  } from '../../../components';
   import { LOCALE, m, mp } from '../msg';
   import AmountSheet from '../ui/AmountSheet.svelte';
   import Note from '../ui/Note.svelte';
@@ -40,19 +50,23 @@
     const msg = backupMessage(status);
     return m(msg.key, { count: msg.count, days: msg.count });
   });
+  const withPay = $derived(data !== undefined && startingPay(data) !== undefined);
   const money = (units: number) => (data ? formatAmount(units, data.budget.currency, LOCALE) : '');
 
   /** Message key of the last failed action, shown on the page and in the sheet that started it. */
   let error = $state<string | undefined>(undefined);
 
-  async function setBudget(change: Partial<NonNullable<typeof data>['budget']>): Promise<void> {
+  async function setBudget(
+    change: Partial<NonNullable<typeof data>['budget']>,
+    closes = true,
+  ): Promise<void> {
     error = undefined;
     try {
-      await app.update((d) => ({ ...d, budget: { ...d.budget, ...change } }));
+      await app.update((d) => alignMonthStart({ ...d, budget: { ...d.budget, ...change } }));
     } catch {
       error = 'settings.failed';
     }
-    close();
+    if (closes) close();
   }
 
   // Reminder: switching on asks for the day; it shows as a banner on the home screen (no permission needed).
@@ -167,7 +181,9 @@
         <ValueRow
           compact
           label={m('settings.monthStart')}
-          value={m('settings.monthStart.value', { day: data.budget.periodStartDay })}
+          value={withPay
+            ? m('settings.monthStart.pay.value')
+            : m('settings.monthStart.value', { day: data.budget.periodStartDay })}
           onclick={() => (sheet = 'monthStart')}
         />
         <!-- Controlled switches: they show the stored value, so a cancelled sheet or a failure leaves them as they were. -->
@@ -272,12 +288,30 @@
       closeLabel={m('common.close')}
       onclose={close}
     >
-      <p class="hint">{m('settings.monthStart.hint')}</p>
-      <DayGrid
-        label={m('settings.monthStart')}
-        value={data.budget.periodStartDay}
-        onchange={(day) => setBudget({ periodStartDay: day })}
-      />
+      {#if varyingPay(data)}
+        <Segmented
+          label={m('settings.monthStart.mode')}
+          options={[
+            { value: 'pay', label: m('settings.monthStart.pay') },
+            { value: 'fixed', label: m('settings.monthStart.fixed') },
+          ]}
+          bind:value={
+            () => (withPay ? 'pay' : 'fixed'),
+            (mode) => setBudget({ startsWithPay: mode === 'pay' }, false)
+          }
+        />
+      {/if}
+      <p class="hint">
+        {m(withPay ? 'settings.monthStart.pay.hint' : 'settings.monthStart.hint')}
+      </p>
+      {#if !withPay}
+        <DayGrid
+          label={m('settings.monthStart')}
+          value={data.budget.periodStartDay}
+          onchange={(day) => setBudget({ periodStartDay: day })}
+        />
+        {#if !varyingPay(data)}<Note>{m('settings.monthStart.pay.none')}</Note>{/if}
+      {/if}
     </Sheet>
 
     <Sheet
