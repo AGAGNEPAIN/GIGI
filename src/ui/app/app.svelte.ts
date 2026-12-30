@@ -48,6 +48,10 @@ export class App {
   /** The user passed the lock in this session. Memory only: a local convenience gate, never stored. */
   unlocked = $state(false);
 
+  /** Told after each change of the stored budget made on this device, and after everything was erased (the sync). */
+  onsaved?: () => void;
+  onerased?: () => void;
+
   readonly repository: BudgetRepository;
   readonly device: DeviceServices;
 
@@ -114,12 +118,22 @@ export class App {
     await this.repository.save(next);
     this.data = next;
     cue('saved');
+    this.onsaved?.();
   }
 
   /** Stores a complete budget (end of onboarding, restore, import). */
   async setData(data: BudgetData): Promise<void> {
     await this.repository.save(data);
     this.data = data;
+    this.onsaved?.();
+  }
+
+  /** Shows a budget received from the online copy (already stored). */
+  async receive(data: BudgetData): Promise<void> {
+    // On a new device the budget replaces the onboarding under way; elsewhere a draft is a change still wanted.
+    const first = this.data === undefined;
+    this.data = data;
+    if (first && this.draft) await this.clearDraft();
   }
 
   async updateSettings(change: Partial<AppSettings>): Promise<void> {
@@ -158,6 +172,7 @@ export class App {
       this.data = result.data;
       this.draft = undefined;
       await this.repository.clearDraft();
+      this.onsaved?.();
     }
     return result;
   }
@@ -168,6 +183,7 @@ export class App {
     this.data = undefined;
     this.draft = undefined;
     this.settings = { ...DEFAULT_SETTINGS };
+    this.onerased?.();
   }
 }
 

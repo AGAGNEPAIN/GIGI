@@ -9,11 +9,14 @@ import { registerMessages, setLocale } from './ui/i18n/index.svelte';
 import { MemoryStorage } from './ui/app/memory-storage';
 import { registerServiceWorker } from './ui/app/offline';
 import { pwaFr } from './ui/app/pwa-messages';
+import { SyncState, setSync } from './ui/app/sync.svelte';
+import { syncFr } from './ui/app/sync-messages';
 import { startPwa } from './ui/app/pwa.svelte';
 import { installFeedback } from './ui/feedback';
 
 registerMessages('fr', commonFr);
 registerMessages('fr', pwaFr);
+registerMessages('fr', syncFr);
 
 async function start(): Promise<void> {
   const target = document.getElementById('app')!;
@@ -35,6 +38,14 @@ async function start(): Promise<void> {
   });
   setApp(app);
   await app.init();
+  // The online copy is reached only once the user switched the sync on. The tests never leave the device.
+  const sync = new SyncState(app, async () =>
+    import.meta.env.VITE_TEST_HOOKS === '1'
+      ? (await import('./sync/fake-cloud')).createFakeCloud()
+      : (await import('./sync/firebase')).createFirebaseCloud(),
+  );
+  setSync(sync);
+  await sync.start();
   installFeedback();
   mount(Shell, { target });
 }

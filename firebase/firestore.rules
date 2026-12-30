@@ -1,0 +1,27 @@
+rules_version = '2';
+// OWNER_EMAIL is replaced at deployment (scripts/deploy-firebase.mjs): the address is never in the repository.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /budgets/{uid} {
+      function isOwner() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.email_verified == true
+          && request.auth.token.email == 'OWNER_EMAIL';
+      }
+      function isValid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['text', 'revision', 'savedAt'])
+          && d.keys().hasAll(['text', 'revision', 'savedAt'])
+          && d.text is string && d.text.size() < 900000
+          && d.revision is int
+          && d.savedAt is string;
+      }
+      allow read, delete: if isOwner();
+      allow create: if isOwner() && isValid() && request.resource.data.revision == 1;
+      // Two devices can never overwrite each other without having read the last version.
+      allow update: if isOwner() && isValid()
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+  }
+}
