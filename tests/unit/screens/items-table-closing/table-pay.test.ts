@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PAY_LATE_DAY, PAY_OPEN_DAY, varyingPayBudget } from '../../../../src/demo/pay';
-import { confirmArrival, livingNow, type BudgetData } from '../../../../src/engine';
+import { balanceAt, confirmArrival, livingNow, type BudgetData } from '../../../../src/engine';
 import { applyCheckpoint } from '../../../../src/ui/screens/home-checkpoint-simulate/checkpoint-model';
 import {
   buildItem,
@@ -16,7 +16,7 @@ const january = (d: BudgetData, today: string) => {
   const v = buildTableView(d, today, 1, '2027-01');
   const status = (id: string) =>
     v.blocks.flatMap((b) => b.rows).find((r) => r.id === id)!.statuses[0];
-  return { left: v.left[0], opening: v.openings[0]!, status };
+  return { left: v.left[0], gap: v.gaps[0], kept: v.kept[0], opening: v.openings[0]!, status };
 };
 
 describe('the table with an income without a fixed day', () => {
@@ -27,6 +27,39 @@ describe('the table with an income without a fixed day', () => {
     expect(month.opening).toMatchObject({ value: 34000, ahead: 131000 });
     expect(month.status('salary')).toBe('actual');
     expect(month.status('rent')).toBe('actual');
+  });
+
+  it('follows the last balance, like the home screen, and shows what the lines do not explain', () => {
+    const paid = arrived(varyingPayBudget(), PAY_OPEN_DAY);
+    const before = january(paid, PAY_OPEN_DAY);
+    expect([before.gap, before.kept]).toEqual([0, 0]);
+    const on = (date: string, amount: number): BudgetData => ({
+      ...paid,
+      checkpoints: [...paid.checkpoints, { id: 'cp-new', date, amount }],
+    });
+    const day = '2026-12-30';
+    const expected = balanceAt(paid, day);
+    for (const gap of [-4500, 106300]) {
+      const d = on(day, expected + gap);
+      // The opening is typed: the gap cannot be spread before it.
+      d.checkpoints.push({
+        id: 'cp-open',
+        date: '2026-12-28',
+        amount: balanceAt(paid, '2026-12-28'),
+      });
+      const month = january(d, day);
+      expect(month.gap).toBe(gap);
+      expect(month.left).toBe(livingNow(d, day)!.left);
+      expect(month.left).toBe(before.left! + gap);
+    }
+  });
+
+  it('sets the minimum balance aside, like the home screen', () => {
+    const base = arrived(varyingPayBudget(), PAY_OPEN_DAY);
+    const d = { ...base, budget: { ...base.budget, minBalance: 10000 } };
+    const month = january(d, PAY_OPEN_DAY);
+    expect(month.kept).toBe(10000);
+    expect(month.left).toBe(livingNow(d, PAY_OPEN_DAY)!.left);
   });
 
   it('a late pay stays planned', () => {

@@ -3,7 +3,14 @@ import { amountForScreenReader, formatAmount } from '../../format';
 import { formatDay, formatMonthYear } from '../../format-date';
 import { t } from '../../i18n/index.svelte';
 import { mt } from './t';
-import type { CellStatus, OpeningCell, RowSub, TableRow } from './table-model';
+import type {
+  CellStatus,
+  OpeningCell,
+  RowSub,
+  TableColumn,
+  TableRow,
+  TableView,
+} from './table-model';
 
 /** The words of the monthly table, the same in the grid (wide screens) and in the list of one month (phones). */
 const locale = 'fr-FR';
@@ -64,3 +71,46 @@ export const openingLabel = (cell: OpeningCell, month: Month, currency: Currency
     amount: amountForScreenReader(cell.value ?? 0, currency, t('common.negativeWord'), locale),
     state: mt(`table.opening.${cell.state}`),
   });
+
+export interface AdjustmentLine {
+  key: 'gap' | 'kept';
+  sub: string;
+  /** One amount per column. */
+  values: number[];
+}
+
+/** The lines that bring the calculation to the figure of the home screen; none when it is already there. */
+export function adjustmentLines(view: TableView): AdjustmentLine[] {
+  const missing = view.gaps.find((x) => x !== 0) ?? 0;
+  const lines: AdjustmentLine[] = [
+    {
+      key: 'gap',
+      sub: mt(missing > 0 ? 'table.gap.check' : 'table.gap.spent'),
+      values: view.gaps,
+    },
+    { key: 'kept', sub: mt('table.kept.sub'), values: view.kept },
+  ];
+  return lines.filter((l) => l.values.some((x) => x !== 0));
+}
+
+/** Whether the first days are worth showing: calendar months all start on the 1st. */
+export const showsStarts = (view: TableView): boolean =>
+  view.startsWithPay || view.columns.some((c) => !c.start.date.endsWith('-01'));
+
+/** "A commencé le 30 déc. avec votre salaire · jusque vers le 30 janv.", under the name of a month. */
+export function spanText(column: TableColumn, startsWithPay: boolean): string {
+  const { start, end } = column;
+  const key = column.begun
+    ? startsWithPay
+      ? 'sincePay'
+      : 'since'
+    : start.estimated
+      ? 'fromAbout'
+      : 'from';
+  return [
+    mt(`table.start.${key}`, { date: formatDay(start.date, locale) }),
+    mt(end.estimated ? 'table.start.untilAbout' : 'table.start.until', {
+      date: formatDay(end.date, locale),
+    }),
+  ].join(' · ');
+}

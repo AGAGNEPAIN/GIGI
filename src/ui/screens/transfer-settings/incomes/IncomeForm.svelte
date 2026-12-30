@@ -1,6 +1,12 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { EUR, forgetIncome, removeArrival, type Month } from '../../../../engine';
+  import {
+    alignMonthStart,
+    EUR,
+    forgetIncome,
+    removeArrival,
+    type Month,
+  } from '../../../../engine';
   import { parseAmount } from '../../../../import-export';
   import { getApp } from '../../../app/app.svelte';
   import { router } from '../../../app/router.svelte';
@@ -110,12 +116,12 @@
           d.incomes.map((r) => r.id),
           d.budget.periodStartDay,
         );
-        return {
+        return alignMonthStart({
           ...d,
           incomes: existing
             ? d.incomes.map((r) => (r.id === existing.id ? built : r))
             : [...d.incomes, built],
-        };
+        });
       });
       router.go(returnTo);
     } catch {

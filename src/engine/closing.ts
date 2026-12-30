@@ -1,6 +1,7 @@
 import { addMonths, monthIndex, type Day, type Month } from './dates';
-import { periodEnd, periodOf, periodStart } from './periods';
-import { latestCheckpoint, monthEndBalance } from './projection';
+import { periodEnd, periodStart } from './periods';
+import { monthEndBalance, monthOn } from './months';
+import { latestCheckpoint } from './projection';
 import { asOf, occurrencesOf } from './recurrence';
 import type { BudgetData, MonthLine, MonthSummary } from './types';
 
@@ -44,8 +45,8 @@ function summaryOf(d: BudgetData, month: Month): MonthSummary {
     else if (o.nature === 'savings') t.savings += o.amount;
     else t.fixedCharges += o.amount;
   }
-  const opening = monthEndBalance(d, periodEnd(addMonths(month, -1), d.budget.periodStartDay));
-  const closingBalance = monthEndBalance(d, periodEnd(month, d.budget.periodStartDay));
+  const opening = monthEndBalance(d, addMonths(month, -1));
+  const closingBalance = monthEndBalance(d, month);
   const leftToLive = opening + t.income - t.fixedCharges - t.savings;
   return {
     month,
@@ -105,7 +106,7 @@ export interface MonthlyTable {
 /** Monthly table: items as rows, months as columns; status planned / current / actual / closed. */
 export function monthlyTable(d: BudgetData, from: Month, count: number): MonthlyTable {
   const anchor = latestCheckpoint(d);
-  const anchorMonth = anchor ? periodOf(anchor.date, d.budget.periodStartDay) : undefined;
+  const anchorMonth = anchor ? monthOn(d, anchor.date) : undefined;
   const months: MonthlyTable['months'] = [];
   const byKey = new Map<string, TableLine>();
   for (let i = 0; i < count; i++) {

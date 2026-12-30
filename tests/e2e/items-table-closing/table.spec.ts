@@ -224,6 +224,11 @@ test('the opening balance of the current month can be typed, changed and removed
   page,
 }) => {
   await openScreen(page, '/table');
+  const before = await page
+    .getByRole('row', { name: /= Pour vivre/ })
+    .getByRole('cell')
+    .first()
+    .innerText();
   const row = page.getByRole('row', { name: /Solde au début du mois/ });
   // Only the current month has started: the next openings are computed.
   await expect(row.getByRole('button')).toHaveCount(1);
@@ -244,6 +249,14 @@ test('the opening balance of the current month can be typed, changed and removed
   await expect(cell).toContainText(/1\s892,45\s€/);
   await expect(cell).toContainText('saisi');
   await expectNoAxeViolation(page);
+  // What is left follows the latest balance: the wrong opening shows as a gap, it does not change the figure.
+  const rest = page
+    .getByRole('row', { name: /= Pour vivre/ })
+    .getByRole('cell')
+    .first();
+  await expect(rest).toHaveText(before);
+  const gap = page.getByRole('row', { name: /Écart avec votre vrai solde/ });
+  await expect(gap.getByRole('cell').first()).toContainText(/\d+,\d\d\s€/);
 
   // Negative, with the switch.
   await cell.click();

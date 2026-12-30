@@ -49,7 +49,7 @@ test.describe('budget periods: the month start day setting', () => {
     page,
   }) => {
     await open(page, '/settings', { seed: 'fiction', today: '2026-11-28' });
-    await page.getByRole('button', { name: /Jour de début de mois/ }).click();
+    await page.getByRole('button', { name: /Début du mois/ }).click();
     await page.locator('dialog[open]').getByRole('button', { name: '15', exact: true }).click();
     expect((await stored(page, 'budget')).data.budget.periodStartDay).toBe(15);
     await page.getByRole('button', { name: 'Accueil' }).click();

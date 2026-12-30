@@ -61,6 +61,8 @@ export function validateBudgetData(x: unknown): string[] {
     if (!isMonth(b.startMonth)) issues.push('budget.startMonth: YYYY-MM expected');
     if (!(isInt(b.periodStartDay) && b.periodStartDay >= 1 && b.periodStartDay <= 31))
       issues.push('budget.periodStartDay: integer 1..31 expected');
+    if (b.startsWithPay !== undefined && typeof b.startsWithPay !== 'boolean')
+      issues.push('budget.startsWithPay: boolean expected');
     if (!isInt(b.minBalance)) issues.push('budget.minBalance: integer expected');
     if (!(isInt(b.overdraft) && b.overdraft >= 0))
       issues.push('budget.overdraft: integer >= 0 expected');

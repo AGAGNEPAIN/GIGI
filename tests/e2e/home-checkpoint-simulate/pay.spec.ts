@@ -134,3 +134,36 @@ test('an item can be paid with the salary, and the table says so', async ({ page
   await open(page, 'pay-open', '/table');
   await expect(screen(page, 'Table')).toContainText('du 27 au 31');
 });
+
+test('the month can start when the salary arrives, on every screen', async ({ page }) => {
+  await open(page, 'pay-open', '/settings');
+  const setting = page.getByRole('button', { name: /Début du mois/ });
+  await setting.click();
+  const sheet = page.getByRole('dialog', { name: 'Début du mois' });
+  await sheet.getByRole('button', { name: 'Avec mon salaire' }).click();
+  await expect(sheet).toContainText('dure jusqu’à la veille du suivant');
+  await accessible(page);
+  await page.keyboard.press('Escape');
+  await expect(setting).toContainText('À l’arrivée du salaire');
+
+  await go(page, '/table');
+  const span = page.getByTestId('month-span');
+  await expect(page.getByTestId('month-list')).toContainText('Décembre 2026');
+  await expect(span).toContainText('jusque vers le 30 déc.');
+
+  await go(page, '/home');
+  await page.getByRole('button', { name: 'Il est arrivé' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmer' }).click();
+  await expect(screen(page, 'Home')).toContainText(/1\s555\s€/);
+  await go(page, '/table');
+  await expect(page.getByTestId('month-list')).toContainText('Janvier 2027');
+  await expect(span).toContainText('A commencé le 28 déc. avec votre salaire');
+  await expect(page.getByTestId('month-left')).toContainText(/1\s555\s€/);
+  await accessible(page);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const starts = page.getByRole('row', { name: /^Début du mois/ });
+  await expect(starts.getByRole('cell').first()).toHaveText('28 déc.');
+  await expect(starts.getByRole('cell').nth(1)).toContainText('vers le 31 janv.');
+  await accessible(page);
+});
