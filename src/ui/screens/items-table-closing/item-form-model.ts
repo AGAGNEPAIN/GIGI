@@ -7,6 +7,7 @@ import {
   monthLiving,
   monthOf,
   occurrencesBetween,
+  occurrencesOf,
   payingMonth,
   periodEnd,
   periodOf,
@@ -17,6 +18,7 @@ import {
   type AmountVersion,
   type BudgetData,
   type Day,
+  type Income,
   type Item,
   type ItemType,
   type Month,
@@ -39,6 +41,8 @@ export interface ItemFormValues {
   everyNText: string;
   /** Mandatory except for one-off items (they have a date). */
   dayOfMonth: number | undefined;
+  /** The income it is paid with, instead of a fixed day. */
+  payWith?: string;
   start: Day;
   end: Day | undefined;
   spreadOn: boolean;
@@ -295,6 +299,7 @@ export function valuesFromItem(item: StoredItem): ItemFormValues {
     periodicity: item.periodicity,
     everyNText: item.n !== undefined ? String(item.n) : EVERY_N_DEFAULT,
     dayOfMonth: item.dayOfMonth,
+    payWith: item.payWith,
     start: item.start,
     end: item.end,
     spreadOn: item.spread !== undefined,
@@ -314,6 +319,7 @@ export function withType(v: ItemFormValues, type: ItemType): ItemFormValues {
     next.periodicity = 'one-off';
     next.end = undefined;
     next.dayOfMonth = undefined;
+    next.payWith = undefined;
   } else {
     if (v.periodicity === 'one-off') next.periodicity = 'monthly';
     next.spreadOn = false;
@@ -324,6 +330,20 @@ export function withType(v: ItemFormValues, type: ItemType): ItemFormValues {
   }
   return next;
 }
+
+/** The incomes an item can be paid with: the ones that come back, the main ones first. */
+export function payChoices(data: BudgetData | undefined): Income[] {
+  return (data?.incomes ?? [])
+    .filter((i) => i.periodicity !== 'one-off' && i.dayOfMonth !== undefined)
+    .sort((a, b) => Number(b.type === 'base') - Number(a.type === 'base'));
+}
+
+/** Pays an item with an income, or on a fixed day again. The day it had is kept for that. */
+export const withPay = (v: ItemFormValues, income: Income | undefined): ItemFormValues => ({
+  ...v,
+  payWith: income?.id,
+  dayOfMonth: v.dayOfMonth ?? income?.dayOfMonth,
+});
 
 /** Picking "Une fois" makes the item a one-off; picking another periodicity makes a one-off recurring. */
 export function withPeriodicity(v: ItemFormValues, periodicity: Periodicity): ItemFormValues {
@@ -404,7 +424,10 @@ export function buildItem(
     versions,
   };
   if (v.periodicity === 'every-n-months') item.n = Number(v.everyNText.trim());
-  if (v.type === 'recurring' || v.type === 'savings') item.dayOfMonth = v.dayOfMonth;
+  if (v.type === 'recurring' || v.type === 'savings') {
+    item.dayOfMonth = v.dayOfMonth;
+    if (v.payWith !== undefined) item.payWith = v.payWith;
+  }
   if (v.type !== 'one-off' && v.end !== undefined) item.end = v.end;
   if (v.type === 'one-off' && v.spreadOn)
     item.spread = { installments: Number(v.installmentsText.trim()) };
@@ -487,7 +510,7 @@ export function plannedForMonth(data: BudgetData, itemId: string, month: Month):
   const p = data.budget.periodStartDay;
   const end = periodEnd(month, p);
   const planned = { ...data, actuals: data.actuals.filter((a) => a.month !== month) };
-  return occurrencesBetween(planned, periodStart(month, p), end)
+  return occurrencesOf(planned, periodStart(month, p), end)
     .filter((o) => o.itemId === itemId && (o.nature === 'expense' || o.nature === 'savings'))
     .reduce((sum, o) => sum + o.amount, 0);
 }

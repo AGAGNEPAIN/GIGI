@@ -8,7 +8,7 @@
     o.nature === 'reimbursement' ? t('hcs.living.reimbursement', { label: o.label }) : o.label;
   export const operationRow = (o: Operation): SumRow => ({
     label: operationLabel(o),
-    sub: formatDay(o.date),
+    sub: o.waits ? t('hcs.home.upcoming.waits') : formatDay(o.date),
     units: o.amount,
     signed: true,
   });

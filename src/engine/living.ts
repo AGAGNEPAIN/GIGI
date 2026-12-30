@@ -9,9 +9,10 @@ import {
   type Day,
   type Month,
 } from './dates';
+import { earliestDate } from './pay';
 import { periodEnd, periodOf, periodStart } from './periods';
 import { latestCheckpoint, type KnownBalance } from './projection';
-import { occurrencesBetween, signOf } from './recurrence';
+import { asOf, occurrencesBetween, occurrencesOf, signOf } from './recurrence';
 import type { BudgetData, Nature, Occurrence } from './types';
 
 /**
@@ -34,6 +35,10 @@ export interface Operation {
   /** Signed: negative is money out. */
   amount: number;
   nature: Nature;
+  /** To be paid any day now: its income arrived without it (`date` is then only a guess). */
+  waits?: boolean;
+  /** Said to have happened, with the income that arrived. */
+  arrived?: boolean;
 }
 
 export interface Flows {
@@ -45,12 +50,23 @@ export interface Flows {
 }
 
 export interface LivingNow extends Flows {
+  /** The day the figures were asked for. */
+  today: Day;
   /** Today, or the last balance when it is dated later. */
   from: Day;
   /** The last entered balance: the figures start from it. */
   balance: KnownBalance;
   /** The next pay; absent when no income is planned. */
   nextIncome?: Day;
+  /** That pay has no fixed day and its latest date is reached: `nextIncome` is only the first day it can arrive on. */
+  late: boolean;
+  /**
+   * The budget month being lived: the one of the eve of that pay, or of the first day it can arrive on when it has no
+   * fixed day.
+   */
+  month: Month;
+  /** The planned date of that pay: it says which month it opens. */
+  nextDue?: Day;
   /** Day of the month of that pay: the months after it start on that day. */
   payDay: number;
   /** The figure holds until this day: the eve of the next pay, or the end of the months looked at. */
@@ -82,6 +98,8 @@ function toOperations(d: BudgetData, occurrences: Occurrence[]): Operation[] {
       date: o.date,
       amount: signOf(o.nature) * o.amount,
       nature: o.nature,
+      ...(o.waits ? { waits: true } : {}),
+      ...(o.arrived ? { arrived: true } : {}),
     }))
     .filter((o) => o.amount !== 0)
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -104,13 +122,20 @@ function flowsOf(operations: Operation[]): Flows {
 function nextPay(d: BudgetData, day: Day): Occurrence | undefined {
   const end = endOfMonth(addMonths(monthOf(day), INCOME_MONTHS));
   const incomes = occurrencesBetween(d, addDays(day, 1), end)
-    .filter((o) => o.nature === 'income' && o.amount > 0)
+    // A pay that arrived is money to live on, even when the last balance did not hold it yet.
+    .filter((o) => o.nature === 'income' && o.amount > 0 && !o.arrived)
     .sort((a, b) => (a.date < b.date ? -1 : 1));
   const main = new Set(d.incomes.filter((i) => i.type === 'base').map((i) => i.id));
   const usual = incomes.filter((o) => main.has(o.itemId)).map((o) => o.amount);
   if (usual.length === 0) return incomes[0];
   const enough = Math.min(...usual) / 2;
   return incomes.find((o) => main.has(o.itemId) || o.amount >= enough);
+}
+
+/** The first day a pay can arrive on. */
+function earliestPay(d: BudgetData, pay: Occurrence): Day {
+  const income = d.incomes.find((i) => i.id === pay.itemId);
+  return income ? earliestDate(income, pay.home ?? pay.date) : pay.date;
 }
 
 /** The day a pay is due: the 31st even in a month of 30 days. */
@@ -131,8 +156,18 @@ function lowest(start: number, operations: { date: Day; amount: number }[], from
   return low;
 }
 
+/** The operations after a balance. What came with an income that arrived counts at once. */
+const operationsUntil = (d: BudgetData, balance: Day, from: Day, until: Day): Operation[] =>
+  toOperations(
+    d,
+    occurrencesBetween(d, addDays(balance, 1), until).map((o) =>
+      o.arrived && o.date > from ? { ...o, date: from } : o,
+    ),
+  );
+
 /** What is left to live on until the next pay; undefined without a balance. */
-export function livingNow(d: BudgetData, today: Day): LivingNow | undefined {
+export function livingNow(data: BudgetData, today: Day): LivingNow | undefined {
+  const d = asOf(data, today);
   const last = latestCheckpoint(d);
   if (!last) return undefined;
   const balance: KnownBalance = { date: last.date, amount: last.amount };
@@ -143,13 +178,17 @@ export function livingNow(d: BudgetData, today: Day): LivingNow | undefined {
   const until = nextIncome
     ? addDays(nextIncome, -1)
     : periodEnd(addMonths(periodOf(from, p), MONTHS_AHEAD - 1), p);
-  const all = toOperations(d, occurrencesBetween(d, addDays(balance.date, 1), until));
+  const all = operationsUntil(d, balance.date, from, until);
   const low = lowest(balance.amount, all, from);
   const operations = all.filter((o) => o.date <= low.date);
   return {
+    today,
     from,
     balance,
     nextIncome,
+    month: periodOf(pay ? addDays(earliestPay(d, pay), -1) : from, p),
+    nextDue: pay && (pay.home ?? pay.date),
+    late: pay?.home !== undefined && pay.home <= today,
     payDay: pay ? payDayOf(d, pay) : p,
     until,
     days: Math.max(1, diffDays(from, nextIncome ?? addDays(until, 1))),
@@ -160,13 +199,22 @@ export function livingNow(d: BudgetData, today: Day): LivingNow | undefined {
   };
 }
 
-/** What the pay of a month leaves to live on until the next one. */
-export function monthLiving(d: BudgetData, now: LivingNow, month: Month): MonthLiving {
-  const p = now.payDay;
-  const operations = toOperations(
+/** What is planned in the coming days whether a late pay arrives or not: neither that pay nor what is paid with it. */
+export function operationsWithoutPay(data: BudgetData, now: LivingNow, days: number): Operation[] {
+  const d = asOf(data, now.today);
+  return toOperations(
     d,
-    occurrencesBetween(d, periodStart(month, p), periodEnd(month, p)),
+    occurrencesBetween(d, now.from, addDays(now.from, days)).filter(
+      (o) => o.nature !== 'income' && !o.arrived && (o.home === undefined || o.waits),
+    ),
   );
+}
+
+/** What the pay of a month leaves to live on until the next one. */
+export function monthLiving(data: BudgetData, now: LivingNow, month: Month): MonthLiving {
+  const d = asOf(data, now.today);
+  const p = now.payDay;
+  const operations = toOperations(d, occurrencesOf(d, periodStart(month, p), periodEnd(month, p)));
   const flows = flowsOf(operations);
   return { month, operations, ...flows, left: flows.income - flows.charges - flows.savings };
 }
@@ -177,8 +225,8 @@ export const payMonthEnd = (now: LivingNow, month: Month): Day => periodEnd(mont
 
 /** The months from the next pay on; none when no income is planned. */
 export function monthsAhead(d: BudgetData, now: LivingNow, count = MONTHS_AHEAD): MonthLiving[] {
-  if (now.nextIncome === undefined) return [];
-  const first = periodOf(now.nextIncome, now.payDay);
+  if (now.nextDue === undefined) return [];
+  const first = periodOf(now.nextDue, now.payDay);
   return Array.from({ length: count }, (_, i) => monthLiving(d, now, addMonths(first, i)));
 }
 
@@ -242,9 +290,10 @@ export interface Payment {
 }
 
 /** What is left before the next pay with these payments (the ones dated later do not count). */
-export function leftWith(d: BudgetData, now: LivingNow, payments: Payment[]): number {
+export function leftWith(data: BudgetData, now: LivingNow, payments: Payment[]): number {
+  const d = asOf(data, now.today);
   const all = [
-    ...toOperations(d, occurrencesBetween(d, addDays(now.balance.date, 1), now.until)),
+    ...operationsUntil(d, now.balance.date, now.from, now.until),
     ...payments
       .filter((p) => p.date <= now.until)
       .map((p) => ({ date: p.date, amount: 0 - p.amount })),

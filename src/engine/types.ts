@@ -35,6 +35,11 @@ export interface Item extends Schedule {
   label: string;
   category: string;
   type: ItemType;
+  /**
+   * The income this item leaves with: it is paid on the day that income arrives. Ignored when that income is gone or is
+   * a one-off; `dayOfMonth` then applies.
+   */
+  payWith?: string;
   sharing?: Sharing;
   /** The total (first version) is split over n monthly installments. */
   spread?: { installments: number };
@@ -59,6 +64,26 @@ export interface Income extends Schedule {
   id: string;
   label: string;
   type: 'base' | 'bonus' | 'one-off';
+  /**
+   * The income has no fixed day: it arrives between this day and `dayOfMonth`, the latest one, on which the figures
+   * count on it. A day after `dayOfMonth` is in the month before ("from the 28th to the 3rd").
+   */
+  earliestDay?: number;
+}
+
+/** The day an income really arrived. The month is the calendar month of its planned date. */
+export interface Arrival {
+  incomeId: string;
+  month: Month;
+  date: Day;
+  /** What was received, when it is not the planned amount. */
+  amount?: number;
+  /** Items paid with it that had not left the account yet. */
+  waiting?: string[];
+  /** Never stored, set by `asOf`: the income is late, `date` is only the first day it can still arrive on. */
+  expected?: boolean;
+  /** Never stored, set by `asOf`: the first day the `waiting` items can still leave on. */
+  waitingUntil?: Day;
 }
 
 export interface Checkpoint {
@@ -161,6 +186,8 @@ export interface BudgetData {
   /** Older versions only, emptied when the data is read (`withoutEvents`); kept so that the format stays the same. */
   events: BudgetEvent[];
   actuals: ActualOverride[];
+  /** Real arrival days of incomes. Absent from older data. */
+  arrivals?: Arrival[];
   /** Older versions only, like `events`. */
   scenarios: Scenario[];
 }
@@ -174,6 +201,15 @@ export interface Occurrence {
   date: Day;
   /** The planned date, when the operation was still missing from a balance and `date` was moved after it. */
   due?: Day;
+  /**
+   * The planned date of an operation that follows an income without a fixed day. It says which budget month the
+   * operation belongs to, whatever the day it really happens.
+   */
+  home?: Day;
+  /** The income arrived, and this operation with it. */
+  arrived?: boolean;
+  /** Its income arrived, but this operation had not happened yet. */
+  waits?: boolean;
   /** Positive amount; the direction comes from `nature`. */
   amount: number;
   nature: Nature;

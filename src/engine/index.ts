@@ -3,14 +3,28 @@ export * from './types';
 export * from './money';
 export * from './periods';
 export {
+  aheadAt,
+  asOf,
   occurrencesBetween,
+  occurrencesOf,
+  payOf,
+  varies,
   flowBetween,
   dailyFlows,
   amountAt,
   type Flow,
   type DailyFlow,
 } from './recurrence';
-export { awaitedOperations, type AwaitedOperation } from './pending';
+export { awaitedOperations, withArrivals, type AwaitedOperation } from './pending';
+export {
+  confirmArrival,
+  earliestDate,
+  expectedPay,
+  forgetIncome,
+  removeArrival,
+  type ExpectedPay,
+  type PaidWith,
+} from './pay';
 export {
   balanceAt,
   expectedBalance,
@@ -24,6 +38,7 @@ export {
   MONTHS_AHEAD,
   monthLiving,
   monthsAhead,
+  operationsWithoutPay,
   payingMonth,
   shortages,
   tightestMonth,

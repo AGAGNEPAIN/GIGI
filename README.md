@@ -43,6 +43,7 @@ Pas de rapprochement bancaire, pas de catégorisation fine des achats, pas d'est
 - **Reste pour vivre** : le dernier solde, plus les revenus attendus, moins les charges et l'épargne prévues d'ici au prochain salaire ; les prochaines opérations sont listées juste dessous, et le détail est à un geste.
 - **Les mois suivants** : ce que laisse un mois habituel, et le mois le plus serré des douze prochains.
 - **Points de contrôle** : saisissez le solde réel quand vous voulez. Tout ce qui en dépend est recalculé, jamais figé. Si un prélèvement ou un salaire prévu ces derniers jours n'est pas encore passé, GIGI le demande et en tient compte.
+- **Salaire sans jour fixe** : donnez une fourchette (« entre le 27 et le 31 »). GIGI compte sur la date la plus tardive, vous dites quand il arrive, et les charges que vous payez avec lui suivent. En retard, il n'est pas compté.
 - **« Puis-je me le permettre ? »** : simulez un achat unique, mensuel ou étalé, et voyez tout de suite ce qu'il vous resterait ; si ça ne passe pas, GIGI propose le nombre de mensualités ou la date la plus proche où ça passe.
 - **Mois à risque** : repérez les mois où les revenus ne couvrent pas les charges et l'épargne, avant qu'ils n'arrivent.
 - **Postes et récurrences** : charges fixes ou ponctuelles, et épargne avec objectif.

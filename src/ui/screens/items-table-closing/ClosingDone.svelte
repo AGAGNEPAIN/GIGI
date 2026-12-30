@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { BudgetData } from '../../../engine';
+  import { asOf, type BudgetData } from '../../../engine';
   import { getApp } from '../../app/app.svelte';
   import { router } from '../../app/router.svelte';
   import ScreenFrame from '../../app/ScreenFrame.svelte';
@@ -26,7 +26,9 @@
       : defaultClosingMonth(app.today, app.data?.budget.periodStartDay),
   );
   const view = $derived(
-    app.data ? closingView($state.snapshot(app.data) as BudgetData, month) : undefined,
+    app.data
+      ? closingView(asOf($state.snapshot(app.data) as BudgetData, app.today), month)
+      : undefined,
   );
   const currency = $derived(app.data?.budget.currency ?? { code: 'EUR', exponent: 2 });
   const laterClosed = $derived(

@@ -33,7 +33,10 @@
       if (missing.when.kind === 'current')
         out.push(
           pay
-            ? t('hcs.sim.missing.current', { amount, ...pay })
+            ? t(view.late ? 'hcs.sim.missing.currentLate' : 'hcs.sim.missing.current', {
+                amount,
+                ...pay,
+              })
             : t('hcs.sim.missing.currentNoPay', { amount }),
         );
       else if (missing.when.kind === 'every') out.push(t('hcs.sim.missing.every', { amount }));
@@ -44,7 +47,7 @@
     if (current)
       out.push(
         pay
-          ? t('hcs.sim.left.current', {
+          ? t(view.late ? 'hcs.sim.left.currentLate' : 'hcs.sim.left.current', {
               amount: money(current.after),
               ...pay,
               perDay: money(current.perDayAfter),

@@ -79,6 +79,8 @@ export function validateBudgetData(x: unknown): string[] {
       if (!isObj(p)) return void issues.push(`${path}: object expected`);
       checkSchedule(p, path, issues);
       if (!ITEM_TYPES.includes(p.type as string)) issues.push(`${path}.type: unknown value`);
+      if (p.payWith !== undefined && typeof p.payWith !== 'string')
+        issues.push(`${path}.payWith: string expected`);
       if (typeof p.category !== 'string') issues.push(`${path}.category: string expected`);
       if (
         p.spread !== undefined &&
@@ -122,6 +124,11 @@ export function validateBudgetData(x: unknown): string[] {
       if (!isObj(p)) return void issues.push(`${path}: object expected`);
       checkSchedule(p, path, issues);
       if (!INCOME_TYPES.includes(p.type as string)) issues.push(`${path}.type: unknown value`);
+      if (
+        p.earliestDay !== undefined &&
+        !(isInt(p.earliestDay) && p.earliestDay >= 1 && p.earliestDay <= 31)
+      )
+        issues.push(`${path}.earliestDay: integer 1..31 expected`);
     });
   if (Array.isArray(x.checkpoints))
     x.checkpoints.forEach((p: unknown, i: number) => {
@@ -174,6 +181,21 @@ export function validateBudgetData(x: unknown): string[] {
     x.actuals.forEach((a: unknown, i: number) => {
       if (!isObj(a) || typeof a.itemId !== 'string' || !isMonth(a.month) || !isInt(a.amount))
         issues.push(`actuals[${i}]: { itemId, month, amount } expected`);
+    });
+  if (x.arrivals !== undefined && !Array.isArray(x.arrivals))
+    issues.push('arrivals: array expected');
+  if (Array.isArray(x.arrivals))
+    x.arrivals.forEach((a: unknown, i: number) => {
+      if (
+        !isObj(a) ||
+        typeof a.incomeId !== 'string' ||
+        !isMonth(a.month) ||
+        !isDay(a.date) ||
+        (a.amount !== undefined && !(isInt(a.amount) && a.amount > 0)) ||
+        (a.waiting !== undefined &&
+          !(Array.isArray(a.waiting) && a.waiting.every((id: unknown) => typeof id === 'string')))
+      )
+        issues.push(`arrivals[${i}]: { incomeId, month, date, amount?, waiting? } expected`);
     });
   if (x.scenarios !== undefined && !Array.isArray(x.scenarios))
     issues.push('scenarios: array expected');

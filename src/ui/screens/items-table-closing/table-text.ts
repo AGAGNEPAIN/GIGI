@@ -15,6 +15,12 @@ export function subText(sub: RowSub): string | undefined {
       return mt('table.day', { day: sub.day });
     case 'date':
       return formatDay(sub.date, locale);
+    case 'range':
+      return mt('table.dayRange', { from: sub.from, to: sub.day });
+    case 'pay':
+      return mt('table.withPay', {
+        income: mt(sub.salary ? 'pay.salary' : 'pay.income'),
+      });
     case 'reimbursement':
       return mt('table.shared');
     default:

@@ -2,15 +2,18 @@ import {
   addMonths,
   clampedDay,
   diffDays,
+  expectedPay,
   extraExpense,
   livingNow,
   monthOf,
   monthsAhead,
+  operationsWithoutPay,
   shortages,
   tightestMonth,
   typicalMonth,
   type BudgetData,
   type Day,
+  type ExpectedPay,
   type LivingNow,
   type MonthLiving,
   type Month,
@@ -28,7 +31,7 @@ export interface LivingView {
   now: LivingNow;
   /** Rounded down; negative when money is missing. */
   left: number;
-  /** Rounded down, 0 when nothing is left. */
+  /** Rounded down, 0 when nothing is left or when nobody knows for how many days. */
   perDay: number;
   nextIncome?: IncomeInfo;
   /** Share (0 to 1) of the pay month still to live; absent without a next pay. */
@@ -54,8 +57,13 @@ export function livingView(d: BudgetData, today: Day): LivingView | undefined {
   return {
     now,
     left,
-    perDay: perDay(now.left, now.days, exponent),
-    ...(next ? { nextIncome: incomeOn(d, next), remaining: remainingShare(now, next) } : {}),
+    perDay: now.late ? 0 : perDay(now.left, now.days, exponent),
+    ...(next
+      ? {
+          nextIncome: incomeOn(d, next, today),
+          ...(now.late ? {} : { remaining: remainingShare(now, next) }),
+        }
+      : {}),
     // The charges take the rounding, so that the rows add up to the headline.
     rows: {
       balance,
@@ -81,14 +89,23 @@ const UPCOMING_ROWS = 3;
 export interface Upcoming {
   next: Operation[];
   others: { count: number; total: number };
+  /** The next pay, when it has no fixed day and the list stops at it. */
+  pay?: ExpectedPay;
 }
 
-export function upcoming(now: LivingNow): Upcoming {
-  const all = [...now.operations, ...now.later].filter((o) => o.date >= now.from);
+/** How far the list goes while a late pay is waited for: nobody knows how long that lasts. */
+const DAYS_WITHOUT_PAY = 14;
+
+export function upcoming(d: BudgetData, now: LivingNow): Upcoming {
+  const all = now.late
+    ? operationsWithoutPay(d, now, DAYS_WITHOUT_PAY)
+    : [...now.operations, ...now.later].filter((o) => o.date >= now.from && !o.arrived);
+  const pay = now.late ? undefined : expectedPay(d, now.today);
   const shown = all.length <= UPCOMING_ROWS + 1 ? all.length : UPCOMING_ROWS;
   const rest = all.slice(shown);
   return {
     next: all.slice(0, shown),
+    ...(pay && pay.due === now.nextDue ? { pay } : {}),
     others: { count: rest.length, total: rest.reduce((sum, o) => sum + o.amount, 0) },
   };
 }

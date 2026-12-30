@@ -29,7 +29,18 @@
   const until = $derived.by(() => {
     const income = living.nextIncome;
     if (!income) return t(short ? 'hcs.living.shortUntilNone' : 'hcs.living.untilNone');
-    return t(short ? 'hcs.living.shortUntil' : 'hcs.living.until', {
+    if (living.now.late)
+      return t(short ? 'hcs.living.shortWaiting' : 'hcs.living.waiting', {
+        income: t(incomeWordKey(income.type)),
+      });
+    const key = income.varies
+      ? short
+        ? 'hcs.living.shortUntilLatest'
+        : 'hcs.living.untilLatest'
+      : short
+        ? 'hcs.living.shortUntil'
+        : 'hcs.living.until';
+    return t(key, {
       income: t(incomeWordKey(income.type)),
       date: formatDay(income.date),
     });
@@ -55,7 +66,7 @@
       <div class="fill" style:width="{living.remaining * 100}%"></div>
     </div>
   {/if}
-  {#if living.nextIncome && (living.perDay > 0 || timeline)}
+  {#if living.nextIncome && !living.now.late && (living.perDay > 0 || timeline)}
     <p class="day">
       {#if living.perDay > 0}
         <span>{t('hcs.living.perDay', { amount: formatAmount(living.perDay, currency) })}</span>
