@@ -33,6 +33,8 @@ export type RowSub =
   | { kind: 'date'; date: Day }
   /** An income without a fixed day; `day` is the latest one. */
   | { kind: 'range'; from: number; day: number; incomeId: string }
+  /** That income, in the only month shown, on the day it arrived. */
+  | { kind: 'arrived'; date: Day; day: number; incomeId: string }
   /** Paid with an income, planned on `day`. */
   | { kind: 'pay'; day: number; salary: boolean; incomeId: string }
   | { kind: 'reimbursement' }
@@ -246,6 +248,15 @@ export function buildTableView(
             : (month) => `/items/${encode(itemId)}?month=${month}`,
     };
     row.statuses = statusesOf(row.sub, itemId);
+    // A row speaks of every month shown: the real day is only told when there is a single one.
+    if (row.sub.kind === 'range' && count === 1) {
+      const { day, incomeId } = row.sub;
+      const due = datesInPeriod(from, day, startDay).map(monthOf);
+      const arrival = data.arrivals?.find(
+        (a) => a.incomeId === incomeId && !a.expected && due.includes(a.month),
+      );
+      if (arrival) row.sub = { kind: 'arrived', date: arrival.date, day, incomeId };
+    }
     if (reimbursement) {
       row.special = 'reimbursement';
       row.of = item?.label ?? line.label.replace(/^[^·]*·\s*/, '');

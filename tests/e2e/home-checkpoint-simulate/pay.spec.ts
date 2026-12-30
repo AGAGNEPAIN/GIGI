@@ -158,6 +158,7 @@ test('the month can start when the salary arrives, on every screen', async ({ pa
   await go(page, '/table');
   await expect(page.getByTestId('month-list')).toContainText('Janvier 2027');
   await expect(span).toContainText('A commencé le 28 déc. avec votre salaire');
+  await expect(page.getByTestId('month-list')).toContainText('arrivé le 28 déc.');
   await expect(page.getByTestId('month-left')).toContainText(/1\s555\s€/);
   await accessible(page);
 

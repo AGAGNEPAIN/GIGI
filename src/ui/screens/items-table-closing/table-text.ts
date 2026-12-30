@@ -24,6 +24,8 @@ export function subText(sub: RowSub): string | undefined {
       return formatDay(sub.date, locale);
     case 'range':
       return mt('table.dayRange', { from: sub.from, to: sub.day });
+    case 'arrived':
+      return mt('table.arrived', { date: formatDay(sub.date, locale) });
     case 'pay':
       return mt('table.withPay', {
         income: mt(sub.salary ? 'pay.salary' : 'pay.income'),

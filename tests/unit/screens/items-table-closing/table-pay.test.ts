@@ -68,6 +68,17 @@ describe('the table with an income without a fixed day', () => {
     expect(month.status('rent')).toBe('planned');
   });
 
+  it('says on which day the pay arrived, in the month it belongs to', () => {
+    const d = arrived(varyingPayBudget(), '2026-12-23');
+    const salary = (month: string, count = 1) =>
+      buildTableView(d, PAY_OPEN_DAY, count, month)
+        .blocks.flatMap((b) => b.rows)
+        .find((r) => r.id === 'salary')!.sub;
+    expect(salary('2027-01')).toMatchObject({ kind: 'arrived', date: '2026-12-23' });
+    expect(salary('2027-02').kind).toBe('range');
+    expect(salary('2027-01', 12).kind).toBe('range');
+  });
+
   it('says when each row is paid', () => {
     const rows = buildTableView(varyingPayBudget(), PAY_OPEN_DAY).blocks.flatMap((b) => b.rows);
     expect(rows.find((r) => r.id === 'salary')!.sub).toMatchObject({
