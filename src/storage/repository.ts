@@ -59,6 +59,35 @@ export class InvalidDataError extends Error {
   }
 }
 
+/** What the text of a stored budget holds. */
+export type ParsedBudget = Exclude<LoadResult, { status: 'empty' }>;
+
+/** Reads the text of a stored budget: version check, migration, validation. Nothing is written. */
+export function parseBudget(
+  text: string,
+  migrations: Migrations = MIGRATIONS,
+  version = CURRENT_SCHEMA_VERSION,
+): ParsedBudget {
+  let doc: unknown;
+  try {
+    doc = JSON.parse(text);
+  } catch {
+    return { status: 'corrupt', issues: ['stored budget is not valid JSON'] };
+  }
+  if (typeof doc !== 'object' || doc === null || Array.isArray(doc))
+    return { status: 'corrupt', issues: ['stored budget is not an object'] };
+  const stored = doc as Partial<StoredDocument>;
+  const migrated = migrate(stored.schemaVersion, stored.data, migrations, version);
+  if (!migrated.ok) {
+    return migrated.reason === 'newer-version'
+      ? { status: 'incompatible', version: migrated.version }
+      : { status: 'corrupt', issues: [`schemaVersion: ${migrated.reason}`] };
+  }
+  const issues = validateBudgetData(migrated.data);
+  if (issues.length > 0) return { status: 'corrupt', issues };
+  return { status: 'ok', data: normalizeBudgetData(migrated.data as BudgetData) };
+}
+
 /** Reads and writes the budget, onboarding draft and settings through a Storage. */
 export class BudgetRepository {
   constructor(
@@ -82,26 +111,9 @@ export class BudgetRepository {
     return this.storage.readText(BUDGET_KEY);
   }
 
-  /** Reads the text of a stored budget: version check, migration, validation. Nothing is written. */
-  parse(text: string): Exclude<LoadResult, { status: 'empty' }> {
-    let doc: unknown;
-    try {
-      doc = JSON.parse(text);
-    } catch {
-      return { status: 'corrupt', issues: ['stored budget is not valid JSON'] };
-    }
-    if (typeof doc !== 'object' || doc === null || Array.isArray(doc))
-      return { status: 'corrupt', issues: ['stored budget is not an object'] };
-    const stored = doc as Partial<StoredDocument>;
-    const migrated = migrate(stored.schemaVersion, stored.data, this.migrations, this.version);
-    if (!migrated.ok) {
-      return migrated.reason === 'newer-version'
-        ? { status: 'incompatible', version: migrated.version }
-        : { status: 'corrupt', issues: [`schemaVersion: ${migrated.reason}`] };
-    }
-    const issues = validateBudgetData(migrated.data);
-    if (issues.length > 0) return { status: 'corrupt', issues };
-    return { status: 'ok', data: normalizeBudgetData(migrated.data as BudgetData) };
+  /** Reads the text of a stored budget (see `parseBudget`). */
+  parse(text: string): ParsedBudget {
+    return parseBudget(text, this.migrations, this.version);
   }
 
   /**
